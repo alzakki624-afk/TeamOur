@@ -1,0 +1,294 @@
+:root {
+  --radius: 15px;
+  --inside: 8px;
+  --base: #dce4ee;
+  --text: #101d32;
+  --muted: #3c4d64;
+  --primary: #10408d;
+  --accent: #154aa8;
+  --glass: rgb(251 254 255 / 30%);
+  --strong: rgb(251 254 255 / 63%);
+  --surface: #f7faff;
+  --line: rgb(38 58 89 / 16%);
+  --edge: #ffffff99;
+  --input-edge: #657895;
+  --soft: #a3c7f33d;
+  --veil: #1023454f;
+  --blur: blur(22px) saturate(155%);
+  --veil-blur: blur(4px) saturate(115%);
+  --panel-wash:
+    linear-gradient(165deg, #ffffff68, transparent 32%, #b6d4ff12 70%, #ffffff40), var(--glass);
+  --panel-shadow:
+    inset 0 1px 1px #fff, inset 1px 0 1px #ffffffcb, inset -1px 0 1px #f3f9ff96,
+    inset 0 -2px 2px #ffffffba, inset 0 -5px 9px -5px #7692b34d, 0 2px 3px #1229470d,
+    0 8px 20px -14px #162e5361;
+  --rim: var(--panel-shadow);
+  --frost: #eef5ffc2;
+  --interactive: #ffffffb5;
+  --press: #b8d6fb9e;
+  --ink: #141820;
+  --on-ink: #fff;
+  --dock: #edf4ffa1;
+  --tint: #dae7f7;
+  --shine: #fffc;
+  --ice: #ffffff63;
+  --mist: #f4f8ff8c;
+  --track: linear-gradient(178deg, #92abc52e, transparent 50%, #fcffff5e), #b7cce542;
+  --track-edge: inset 0 2px 4px #4a61752b, inset 0 -1px 1px #ffffffaf;
+  --lens: linear-gradient(171deg, #ffffffb0, #ebf4ff38 52%, #ffffffb0);
+  --lens-edge:
+    inset 0 1px 2px white, inset 1px 0 2px #fff, inset -1px -1px 2px #fff,
+    inset 0 -4px 6px -3px #73a4d769, 0 1px 2px #18355227, 0 4px 10px -4px #223e6654;
+  --action-rim:
+    inset 0 1px 1px #fff9, inset 1px 0 2px #b6dcff69, inset -1px 0 2px #b6dcff54,
+    inset 0 -1px 2px #d5edffab, 0 4px 11px -4px #15357975;
+}
+:root[data-theme='tinted'] {
+  --base: #202a38;
+  --text: #f4f8ff;
+  --muted: #ccd6e4;
+  --primary: #c0dfff;
+  --line: #c4d9ff28;
+  --edge: #d8ebff24;
+  --glass: rgb(4 14 30 / 32%);
+  --strong: rgb(10 21 38 / 59%);
+  --surface: #171e2b;
+  --panel-shadow:
+    inset 0 1px 1px #e0f0ff38, inset 1px 0 1px #e1efff17, inset -1px 0 1px #bfdcff0a,
+    inset 0 -1px 2px #c7e2ff2d, inset 0 -6px 12px -9px #8fc4ff32, 0 1px 3px #02050b33,
+    0 9px 22px -13px #01061085;
+  --panel-wash:
+    linear-gradient(162deg, #ddf1ff12, transparent 37%, #0912241a 70%, #a1cfff0a), var(--glass);
+  --frost: #0c1627ba;
+  --interactive: #d4eaff21;
+  --press: #acdaff30;
+  --ink: #f1f6ff;
+  --on-ink: #10151d;
+  --dock: #101c2c9e;
+  --tint: #243757;
+  --shine: #c9e2ff42;
+  --ice: #e3f0ff10;
+  --mist: #04070a4f;
+  --track: linear-gradient(#04081438, transparent), #030c1c52;
+  --track-edge: inset 0 2px 5px #03071452, inset 0 -1px 1px #d0eaff21;
+  --lens: linear-gradient(170deg, #c1dcff1d, #0f244120 50%, #6294d21a), #0713262e;
+  --lens-edge:
+    inset 0 1px 2px #ceecffb8, inset 1px 0 2px #ceeaff42, inset -1px 0 2px #c0e5ff42,
+    inset 0 -2px 3px #aadaffae, inset 0 -6px 10px -3px #75a7ee51, 0 1px 4px #0005, 0 0 12px #5795d32e;
+  --action-rim: inset 0 1px 2px #fff9, inset 0 -2px 3px #dcefff78, 0 3px 14px -6px #6aabff70;
+}
+.glass,
+.card,
+.team-sheet {
+  background: var(--panel-wash);
+  border-color: var(--edge);
+  box-shadow: var(--panel-shadow);
+}
+.glass,
+.team-sheet {
+  box-shadow: var(--rim);
+}
+.app-main .card:not(.card .card, .glass .card),
+.app-main > .page > .card,
+.sheet-inner > header,
+.sheet-inner > footer,
+.login-method {
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+.shell .app-sidebar.glass {
+  background: linear-gradient(176deg, #ffffff69, #fbfcff33 65%, #ffffff5c), var(--glass);
+  border-color: var(--edge);
+}
+[data-theme='tinted'] .shell .app-sidebar.glass {
+  background: linear-gradient(160deg, #aab0c51a, transparent 40%, #a59cba0e), #05070cc2;
+}
+.shell .nav-item.current {
+  background: linear-gradient(#ffffff14, transparent 52%, #ffffff0a), #111319;
+  box-shadow: var(--action-rim);
+}
+[data-theme='tinted'] .shell .nav-item.current {
+  background: linear-gradient(170deg, #e0f0ff26, transparent 48%, #cee4ff15), #080b11cf;
+  box-shadow: var(--action-rim);
+}
+.auth .login-method {
+  box-shadow: var(--track-edge);
+  background: var(--track);
+  border-color: var(--edge);
+}
+.auth .login-method [aria-pressed='true'] {
+  color: var(--text);
+  background: var(--lens);
+  box-shadow: var(--lens-edge);
+}
+.shell .page h1 {
+  font-size: clamp(1.25rem, 1.54vw, 1.5rem);
+  letter-spacing: -0.03em;
+}
+.shell .page h2 {
+  font-size: 1.0625rem;
+}
+.shell :is(.tabs, .brief-nav) button {
+  font-weight: 600;
+}
+.shell .btn {
+  font-size: var(--label);
+  font-weight: 650;
+}
+.queue-tools :is(input, select) {
+  box-shadow: var(--track-edge);
+}
+.shell input:not([type='checkbox'], [type='radio'], [type='range']),
+.shell textarea,
+.shell select {
+  border-radius: var(--inside);
+}
+.team-sheet:not(.island-results) {
+  background: linear-gradient(142deg, var(--ice), transparent 62%), var(--frost);
+  box-shadow:
+    var(--rim),
+    -8px 0 48px -10px #03112640;
+}
+.sheet-inner {
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: var(--rim);
+}
+.sheet-inner > header,
+.sheet-inner > footer {
+  background: var(--ice);
+}
+
+@media (max-width: 767px) and (max-height: 425px) {
+  .welcome {
+    gap: 4px;
+    padding-block: 4px;
+  }
+  .auth-intro p {
+    margin-top: 2px;
+  }
+  .auth .auth-intro h1 {
+    font-size: 1.25rem;
+  }
+  .welcome .auth form {
+    gap: 6px;
+  }
+  .auth .roles label,
+  .auth .login-cta.btn {
+    padding-block: 5px;
+    min-height: 44px;
+  }
+  .auth .login-cta.btn {
+    margin-top: 0;
+  }
+}
+@media screen and (pointer: fine) and (min-width: 1024px) {
+  :root:not([data-spacing='compact']) .shell .page {
+    gap: 16px;
+  }
+  :root:not([data-spacing='compact']) .shell {
+    --pad: clamp(14px, 1.3vw, 20px);
+  }
+}
+:root[data-glass='solid'],
+:root[data-theme][data-glass='solid'] {
+  --panel-wash: var(--surface);
+  --frost: var(--surface);
+  --strong: var(--surface);
+  --glass: var(--surface);
+  --rim: none;
+  --dock: var(--surface);
+  --lens: var(--surface);
+  --lens-edge: inset 0 0 0 2px var(--primary);
+  --track: var(--line);
+  --edge: var(--line);
+  --blur: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme] {
+    --panel-wash: var(--surface);
+    --dock: var(--surface);
+    --rim: none;
+    --blur: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root[data-theme] {
+    --panel-wash: var(--surface);
+    --dock: var(--surface);
+  }
+}
+@media print {
+  .desk-bar,
+  .mobile-links,
+  .mobile-search {
+    display: none !important;
+  }
+}
+
+:root[data-glass='solid'] {
+  --bar-glass: var(--surface);
+  --island-glass: #101723;
+  --island-edge: none;
+}
+:root[data-glass='solid'] .shell .app-sidebar.glass,
+:root[data-glass='solid'] .auth .login-method {
+  background: var(--surface);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme] {
+    --bar-glass: var(--surface);
+    --island-glass: #101723;
+    --island-edge: none;
+  }
+  [data-theme] .shell .app-sidebar.glass {
+    background: var(--surface);
+  }
+}
+
+/* The reflection is confined to the glass rim, leaving text and the canvas untouched. */
+:where(.glass, .card, .mobile-links, .mobile-search, .island, .login-method, .sheet-inner, .roles) {
+  position: relative;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @supports (mask-composite: exclude) {
+    [data-reflection]:not(.mobile-header)::after {
+      content: '';
+      z-index: 2;
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      padding: 2px;
+      background: radial-gradient(
+        145px circle at var(--light-x) var(--light-y),
+        #fff,
+        #ffffffb5 32%,
+        transparent
+      );
+      mask:
+        linear-gradient(black, black) content-box,
+        linear-gradient(black, black);
+      mask-composite: exclude;
+    }
+    [data-theme='tinted'] [data-reflection]:not(.mobile-header)::after {
+      opacity: 0.62;
+    }
+  }
+}
+:is(.welcome, .shell, .team-sheet) .btn.primary:enabled:active {
+  box-shadow: var(--control-press);
+}
+[data-theme='tinted'] .team-sheet .btn.primary {
+  color: var(--on-accent);
+}
+@media (prefers-reduced-transparency: reduce) {
+  [data-reflection]::after {
+    display: none;
+  }
+  :root[data-theme] {
+    --lens: var(--surface);
+    --track: var(--surface);
+    --lens-edge: inset 0 0 0 2px var(--primary);
+  }
+}

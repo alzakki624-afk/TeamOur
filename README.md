@@ -6,11 +6,21 @@
 | --- | --- |
 | Kategori | C - Collaborative Digital Enterprise Platform |
 | Identitas peserta | Disimpan terpisah dari repositori |
-| Status | Demo statis di GitHub Pages |
+| Status | Demo publik dengan penyimpanan peramban. Mode tim memerlukan server terpisah. |
 
 [Buka TeamOur](https://alzakki624-afk.github.io/TeamOur/) · [Coba latihan interaktif](https://alzakki624-afk.github.io/TeamOur/#/panduan) · [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md)
 
 ![Dasbor Project Aurora dalam mode Clear](public/demo-clear.webp)
+
+## Akses dan navigasi
+
+Pilih **Buka demo** untuk menilai Project Aurora tanpa mendaftar. Untuk membuat ruang sendiri di perangkat ini, pilih **Daftar** lalu gunakan alamat email dan kata sandi yang didaftarkan saat masuk kembali. Gunakan menu akun untuk keluar.
+
+Bilah kaca membentang dari kiri ke kanan dan merapat saat halaman digulir. Di desktop, kapsul Dynamic Island menempatkan pencarian, asisten dan notifikasi di tengah bilah. Gunakan Ctrl+K untuk membuka pencarian. Pada ponsel, tiga pintasan berada dalam satu kapsul dan tombol Cari berdiri sendiri. Buka **Lainnya** di pojok kanan atas untuk mengakses menu lain. Ketuk lonceng untuk membuka notifikasi tanpa meninggalkan halaman. Bilah gulir disembunyikan tanpa menghalangi gulir sentuh, roda tetikus, dan papan ketik.
+
+**Fokus** menampilkan progres, aktivitas dan pekerjaan proyek terpilih. Gunakan **Semua proyek** untuk memperluas antrean, atau **Lengkap** untuk membuka semua panel. Semua peran dapat membuka **Profil saya** untuk menyunting nama, foto dan keterampilan. Di **Tampilan adaptif**, sesuaikan tema, jenis dan ukuran huruf, jarak, transparansi, gerakan serta posisi menu samping. Tampilan demo disimpan per akun dan ruang di peramban ini. Pada layanan bersama, aktifkan **Sinkronkan tampilan antarperangkat** agar pilihan pribadi ikut dimuat saat Anda masuk di perangkat lain. Pilih contoh kegiatan Usaha, Organisasi atau Pendidikan lewat latihan interaktif pada Panduan demo.
+
+Lihat [catatan revisi, pengujian dan penggunaan Dattio](docs/PERUBAHAN.md). Buka asisten dari kapsul navigasi. Prioritas lokal tersedia tanpa kunci. Saran eksternal memerlukan akses Dattio dan persetujuan pengiriman hitungan tugas.
 
 ## 1. Ringkasan proyek
 
@@ -26,13 +36,16 @@ TeamOur masuk kategori C. Setiap proyek memiliki pengelola, anggota, tahap, dan 
 
 | Fitur | Pengguna | Kegunaan |
 | --- | --- | --- |
-| Ruang kerja dan anggota | Owner | Membuat ruang kerja, menambah akun simulasi, mengelola kapasitas dan peran |
-| Proyek dan papan | Owner, Project Manager | Menentukan lingkup, jadwal, prioritas, penanggung jawab, dan dependensi |
+| Ruang kerja dan anggota | Pemilik | Membuat ruang kerja, menambah akun simulasi, mengelola kapasitas dan peran |
+| Proyek dan papan | Pemilik, Pengelola proyek | Menentukan lingkup, jadwal, prioritas, penanggung jawab, dan dependensi |
 | Tugas saya | Semua peran | Mencatat progres, mengirim tautan atau lampiran, melaporkan hambatan |
-| Pusat bukti | Pengelola dan anggota | Membandingkan versi kiriman dan catatan. Peninjau bisa menyetujui atau meminta revisi |
+| Pusat bukti | Pengelola dan anggota | Membandingkan versi, membahas kiriman, mendelegasikan tinjauan, meminta revisi dan mengoreksi keputusan sesuai izin |
 | Pusat analisis dan risiko | Semua peran | Melihat beban dan dampak hambatan. Keputusan pemulihan hanya oleh pengelola |
 | Aktivitas dan notifikasi | Semua peran | Menelusuri perubahan sesuai proyek dan membuka objek terkait |
-| Laporan | Semua peran | Membandingkan periode, mengunduh CSV dan mencetak A4 |
+| Laporan | Semua peran | Membandingkan periode, meninjau versi rencana, mengunduh CSV dan mencetak A4 |
+| Rencana harian | Pelaksana | Menyusun pekerjaan dengan waktu yang tersedia dan menandai hambatan |
+| Ketersediaan dan serah terima | Anggota dan pengelola | Meminta perubahan jam, memeriksa cuti, mengalihkan koordinasi proyek dan mengatur izin per proyek |
+| Penyerahan | Pengelola | Membandingkan tanggal penyerahan dengan rencana awal dan menyiapkan paket klien |
 | Pencarian | Semua peran | Menemukan anggota, risiko, dan tugas. Gunakan Ctrl+K atau Cmd+K |
 
 ## 4. Teknologi yang digunakan
@@ -46,20 +59,20 @@ TeamOur masuk kategori C. Setiap proyek memiliki pengelola, anggota, tahap, dan 
 
 ## 5. Alur pengguna
 
-1. Pilih **Project Manager** lalu **Masuk**. Periksa angka Project Aurora di dasbor.
-2. Pilih **Pusat analisis** untuk melihat empat tugas yang menunggu Backend API. Periksa kapasitas Budi di **Tim**.
+1. Pilih **Buka demo**, pilih **Pengelola proyek** lalu **Masuk**. Pilih **Ringkasan** untuk memeriksa angka Project Aurora.
+2. Pilih **Pusat analisis** untuk melihat empat tugas yang menunggu Backend API. Periksa kapasitas Budi di **Beban tim**.
 3. Buka **Proyek**, pilih Project Aurora, lalu buka **Papan**. Buat tugas untuk Citra dengan Andi sebagai peninjau. Biarkan Wajib bukti aktif.
 4. Tekan profil, pilih **Citra**, lalu buka **Tugas saya**. Ubah progres dan kirim tautan HTTPS beserta deskripsi hasil.
 5. Kembali sebagai **Andi**. Di **Bukti**, minta revisi dengan alasan atau setujui pekerjaan. Progres terverifikasi berubah setelah persetujuan.
 6. Buka **Risiko** dan pilih hambatan integrasi. Minta saran pemulihan, periksa salah satu opsi, lalu setujui. Tugas tindak lanjut muncul di papan.
-7. Periksa **Aktivitas** dan **Laporan**. Pilih periode untuk riwayat, lalu gunakan **Cetak atau simpan PDF**.
+7. Periksa **Aktivitas** dan **Laporan**. Pilih periode untuk riwayat, lalu gunakan **Cetak PDF** lalu **Lanjutkan ke cetak**.
 8. Untuk mengulang demo, masuk sebagai Eka di Aurora Digital Lab. Buka **Pengaturan** dan pilih **Atur ulang data demo**. Konfirmasi hanya mengganti data di ruang contoh tersebut. Ruang lain tetap tersimpan.
 
 Panduan lebih lengkap tersedia di [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md).
 
 ## 6. Menjalankan karya
 
-Gunakan Node.js 22.12 atau lebih baru. Pengembangan dilakukan dengan Node.js 24.18 dan npm 11.16.
+Untuk menjalankan aplikasi sekaligus pengujian server, gunakan Node.js 24.18 dan npm 11.16 seperti pada lingkungan pengembangan.
 
 ```sh
 npm ci
@@ -76,13 +89,15 @@ npm run build
 npm run preview
 ```
 
+Untuk memeriksa tata letak dan kontras, biarkan pratinjau aktif. Di terminal kedua jalankan `npm run test:layout` dan `npm run test:contrast`. Untuk memperbarui tangkapan layar demo dari data contoh di pratinjau lokal, gunakan `node scripts/capture-demo.mjs` lalu ulangi build.
+
 Pengujian interaksi memakai Google Chrome lokal dan profil peramban terpisah. Server uji dijalankan otomatis bila port pengembangan belum dipakai. Gunakan alamat HTTP yang tampil saat pratinjau, karena membuka berkas HTML langsung tidak menjalankan modul aplikasi.
 
 ## 7. Pengujian fungsional
 
 | Skenario | Hasil yang diharapkan | Hasil lokal |
 | --- | --- | --- |
-| Ringkasan awal | Data proyek konsisten | Skor 85, 25% terverifikasi, target 25%, 3 risiko terbuka |
+| Ringkasan awal | Data proyek konsisten | Skor 70, 25% terverifikasi, target 25%, 3 risiko terbuka |
 | Validasi relasi | Menolak relasi melingkar | Uji aturan dependensi lulus |
 | Proses bukti | Tugas terkait baru dibuka setelah hasil diterima | Kirim, revisi, kirim ulang, dan setujui lulus di Chrome desktop dan ponsel simulasi |
 | Pemulihan | Opsi disetujui membuat tugas dan menyimpan keputusan | Tugas bertahan setelah halaman dimuat ulang |
@@ -90,7 +105,7 @@ Pengujian interaksi memakai Google Chrome lokal dan profil peramban terpisah. Se
 | Responsivitas | Panel samping berubah menjadi panel bawah | Diuji di desktop 1440 x 900 dan ponsel simulasi 390 x 844 |
 | Cetak | Panel navigasi tidak masuk laporan | Ringkasan dan lampiran riwayat di A4 |
 
-Lihat [status revisi dan cakupan pengujian](docs/STATUS-REVISI.md). Pengujian dilakukan lewat browser, tanpa perangkat fisik atau uji pengguna lapangan.
+Lihat [revisi audit kritis K001 sampai K198](docs/REVISI-KRITIS.md), [perubahan untuk 198 temuan dan 22 usulan fitur](docs/REVISI-AUDIT.md) serta [catatan audit awal](docs/STATUS-REVISI.md). Pengujian dilakukan lewat browser, tanpa perangkat fisik atau uji pengguna lapangan.
 
 ## 8. Tautan karya
 
@@ -105,7 +120,7 @@ Lihat [daftar persiapan pengumpulan](docs/CHECKLIST-PENGUMPULAN.md).
 
 ## 9. Akun demonstrasi untuk juri
 
-Gunakan kartu pilihan akun pada halaman masuk. Formulir akan terisi otomatis. **Owner** membuka akun Eka, **Project Manager** membuka akun Andi, dan **Member** membuka akun Citra. Budi serta Deni tersedia melalui Bantuan akun demo atau profil. Semua akun ini fiktif.
+Pilih **Buka demo**, pilih peran dan tekan **Masuk**. **Pemilik** membuka akun Eka, **Pengelola proyek** membuka akun Andi, dan **Anggota** membuka akun Citra. Budi serta Deni tersedia melalui **Lihat semua akun** atau profil. Semua akun ini fiktif.
 
 ## 10. Tim pengembang
 
@@ -113,10 +128,12 @@ Identitas peserta dan institusi hanya dicantumkan dalam dokumen pendaftaran terp
 
 ## 11. Lisensi dan atribusi
 
-Desain lambang, ilustrasi Aurora, dan tata letak dibuat khusus untuk TeamOur. Referensi yang diberikan digunakan sebagai acuan komposisi. Kode karya belum diberi lisensi distribusi oleh tim.
+Desain lambang dan tata letak dibuat khusus untuk TeamOur. Referensi yang diberikan digunakan sebagai acuan komposisi. Kode karya belum diberi lisensi distribusi oleh tim.
 
-Ilustrasi langit, orbit, dan pegunungan dibuat di Canvas. Sumber gambarnya tersedia dalam `scripts/render-aurora.mjs`. Aplikasi menyajikan hasil render WebP agar perangkat pengguna tidak perlu menghitung gambar saat masuk.
+Kanvas Clear dan Tinted memakai satu warna polos. Pantulan mengikuti tepi komponen ketika kursor bergerak. Navigasi dan kontrol tetap berfungsi saat pengguna mengurangi transparansi atau gerakan. Gambar Aurora lama dipertahankan sebagai aset sumber dan tidak dipasang sebagai latar halaman.
 
-React, React DOM, dan Scheduler memakai lisensi MIT. Ikon berasal dari Lucide. Plus Jakarta Sans dibuat oleh kontributor proyek Plus Jakarta Sans dan memakai SIL Open Font License 1.1. Teks lisensi distribusi disertakan di [pemberitahuan pihak ketiga](public/licenses/NOTICE.txt).
+Layanan bersama dapat memakai Web Push untuk kabar baru selama sesi masih aktif. Pengaturan pemasangan dan izin ada di [panduan server](server/README.md). Pustaka [web-push](https://github.com/web-push-libs/web-push) pada server menggunakan lisensi MPL-2.0.
+
+React, React DOM, dan Scheduler memakai lisensi MIT. Ikon berasal dari Lucide. Plus Jakarta Sans dibuat oleh kontributor proyek Plus Jakarta Sans dan memakai SIL Open Font License 1.1. Inter dari The Inter Project Authors juga menggunakan SIL Open Font License 1.1. Untuk Helvetica, Aptos, dan Aptos Display, TeamOur menggunakan huruf yang sudah tersedia di perangkat, dengan Inter sebagai cadangan. Teks lisensi distribusi disertakan di [pemberitahuan pihak ketiga](public/licenses/NOTICE.txt).
 
 Dokumentasi ini mengikuti [templat pengumpulan AXIS](https://github.com/axis-competition/submission-template).

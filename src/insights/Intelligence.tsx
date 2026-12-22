@@ -17,23 +17,23 @@ import {
   Waypoints,
   type LucideIcon,
 } from 'lucide-react'
+import { waitingEvidence, reportedBlocks } from './reporting'
 import { useApp } from '../app'
-import { dateLabel, today, type Task } from '../model'
+import { canManageProject, dateLabel, today, type Task } from '../model'
 import { Empty, PageHeader, ProjectPicker, Sheet } from '../ui'
 import {
   affected,
   delaying,
   impactedTasks,
   latestEvidence,
-  pendingRevision,
+  revisionDate,
   verificationDate,
   load,
   stats,
 } from './engine'
 
 function dependencies(tasks: Task[], root: Task) {
-  const before = tasks.filter((t) => root.deps.includes(t.id))
-  const levels = before.length ? [before, [root]] : [[root]]
+  const levels = [[root]]
   const pending = affected(tasks, root.id)
   const remaining = new Map(pending.map((t) => [t.id, 0]))
   const children = new Map<string, Task[]>()
@@ -65,7 +65,17 @@ function Graph({ root, tasks, waiting }: { root: Task; tasks: Task[]; waiting: S
   const canvas = useRef<HTMLDivElement>(null)
   const links = useRef<SVGPathElement>(null)
   const rows = dependencies(tasks, root)
+    .map((row) => row.filter((t) => t.id === root.id || t.status !== 'Terverifikasi'))
+    .filter((row) => row.length)
   const titles = new Map(tasks.map((t) => [t.id, t.title]))
+  const displayed = new Set(rows.flat().map((t) => t.id))
+  const prerequisites = new Set(rows.flatMap((row) => row.flatMap((t) => t.deps)))
+  const descendants = new Set(affected(tasks, root.id))
+  const external = tasks.filter(
+    (t) =>
+      !displayed.has(t.id) &&
+      (prerequisites.has(t.id) || (t.status === 'Terverifikasi' && descendants.has(t))),
+  )
   const compact = rows.some((row) => row.length > 2)
   useLayoutEffect(() => {
     const graph = canvas.current
@@ -120,35 +130,62 @@ function Graph({ root, tasks, waiting }: { root: Task; tasks: Task[]; waiting: S
                 : waiting.has(t.id)
                   ? [Timer, 'amber', 'Terdampak']
                   : [CircleDashed, 'primary', t.status]
-            const predecessors = t.deps.map((id) => titles.get(id)).filter(Boolean)
+            const predecessors = t.deps
+              .filter(
+                (id) =>
+                  tasks.some((t) => t.id === id && t.status !== 'Terverifikasi') &&
+                  (compact || !displayed.has(id)),
+              )
+              .map((id) => titles.get(id))
+              .filter(Boolean)
             return (
               <button
                 key={t.id}
                 onClick={() => open('task', t.id)}
                 className="ins-node"
                 data-node={t.id}
+                aria-current={t.id === root.id ? 'step' : undefined}
                 data-color={color}
               >
                 <Icon aria-hidden="true" />
-                <span>{t.title}</span>
-                <span className="sr-only">{label}</span>
-                {!!predecessors.length && (
-                  <span className={compact ? 'small muted' : 'sr-only'}>
-                    Setelah {predecessors.join(', ')}
-                  </span>
-                )}
+                <span className="ins-node-label">
+                  <span>{t.title}</span>
+                  {t.parentId && <small>Menahan penutupan {titles.get(t.parentId)}</small>}
+                  <small>
+                    {label}
+                    {label !== t.status ? ' · ' + t.status : ''}
+                  </small>
+                  {predecessors.length > 0 && (
+                    <small>
+                      {compact ? 'Setelah ' : 'Juga perlu '}
+                      {predecessors.join(', ')}
+                    </small>
+                  )}
+                </span>
               </button>
             )
           })}
         </div>
       ))}
+      {!!external.length && (
+        <details className="ins-history-list" key={root.id}>
+          <summary>Prasyarat dan cabang selesai ({external.length})</summary>
+          <div className="ins-prerequisites">
+            {external.map((t) => (
+              <button key={t.id} className="btn" onClick={() => open('task', t.id)}>
+                {t.title} · {t.status}
+                <ChevronRight />
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   )
 }
 
 export function Intelligence() {
-  const { db, go, tasks, project, open, canManage } = useApp()
-  const [focus, setFocus] = useState('')
+  const { db, go, tasks, project, open, canManage, param, me } = useApp()
   const [detail, setDetail] = useState('')
   const header = <PageHeader title="Pusat analisis" action={<ProjectPicker />} />
   if (!project || !tasks.length)
@@ -159,7 +196,10 @@ export function Intelligence() {
           title="Belum ada tugas untuk dianalisis"
           description="Ringkasan akan muncul setelah tim mulai bekerja."
           action={
-            project && canManage && ['Aktif', 'Perencanaan'].includes(project.status) ? (
+            project &&
+            canManage &&
+            canManageProject(me, project) &&
+            ['Aktif', 'Perencanaan'].includes(project.status) ? (
               <button className="btn primary" onClick={() => open('create-task', project.id)}>
                 Buat tugas
               </button>
@@ -172,81 +212,98 @@ export function Intelligence() {
         />
       </div>
     )
-  const { blocked, pending, revision, risks, health, healthLabel } = stats(db, project)
-  const over = db.users.filter((u) => project.members.includes(u.id) && load(db, u, project).overload)
+  const { blocked, pending, revision, risks, health, healthLabel, stalled } = stats(db, project)
+  const over = db.users.filter((u) => {
+    if (!project.members.includes(u.id)) return false
+    const w = load(db, u, project)
+    return w.overload && w.projectHours > 0
+  })
   const waiting = new Set(impactedTasks(tasks).map((t) => t.id))
-  const predecessors = new Set(tasks.flatMap((task) => task.deps))
-  const subjects = tasks
-    .filter((t) => predecessors.has(t.id))
+  const graphTasks = tasks.map((t) => {
+    const children = tasks.filter((c) => c.parentId === t.id).map((c) => c.id)
+    return children.length ? { ...t, deps: [...new Set([...t.deps, ...children])] } : t
+  })
+  const predecessors = new Set(graphTasks.flatMap((task) => task.deps))
+  const subjects = graphTasks
+    .filter((t) => predecessors.has(t.id) || delaying(t) || t.id === param)
     .sort((a, b) => Number(delaying(b)) - Number(delaying(a)))
-  const root = subjects.find((t) => t.id === focus) ?? subjects[0]
+  const root = subjects.find((t) => t.id === param) ?? subjects[0]
+  const linkedImpact = root
+    ? affected(
+        graphTasks.filter((t) => t.status !== 'Terverifikasi'),
+        root.id,
+      )
+    : []
   const items: [LucideIcon, string, number, string, () => void][] = [
-    [
-      UsersRound,
-      'Beban kerja',
-      over.length,
-      'anggota berlebih',
-      () => go('team', over.length === 1 ? over[0].id : undefined),
-    ],
+    [UsersRound, 'Beban kerja', over.length, 'orang melebihi kapasitas', () => setDetail('Beban kerja')],
     [GitFork, 'Ketergantungan', waiting.size, 'tugas terdampak', () => setDetail('Tugas terdampak')],
     [ClipboardCheck, 'Bukti', pending, 'menunggu, ' + revision + ' revisi', () => go('evidence')],
     [ShieldAlert, 'Risiko', risks, 'risiko terbuka', () => go('risks')],
   ]
   const start = new Date(today(-6) + 'T00:00:00').getTime()
+  const reports = reportedBlocks(db.events, project.id, start)
+  const verifiedThisWeek = tasks.filter((t) => (verificationDate(db, t) ?? 0) >= start)
+  const { backlog, oldest, recent } = waitingEvidence(db, project, start)
   const counters: [LucideIcon, string, Task[]][] = [
-    [ListChecks, 'Tugas terverifikasi', tasks.filter((t) => (verificationDate(db, t) ?? 0) >= start)],
-    [
-      FileClock,
-      'Bukti menunggu',
-      tasks.filter((t) => t.status === 'Ditinjau' && (latestEvidence(db, t.id)?.at ?? 0) >= start),
-    ],
-    [
-      FilePenLine,
-      'Permintaan revisi aktif',
-      tasks.filter(
-        (t) => pendingRevision(db, t) && (latestEvidence(db, t.id)?.reviewedAt ?? 0) >= start,
-      ),
-    ],
-    [
-      Ban,
-      'Hambatan dilaporkan',
-      tasks.filter(
-        (t) =>
-          t.status === 'Terhambat' &&
-          db.events.some(
-            (e) => e.taskId === t.id && e.at >= start && e.kind === 'Tugas' && /terhambat/i.test(e.text),
-          ),
-      ),
-    ],
+    [ListChecks, 'Tugas terverifikasi', verifiedThisWeek.filter((t) => !t.parentId)],
+    [FileClock, 'Kiriman baru menunggu', recent],
+    [FilePenLine, 'Permintaan revisi aktif', tasks.filter((t) => (revisionDate(db, t) ?? 0) >= start)],
+    [Ban, 'Hambatan dilaporkan', []],
   ]
+  if (tasks.some((t) => t.parentId)) {
+    counters.splice(1, 0, [
+      CircleCheck,
+      'Subtugas terverifikasi',
+      verifiedThisWeek.filter((t) => t.parentId),
+    ])
+  }
   const chosen =
-    counters.find(([, label]) => label === detail)?.[2] ?? tasks.filter((t) => waiting.has(t.id))
+    detail === 'Tunggakan tinjauan'
+      ? backlog
+      : detail === 'Tugas lanjutan'
+        ? linkedImpact
+        : (counters.find(([, label]) => label === detail)?.[2] ??
+          graphTasks.filter((t) => waiting.has(t.id)))
+  const focus = !!param && root?.id === param
+  const metrics = (
+    <div className="ins-metrics">
+      {items.map(([Icon, title, count, label, click]) => (
+        <button className="card ins-stat" key={title} onClick={click}>
+          <span className="row">
+            <Icon />
+            <strong>{title}</strong>
+            <ChevronRight />
+          </span>
+          <span>
+            <strong>{count}</strong> <span className="small muted">{label}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  )
   return (
     <div className="page ins-page">
       {header}
-      <div className="ins-metrics">
-        {items.map(([Icon, title, count, label, click]) => (
-          <button className="card ins-stat" key={title} onClick={click}>
-            <span className="row">
-              <Icon />
-              <strong>{title}</strong>
-              <ChevronRight />
-            </span>
-            <span>
-              <strong>{count}</strong> <span className="small muted">{label}</span>
-            </span>
-          </button>
-        ))}
+      {!focus && metrics}
+      <div className="ins-jump row">
+        <button className="btn" onClick={() => document.getElementById('ins-dependencies')?.focus()}>
+          Ketergantungan
+        </button>
+        <button className="btn" onClick={() => document.getElementById('ins-weekly')?.focus()}>
+          Ringkasan pekan
+        </button>
       </div>
       <div className="ins-overview">
         <section className="card stack">
           <div className="ins-heading">
-            <h2>Rantai ketergantungan</h2>
+            <h2 tabIndex={-1} id="ins-dependencies">
+              Rantai ketergantungan
+            </h2>
             {root && (
               <select
                 aria-label="Tugas utama untuk ditelusuri"
                 value={root.id}
-                onChange={(e) => setFocus(e.target.value)}
+                onChange={(e) => go('intelligence', e.target.value, true)}
               >
                 {subjects.map((t) => (
                   <option value={t.id} key={t.id}>
@@ -258,8 +315,17 @@ export function Intelligence() {
           </div>
           {root ? (
             <>
-              <Graph root={root} tasks={tasks} waiting={waiting} />
+              <Graph root={root} tasks={graphTasks} waiting={waiting} />
+              {linkedImpact.length > 0 && (
+                <button className="btn ghost" onClick={() => setDetail('Tugas lanjutan')}>
+                  Lihat {linkedImpact.length} tugas lanjutan dan pelaksana <ArrowRight />
+                </button>
+              )}
               <div className="ins-key small">
+                <span data-color="primary">
+                  <CircleDashed />
+                  Pekerjaan aktif atau terjadwal
+                </span>
                 <span data-color="green">
                   <CircleCheck />
                   Terverifikasi
@@ -288,26 +354,48 @@ export function Intelligence() {
           )}
         </section>
         <section className="card stack ins-week">
-          <h2>Ringkasan mingguan</h2>
+          <h2 tabIndex={-1} id="ins-weekly">
+            Ringkasan mingguan
+          </h2>
           <div className="row small muted">
             <CalendarRange />
             {dateLabel(today(-6))} - {dateLabel(today())}
           </div>
           <div className="ins-counts">
-            {counters.map(([Icon, label, list]) => (
-              <button
-                className="row"
-                key={label}
-                onClick={() => setDetail(label)}
-                disabled={!list.length}
-              >
-                <Icon />
-                <span>{label}</span>
-                <strong>{list.length}</strong>
-                {!!list.length && <ChevronRight />}
-              </button>
-            ))}
+            {counters.map(([Icon, label, list]) => {
+              const count = label === 'Hambatan dilaporkan' ? reports.length : list.length
+              return (
+                <button className="row" key={label} onClick={() => setDetail(label)} disabled={!count}>
+                  <Icon />
+                  <span>{label}</span>
+                  <strong>{count}</strong>
+                  {!!count && <ChevronRight />}
+                </button>
+              )
+            })}
           </div>
+          {!!backlog.length && (
+            <button className="ins-plan" onClick={() => setDetail('Tunggakan tinjauan')}>
+              <span>
+                <strong>{backlog.length} kiriman sebelumnya masih menunggu</strong>
+                {oldest
+                  ? 'Tertua ' +
+                    Math.floor((Date.now() - oldest) / 86400000) +
+                    ' hari · ' +
+                    new Date(oldest).toLocaleDateString('id-ID')
+                  : 'Waktu kirim belum tercatat'}
+              </span>
+              <ChevronRight />
+            </button>
+          )}
+          {stalled && (
+            <button className="btn" onClick={() => go('risks')}>
+              Tidak ada pekerjaan siap. Lihat hambatan <ArrowRight />
+            </button>
+          )}
+          <p className="small muted">
+            {reports.length} laporan hambatan dalam 7 hari. Saat ini {blocked} tugas masih terhambat.
+          </p>
           <button className="ins-score" onClick={() => go('project', project.id)}>
             <span
               className="ins-arc"
@@ -328,9 +416,68 @@ export function Intelligence() {
           </button>
         </section>
       </div>
+      {focus && metrics}
       {detail && (
         <Sheet title={detail} onClose={() => setDetail('')}>
-          {chosen.length ? (
+          {detail === 'Beban kerja' ? (
+            <>
+              <p className="small muted">
+                Lintas proyek · {dateLabel(today())} - {dateLabel(today(6))}
+              </p>
+              {over.map((u) => {
+                const w = load(db, u, project)
+                return (
+                  <button
+                    key={u.id}
+                    className="ins-plan"
+                    onClick={() => {
+                      setDetail('')
+                      go('team', u.id)
+                    }}
+                  >
+                    <span>
+                      <strong>{u.name}</strong>
+                      {w.hours} dari {w.capacity} jam
+                    </span>
+                    <ChevronRight />
+                  </button>
+                )
+              })}
+              {!over.length && <p>Semua anggota masih dalam kapasitas.</p>}
+              <button
+                className="btn"
+                onClick={() => {
+                  setDetail('')
+                  go('team')
+                }}
+              >
+                Lihat beban tim
+              </button>
+            </>
+          ) : detail === 'Hambatan dilaporkan' ? (
+            reports.map((e) => {
+              const task = tasks.find((t) => t.id === e.taskId)
+              return (
+                <button
+                  className="ins-plan"
+                  key={e.id}
+                  disabled={!task}
+                  onClick={() => {
+                    if (task) {
+                      setDetail('')
+                      open('task', task.id)
+                    }
+                  }}
+                >
+                  <span>
+                    <strong>{e.text}</strong>
+                    {new Date(e.at).toLocaleString('id-ID')} · {task?.status ?? 'Tugas tidak tersedia'}
+                  </span>
+                  {task && <ChevronRight />}
+                </button>
+              )
+            })
+          ) : chosen.length ? (
             chosen.map((t) => (
               <button
                 className="row ins-plan"
@@ -342,13 +489,24 @@ export function Intelligence() {
               >
                 <span>
                   <strong>{t.title}</strong>
-                  {detail === 'Tugas terdampak'
-                    ? 'Menunggu ' +
-                      tasks
-                        .filter((dep) => t.deps.includes(dep.id) && dep.status !== 'Terverifikasi')
-                        .map((dep) => dep.title)
-                        .join(', ')
-                    : t.status + ' · ' + dateLabel(t.due)}
+                  {detail === 'Tugas lanjutan'
+                    ? (db.users.find((u) => u.id === t.assignee)?.name ?? 'Belum ditugaskan') +
+                      ' · ' +
+                      t.status +
+                      ' · ' +
+                      dateLabel(t.due)
+                    : detail === 'Tugas terdampak'
+                      ? 'Menunggu ' +
+                        tasks
+                          .filter((dep) => t.deps.includes(dep.id) && dep.status !== 'Terverifikasi')
+                          .map((dep) => dep.title)
+                          .join(', ')
+                      : t.status === 'Ditinjau' && latestEvidence(db, t.id)
+                        ? 'Menunggu sejak ' +
+                          new Date(latestEvidence(db, t.id)!.at).toLocaleDateString('id-ID', {
+                            dateStyle: 'medium',
+                          })
+                        : t.status + ' · ' + dateLabel(t.due)}
                 </span>
                 <ChevronRight />
               </button>

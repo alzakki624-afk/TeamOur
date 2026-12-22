@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { initialData, dataKey } from './store'
 import { unpack, writeSnapshot, recoveryFile } from './segments'
-import { copyWorkspace, parseBackup } from './validation'
+import { copyWorkspace, parseBackup, readArchive } from './validation'
 
 function setup() {
   const files = new Map<string, string>()
@@ -67,6 +67,26 @@ describe('Penyimpanan bertahap dan cadangan', () => {
     files.delete(JSON.parse(raw).segments[0][1].key)
     expect(() => unpack(raw, store)).toThrow('tidak lengkap')
     expect(JSON.parse(recoveryFile(raw, store)).index.revision).toBe(data.revision)
+  })
+  it('memulihkan ruang sehat secara terpisah dari indeks unduhan darurat', () => {
+    const { data, store, files, raw } = setup()
+    expect(readArchive(recoveryFile(raw, store)).spaces).toEqual(data.spaces)
+    files.delete(JSON.parse(raw).segments[0][1].key)
+    const recovered = readArchive(recoveryFile(raw, store))
+    expect(recovered.spaces.map((s) => s.id)).toEqual(['extra'])
+    expect(recovered.errors[0]).toMatch(/Ruang 1.*tidak lengkap/)
+    expect(readArchive(raw, store)).toEqual(recovered)
+    expect(readArchive(JSON.stringify(data)).spaces).toHaveLength(2)
+  })
+  it('menyalin riwayat pelaku terkait tanpa memulihkan akses', () => {
+    const space = setup().data.spaces[0]
+    const person = { ...space.users[0], id: 'former', name: 'Lama' }
+    space.formerUsers = [person, { ...person, id: 'stranger' }]
+    space.events[0].projectId = 'aurora'
+    space.events[0].userId = person.id
+    const copy = copyWorkspace(space, 'Pilih proyek', 'aurora')
+    expect(copy.formerUsers).toEqual([person])
+    expect(copy.users.some((u) => u.id === person.id)).toBe(false)
   })
   it('menolak cadangan dengan siklus tugas dan tautan yang tidak didukung', () => {
     const { data } = setup()

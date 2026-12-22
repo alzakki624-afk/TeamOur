@@ -12,5 +12,7 @@ export default defineConfig({
   },
   timeout: 90000,
   expect: { timeout: 8500 },
-  webServer: { command: 'npm run dev', url: 'http://127.0.0.1:5173/', reuseExistingServer: true },
+  webServer: process.env.TEST_URL
+    ? undefined
+    : { command: 'npm run dev', url: 'http://127.0.0.1:5173/', reuseExistingServer: true },
 })

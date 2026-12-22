@@ -5,6 +5,20 @@ export type Status =
 export type Mode = 'system' | 'clear' | 'tinted'
 export type WorkspaceType = 'Usaha' | 'Organisasi' | 'Pendidikan' | 'Umum'
 export interface User {
+  photo?: string
+  pending?: boolean
+  division?: string
+  skills?: string[]
+  dailyHours?: number[]
+  hoursByDate?: Record<string, number>
+  notifications?: {
+    muted?: string[]
+    quietStart?: number
+    quietEnd?: number
+    digest?: boolean
+    readDue?: string[]
+    snoozedDue?: Record<string, number>
+  }
   unavailable?: string[]
   id: string
   name: string
@@ -13,6 +27,28 @@ export interface User {
   capacity: number
 }
 export interface Project {
+  handovers?: {
+    id: string
+    items: { id: string; title: string; version: number }[]
+    sentAt: number
+    sentBy: string
+    receivedAt?: number
+    receivedBy?: string
+    note?: string
+  }[]
+  archivedAt?: number
+  archivedHealth?: {
+    asOf: string
+    plan: number
+    elapsed: number
+    health: number
+    healthLabel: string
+    factors: { label: string; weight: number; value: number | null; reason: string }[]
+  }
+  memberOnly?: string[]
+  plans?: import('./insights/planning').ProjectPlan[]
+  review?: import('./insights/planning').ProjectReview
+  closedManager?: string
   previousStatus?: 'Perencanaan' | 'Aktif' | 'Ditunda' | 'Selesai'
   createdBy?: string
   createdAt?: number
@@ -25,15 +61,35 @@ export interface Project {
   due: string
   manager: string
   members: string[]
+  memberRoles?: Record<string, string>
   priority: Priority
   status: 'Perencanaan' | 'Aktif' | 'Ditunda' | 'Selesai' | 'Diarsipkan'
   milestones: string[]
 }
+export interface TaskComment {
+  evidenceId?: string
+  id?: string
+  kind?: 'Pertanyaan' | 'Balasan' | 'Terjawab' | 'Keputusan'
+  replyTo?: string
+  mentions?: string[]
+  userId: string
+  text: string
+  at: number
+}
 export interface Task {
+  startedOn?: string
+  seriesExcept?: string[]
+  delegation?: { evidenceId: string; by: string; to: string; until: string; reason: string }
+  reviewDue?: string
+  criteria?: string[]
+  parentId?: string
+  repeat?: 'Mingguan' | 'Bulanan'
+  seriesId?: string
   verifiedAt?: number
   createdBy?: string
   createdAt?: number
   revisionPending?: boolean
+  revisionHours?: number
   id: string
   projectId: string
   title: string
@@ -51,9 +107,22 @@ export interface Task {
   milestone: string
   blocker?: string
   updated: number
-  comments: { userId: string; text: string; at: number }[]
+  comments: TaskComment[]
+}
+export function effectiveReviewer(task: Task, evidenceId?: string, date = today()) {
+  const delegation = task.delegation
+  return task.status === 'Ditinjau' &&
+    delegation &&
+    date <= delegation.until &&
+    (!evidenceId || delegation.evidenceId === evidenceId)
+    ? delegation.to
+    : task.reviewer
 }
 export interface Evidence {
+  acceptedCriteria?: string[]
+  correctedAt?: number
+  criteria?: string[]
+  attachments?: NonNullable<Evidence['attachment']>[]
   attachment?: { name: string; data: string; size: number }
   priorProgress?: number
   id: string
@@ -69,6 +138,15 @@ export interface Evidence {
   reviewedAt?: number
 }
 export interface EventLog {
+  requestId?: string
+  decisionText?: string
+  simulated?: boolean
+  commentId?: string
+  changes?: string[]
+  evidenceId?: string
+  taskStatus?: Status
+  mentions?: string[]
+  recipients?: string[]
   snoozed?: Record<string, number>
   id: string
   userId: string
@@ -80,10 +158,28 @@ export interface EventLog {
   readBy: string[]
   target?: string
 }
-export type Change = Pick<EventLog, 'text' | 'kind' | 'projectId' | 'taskId' | 'target'>
+export type Change = Pick<
+  EventLog,
+  | 'requestId'
+  | 'commentId'
+  | 'simulated'
+  | 'changes'
+  | 'decisionText'
+  | 'text'
+  | 'kind'
+  | 'projectId'
+  | 'taskId'
+  | 'target'
+  | 'taskStatus'
+  | 'mentions'
+  | 'evidenceId'
+>
 export type RiskCategory =
   'Ketergantungan' | 'Tenggat' | 'Beban kerja' | 'Aktivitas' | 'Bukti' | 'Penugasan' | 'Hambatan'
 export interface RiskState {
+  reviewOwnerId?: string
+  scheduledFor?: string
+  initialCause?: string
   triggerId?: string
   reviewOn?: string
   history?: { at: number; userId: string; text: string; taskId?: string }[]
@@ -104,11 +200,38 @@ export interface RiskState {
   related?: string[]
   cleared?: boolean
 }
+export function canManageProject(me: User, project?: Project) {
+  return (
+    me.role === 'Owner' ||
+    (me.role === 'Project Manager' &&
+      (!project || (project.members.includes(me.id) && !project.memberOnly?.includes(me.id))))
+  )
+}
+export type TeamRequest = {
+  reason?: string
+  replaces?: string[]
+  skippedDates?: string[]
+  schedule?: Record<string, number>
+  assignments?: { taskId: string; assignee?: string; reviewer?: string }[]
+  retainRiskIds?: string[]
+  id: string
+  by: string
+  start: string
+  result?: 'Disetujui' | 'Ditolak' | 'Ditarik'
+  decidedBy?: string
+  decidedAt?: number
+} & (
+  | { type: 'Cuti'; end: string; hours: number; excludedDates?: string[] }
+  | { type: 'Serah terima'; projectId: string; from: string; to: string; work: string[] }
+)
 export interface Space {
+  defaultDailyHours?: number[]
+  hiddenLoad?: Record<string, Record<string, number>>
+  requests?: TeamRequest[]
   type?: WorkspaceType
   archived?: boolean
   formerUsers?: User[]
-  cancelled?: { task: Task; at: number; by: string; reason: string }[]
+  cancelled?: { batchId?: string; task: Task; at: number; by: string; reason: string }[]
   id: string
   name: string
   description: string
@@ -136,7 +259,10 @@ export type Page =
   | 'activity'
   | 'notifications'
   | 'settings'
+  | 'profile'
 export type Panel =
+  | 'advice'
+  | 'notifications'
   | 'task'
   | 'create-task'
   | 'edit-task'
@@ -148,6 +274,7 @@ export type Panel =
   | 'theme'
   | 'activity'
 export interface Session {
+  adviceRevision?: string
   events: EventLog[]
   db: Space
   me: User
@@ -170,12 +297,14 @@ export interface Session {
   theme: 'clear' | 'tinted'
   logout: () => void
   reset: () => void
-  restore?: (space: Space) => boolean
-  startSpace?: (name: string, owner: string, type: WorkspaceType) => boolean
+  restore?: (space: Space, open?: boolean) => boolean
+  startSpace?: (name: string, owner: string, type: WorkspaceType, capacity?: number) => boolean
   spaces: { name: string; id: string }[]
   switchSpace: (id: string) => void
-  createSpace: (name: string, description: string, type?: WorkspaceType) => boolean
+  createSpace: (name: string, description: string, type?: WorkspaceType, capacity?: number) => boolean
 }
+const hours = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
+export const formatHours = (n: number) => (n > 0 && n < 0.01 ? '<0,01' : hours.format(n))
 export const uid = () =>
   crypto.randomUUID?.() ?? Date.now().toString(36) + Math.random().toString(36).slice(2)
 export const today = (offset = 0) => {
@@ -194,14 +323,22 @@ export const dateLabel = (date: string) =>
     year: 'numeric',
   })
 export function ago(time: number) {
-  const minutes = Math.floor((Date.now() - time) / 60000)
+  const now = new Date()
+  const at = new Date(time)
+  const minutes = Math.floor((now.getTime() - time) / 60000)
+  if (at.toDateString() !== now.toDateString() && minutes >= 0) {
+    const yesterday = new Date(now)
+    yesterday.setDate(yesterday.getDate() - 1)
+    if (at.toDateString() === yesterday.toDateString()) return 'Kemarin'
+    return at.toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'short',
+      year: at.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+    })
+  }
   return minutes < 1
     ? 'Baru saja'
     : minutes < 60
       ? minutes + ' menit lalu'
-      : minutes < 1440
-        ? Math.floor(minutes / 60) + ' jam lalu'
-        : minutes < 2880
-          ? 'Kemarin'
-          : new Date(time).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })
+      : Math.floor(minutes / 60) + ' jam lalu'
 }

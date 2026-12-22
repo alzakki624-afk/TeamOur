@@ -1,0 +1,407 @@
+[data-face='jakarta']:not(:root) {
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
+}
+[data-face='inter'] {
+  font-family: 'Inter Variable', system-ui, sans-serif;
+}
+[data-face='helvetica'] {
+  font-family: Helvetica, 'Helvetica Neue', 'Inter Variable', system-ui, sans-serif;
+}
+[data-face='aptos'] {
+  font-family: Aptos, 'Inter Variable', system-ui, sans-serif;
+}
+[data-face='aptos-display'] {
+  font-family: 'Aptos Display', 'Inter Variable', system-ui, sans-serif;
+}
+[data-face='arial'] {
+  font-family: Arial, 'Inter Variable', system-ui, sans-serif;
+}
+[data-face='verdana'] {
+  font-family: Verdana, 'Inter Variable', system-ui, sans-serif;
+}
+[data-face='system'] {
+  font-family: system-ui, 'Segoe UI', sans-serif;
+}
+[data-face='serif'] {
+  font-family: Georgia, Cambria, 'Times New Roman', serif;
+  line-height: 1.58;
+}
+:root[data-face='serif'] :is(h1, h2, h3, h4) {
+  letter-spacing: -0.015em;
+}
+:root[data-text='small'] {
+  font-size: 85%;
+  --caption: 0.8667rem;
+  --label: 0.9rem;
+}
+:root[data-text='medium'] {
+  font-size: 100%;
+  --label: 0.94rem;
+}
+
+/* Tint the material independently of the theme, keeping text outside the filter. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-theme][data-glass='clear'] {
+    --glass-pigment: 248 253 255;
+    --glass-glint: #ffffff73;
+    --glass-shadow: #91aed122;
+    --glass: rgb(var(--glass-pigment) / var(--glass-opacity, 30%));
+    --blur: blur(var(--glass-blur, 22px)) saturate(130%) brightness(var(--glass-light, 100%))
+      contrast(var(--glass-contrast, 100%));
+    --panel-wash:
+      linear-gradient(
+        158deg,
+        var(--glass-glint),
+        transparent 34%,
+        var(--glass-shadow) 80%,
+        var(--glass-glint) 110%
+      ),
+      var(--glass);
+    --bar-glass:
+      linear-gradient(175deg, var(--glass-glint), transparent 52%, var(--glass-shadow)),
+      rgb(var(--glass-pigment) / calc(var(--glass-opacity, 30%) + 16%));
+    --frost: color-mix(in srgb, var(--surface) 65%, var(--glass));
+    --strong: color-mix(in srgb, var(--surface) 50%, var(--glass));
+    --dock: color-mix(in srgb, var(--surface) 55%, var(--glass));
+  }
+  :root[data-theme='clear'][data-glass-tone='light'] {
+    --glass-pigment: 255 255 255;
+    --glass-glint: #ffffffbf;
+    --glass-shadow: #ffffff36;
+  }
+  :root[data-theme='clear'][data-glass-tone='dark'] {
+    --glass-pigment: 175 193 213;
+    --glass-glint: #f7fbff52;
+    --glass-shadow: #56698019;
+  }
+  :root[data-theme='tinted'][data-glass='clear'] {
+    --glass-pigment: 5 15 27;
+    --glass-glint: #daeeff16;
+    --glass-shadow: #08122820;
+  }
+  :root[data-theme='tinted'][data-glass-tone='light'] {
+    --glass-pigment: 60 76 96;
+    --glass-glint: #e5f1ff24;
+    --glass-shadow: #95bce30e;
+  }
+  :root[data-theme='tinted'][data-glass-tone='dark'] {
+    --glass-pigment: 0 0 0;
+    --glass-glint: #daeeff10;
+    --glass-shadow: #01060e52;
+  }
+  :root[data-theme][data-glass='clear'] .shell .app-sidebar.glass {
+    background: var(--bar-glass);
+  }
+}
+.system-glass-note {
+  display: none;
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .system-glass-note {
+    display: block;
+  }
+  :root[data-theme][data-glass='clear'] {
+    --blur: none;
+    --veil-blur: none;
+    --glass: var(--surface);
+    --bar-glass: var(--surface);
+    --frost: var(--surface);
+    --strong: var(--surface);
+    --dock: var(--surface);
+    --panel-wash: var(--surface);
+  }
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0s !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}
+:root[data-motion='reduced']
+  :is(
+    button:enabled:active,
+    button:hover,
+    .focus-card:hover,
+    .hero-demo:hover,
+    .landing-features .card:hover,
+    .cover-image
+  ) {
+  transform: none !important;
+}
+.adaptive-options {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.adaptive-sync {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding-block: 4px 12px;
+}
+.adaptive-sync label {
+  cursor: pointer;
+  font-size: var(--label);
+  min-height: 44px;
+}
+.adaptive-sync input {
+  flex: none;
+}
+.adaptive-sync > div {
+  flex-wrap: wrap;
+}
+.adaptive-options .reading-prefs + .reading-prefs {
+  border-top: none;
+}
+.adaptive-options .reading-prefs summary {
+  font-size: var(--body);
+  line-height: 1.45;
+}
+.adaptive-options .reading-prefs summary > span,
+.adaptive-options .field > span,
+.glass-slider > span:first-child,
+.layout-preview > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.adaptive-options .reading-prefs summary small {
+  padding-inline-start: 27px;
+}
+.adaptive-options .reading-prefs summary:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--inside);
+}
+.adaptive-options .reading-prefs summary:hover {
+  color: var(--primary);
+}
+.adaptive-options .reading-prefs summary::after {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+.adaptive-fields {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.adaptive-fields .field {
+  min-width: 0;
+}
+.adaptive-options .field select {
+  font-size: var(--label);
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+.adaptive-toggles .row {
+  cursor: pointer;
+  gap: 8px;
+  font-size: var(--label);
+}
+.adaptive-toggles .row input,
+.adaptive-sync input {
+  order: 1;
+  margin-inline-start: auto;
+  margin-block: 6px;
+}
+.adaptive-options .row > svg,
+.adaptive-options .field > span svg,
+.glass-slider svg {
+  color: var(--muted);
+}
+.adaptive-options .reading-prefs .stack {
+  gap: 14px;
+}
+.adaptive-options .reading-prefs .field,
+.glass-tuning,
+.adaptive-options .reading-prefs .stack {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.glass-tuning {
+  margin: 0;
+  display: grid;
+}
+.glass-tuning:disabled {
+  opacity: 0.62;
+}
+.visual-choices {
+  margin: 0;
+}
+.visual-choices > legend {
+  font-size: var(--label);
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+.visual-choices > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.1rem), 1fr));
+  gap: 6px;
+}
+.visual-choices label {
+  display: grid;
+  place-items: center;
+  gap: 5px;
+  cursor: pointer;
+  position: relative;
+  min-height: 56px;
+  padding: 9px 4px;
+  background: var(--panel-wash);
+  box-shadow: var(--rim);
+  border: 1px solid var(--line);
+  border-radius: var(--inside);
+  font-size: var(--caption);
+  text-align: center;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.visual-choices label input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  inset: 0;
+  opacity: 0;
+}
+.visual-choices label:has(:checked) {
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: var(--action-rim);
+}
+.visual-choices label:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  .visual-choices label:has(:enabled):hover {
+    border-color: var(--ink);
+  }
+}
+@media (forced-colors: active) {
+  .visual-choices label:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+}
+.glass-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 6px;
+  align-items: center;
+  font-size: var(--label);
+  font-weight: 600;
+}
+.glass-slider span:last-of-type {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.glass-slider input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+  cursor: pointer;
+  touch-action: pan-y;
+  accent-color: var(--ink);
+}
+.glass-preview {
+  display: grid;
+  justify-items: center;
+  padding: 10px;
+  margin: 14px 0;
+  background: linear-gradient(90deg, #7992ac, #cadaee 50%, #839fb9);
+  border-radius: var(--radius);
+}
+[data-theme='tinted'] .glass-preview {
+  background: linear-gradient(90deg, #17212e, #536781 50%, #1d2c41);
+}
+.glass-preview .glass {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: min(85%, 210px);
+  min-height: 44px;
+  padding: 8px;
+  border-radius: 100px;
+  font-size: var(--label);
+  font-weight: 700;
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+}
+.layout-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--caption);
+  font-weight: 600;
+  color: var(--muted);
+}
+.layout-preview > div {
+  display: grid;
+  grid-template-columns: 24% 1fr 1fr;
+  padding: 4px;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  height: 48px;
+  width: min(158px, 100%);
+  background: var(--glass);
+}
+.layout-preview i {
+  border-radius: 4px;
+  background: var(--line);
+}
+.layout-preview i:first-child {
+  background: var(--ink);
+}
+[data-sidebar='right'] .layout-preview > div {
+  direction: rtl;
+}
+[data-rail='icons'] .layout-preview > div {
+  grid-template-columns: 10% 1fr 1fr;
+}
+[data-rail='expanded'] .layout-preview > div {
+  grid-template-columns: 32% 1fr 1fr;
+}
+.adaptive-options .adaptive-reset {
+  justify-self: start;
+  margin-top: 8px;
+  padding-inline: 6px;
+}
+.sheet-inner:has(.adaptive-options) > footer .btn {
+  width: 100%;
+}
+.private-entry .private-mode {
+  padding: 8px 14px;
+}
+@media (pointer: coarse) {
+  :root[data-text] :is(input:not([type='radio'], [type='checkbox']), textarea, select):focus {
+    font-size: max(16px, 1rem);
+  }
+}
+
+.dock-note {
+  display: none;
+}
+@media (max-width: 767px), (max-width: 1023px) and (max-height: 510px) {
+  .reading-prefs .dock-note {
+    display: inline;
+  }
+  .reading-prefs .rail-note {
+    display: none;
+  }
+}

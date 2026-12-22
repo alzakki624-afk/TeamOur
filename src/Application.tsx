@@ -1,7 +1,9 @@
+import { startPage } from './StartPreference'
+import { canSeeRequestEvent, suggestedHours } from './community/requests'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CircleCheck, CircleAlert, X } from 'lucide-react'
 import { AppContext } from './app'
-import { uid, type Session, type Page, type Mode, type Space } from './model'
+import { uid, type Session, type Page, type Space } from './model'
 import {
   initialData,
   readData,
@@ -13,46 +15,81 @@ import {
   type Data,
 } from './store'
 import { Login, Landing, Onboarding, Splash } from './Welcome'
+import { LocalAccess } from './LocalAccess'
+import { lastSpaceKey, leaveAccount, localAccount } from './localAccounts'
 import { Shell } from './Shell'
 import { Sheet } from './ui'
 import { ModePicker } from './community'
 import { Recovery } from './BackupTools'
 import { syncRisks } from './insights/engine'
-import { validateSpace } from './validation'
+import { isManifest, parts, validateSpace } from './validation'
 import { writeSnapshot } from './segments'
-import type { SharedSession } from './shared'
+import { afterSave, type SharedSession } from './shared'
+import { markNotices } from './community/inbox'
+import { ReadingPreferences } from './ReadingPreferences'
+import { appearanceScope, updateMode, useAppearanceMode } from './adaptive'
 
 const query = matchMedia('(prefers-color-scheme: dark)')
 const getRoute = () => location.hash.slice(1).replace(/^\//, '')
-const getMode = (raw: string | null): Mode => (raw === 'clear' || raw === 'tinted' ? raw : 'system')
 const details = ['project', 'board', 'timeline', 'members']
 export function Application({ remote }: { remote?: SharedSession }) {
   const [local, setData] = useState(() => remote?.data ?? readData())
   const data = remote?.data ?? local
   const [userId, setUser] = useState(() => remote?.userId ?? read('teamour.user', true))
   const [spaceId, setSpace] = useState(() => read('teamour.space', true))
-  const [selected, setSelected] = useState(() => read('teamour.project', true))
+  const [selection, setSelected] = useState<{ key: string; value: string }>()
   const [route, setRoute] = useState(getRoute)
   const [splash, setSplash] = useState(() => !read('teamour.ready', true))
   const destination = useRef(read('teamour.destination', true))
+  const [, setMinute] = useState(0)
   const [sheet, setSheet] = useState<Session['sheet']>(null)
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
   const timer = useRef(0)
-  const [mode, changeMode] = useState<Mode>(() => getMode(read('teamour.mode')))
   const [dark, setDark] = useState(query.matches)
-  const theme = mode === 'system' ? (dark ? 'tinted' : 'clear') : mode
+  const linkedSpace = route.startsWith('app/board/')
+    ? new URLSearchParams(route.split('?')[1]).get('space')
+    : null
   const db =
+    data.spaces.find((s) => s.id === linkedSpace && s.users.some((u) => u.id === userId)) ??
     data.spaces.find((s) => s.id === spaceId && s.users.some((u) => u.id === userId)) ??
     data.spaces.find((s) => s.users.some((u) => u.id === userId)) ??
     data.spaces[0]
   const user = db.users.find((u) => u.id === userId)
   const me = user ?? db.users[0]
-  const [, key, param = ''] = route.split('/')
+  const scope =
+    user && (remote || !route || route.startsWith('app/'))
+      ? appearanceScope(db.id, user.id, !!remote)
+      : ''
+  const mode = useAppearanceMode(scope, remote?.appearance)
+  const theme = mode === 'system' ? (dark ? 'tinted' : 'clear') : mode
+  const selectionKey = ['teamour.project', db.id, me.id].join('.')
+  const selected = selection?.key === selectionKey ? selection.value : read(selectionKey, true)
+  function select(id: string) {
+    remember(selectionKey, id, true)
+    setSelected({ key: selectionKey, value: id })
+  }
+  const [, key, param = ''] = route
+    .split('?')[0]
+    .replace(/^app\/settings\/profile$/, 'app/profile')
+    .split('/')
   const page = (route.startsWith('app/') ? key || 'dashboard' : 'missing') as Page
   const projects = visibleProjects(db, me)
+  const reportById = page === 'reports' && param && !['review', 'plan'].includes(param)
+  const targetProject =
+    details.includes(page) || reportById
+      ? param
+      : page === 'risks'
+        ? db.risks[param.replace(/^plan_/, '')]?.projectId
+        : (page === 'evidence' || page === 'intelligence') && param
+          ? (db.tasks.find((t) => t.id === param.split('~')[0])?.projectId ??
+            (page === 'evidence'
+              ? new URLSearchParams(route.split('?')[1]).get('project') || undefined
+              : undefined))
+          : undefined
   const project =
-    details.includes(page) && param
-      ? projects.find((p) => p.id === param)
+    targetProject &&
+    (details.includes(page) || reportById || projects.some((p) => p.id === targetProject))
+      ? projects.find((p) => p.id === targetProject)
       : (projects.find((p) => p.id === selected && p.status !== 'Diarsipkan') ??
         projects.find((p) => p.status !== 'Diarsipkan'))
   const close = () => {
@@ -60,25 +97,50 @@ export function Application({ remote }: { remote?: SharedSession }) {
     if (history.state?.panel) history.back()
   }
   const open = useCallback<Session['open']>((type, id) => {
-    if (!history.state?.panel) history.pushState({ panel: true }, '', location.href)
+    const panel = history.state?.panel
+    const owner = type === 'notifications' ? read('teamour.searchOwner', true) : undefined
+    const entry = { panel: type, id, owner }
+    if (!panel || (type === 'task' && ['search', 'notifications'].includes(panel)))
+      history.pushState(entry, '', location.href)
+    else history.replaceState(entry, '', location.href)
     setSheet({ type, id })
   }, [])
   const navigate = (path: string, replace = false) => {
     setSheet(null)
-    if (replace || history.state?.panel) history.replaceState(null, '', '#/' + path)
-    else if (getRoute() !== path) history.pushState(null, '', '#/' + path)
+    const state = { from: replace ? history.state?.from : getRoute() }
+    if (
+      !replace &&
+      ((history.state?.panel === 'search' && history.state.returnSearch) ||
+        history.state?.panel === 'notifications')
+    )
+      history.pushState(state, '', '#/' + path)
+    else if (replace || history.state?.panel || history.state?.localSheet)
+      history.replaceState(state, '', '#/' + path)
+    else if (getRoute() !== path) history.pushState(state, '', '#/' + path)
     setRoute(path)
   }
   const selectProject = (id: string) => {
-    if (page === 'evidence' && param) navigate('app/evidence', true)
-    remember('teamour.project', id, true)
-    setSelected(id)
+    if (history.state?.returnSearch) {
+      select(id)
+      return
+    }
+    if (
+      page === 'reports' &&
+      (reportById || projects.some((p) => p.id === id && p.status === 'Diarsipkan'))
+    ) {
+      navigate('app/reports/' + id, true)
+    } else if (['evidence', 'risks', 'intelligence', 'reports'].includes(page) && param)
+      navigate('app/' + page, true)
+    select(id)
   }
   const go: Session['go'] = (next, id, replace = false) => {
-    if (details.includes(next) && id) selectProject(id)
+    if (next === 'notifications') return open('notifications', id)
+    if (next === 'settings' && page === 'settings' && param === (id ?? ''))
+      window.dispatchEvent(new Event('teamour-settings-jump'))
+    if (details.includes(next) && id && !id.includes('/')) select(id.split('?')[0])
     if (next === 'evidence' && id) {
-      const task = db.tasks.find((t) => t.id === id)
-      if (task && projects.some((p) => p.id === task.projectId)) selectProject(task.projectId)
+      const task = db.tasks.find((t) => t.id === id.split('~')[0])
+      if (task && projects.some((p) => p.id === task.projectId)) select(task.projectId)
     }
     navigate('app/' + next + (id ? '/' + id : ''), replace)
   }
@@ -87,30 +149,33 @@ export function Application({ remote }: { remote?: SharedSession }) {
     const next = data.spaces.find((s) => s.id === ws)?.users.find((u) => u.id === id)
     if (!next) return
     remember('teamour.user', id, true)
+    remember(lastSpaceKey, ws)
     remember('teamour.space', ws, true)
-    if (ws !== db.id) selectProject('')
+    dismiss()
     setUser(id)
     setSpace(ws)
     const target = destination.current
     destination.current = ''
     remember('teamour.destination', '', true)
-    navigate(target.startsWith('app/') ? target : 'app/dashboard', true)
+    navigate(target.startsWith('app/') ? target : 'app/' + startPage(ws, id, next.role), true)
   }
   const logout = () => {
     if (remote) {
-      history.replaceState(null, '', '#/app/dashboard')
-      setSheet(null)
       remote.logout()
       return
     }
+    if (localAccount) return leaveAccount()
     remember('teamour.user', '', true)
     setUser('')
     destination.current = ''
     remember('teamour.destination', '', true)
-    selectProject('')
+    dismiss()
     navigate('login', true)
   }
+  const readTime = (text: string) =>
+    Math.min(14000, Math.max(3500, 1700 + text.split(/\s+/).length * 440))
   function dismiss() {
+    clearTimeout(timer.current)
     setNotice(null)
     document.dispatchEvent(new CustomEvent('teamour-notice', { detail: '' }))
   }
@@ -118,7 +183,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
     clearTimeout(timer.current)
     setNotice({ text, error })
     document.dispatchEvent(new CustomEvent('teamour-notice', { detail: text }))
-    timer.current = window.setTimeout(dismiss, error ? 5500 : 3200)
+    if (!error) timer.current = window.setTimeout(dismiss, readTime(text))
   }
   useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -129,14 +194,31 @@ export function Application({ remote }: { remote?: SharedSession }) {
     asset.src = './mark.svg'
     const ready = () => {
       if (!mounted) return
+      mounted = false
+      window.clearTimeout(timeout)
       remember('teamour.ready', '1', true)
       setSplash(false)
     }
     Promise.allSettled([asset.decode(), document.fonts.ready]).then(() => requestAnimationFrame(ready))
     const timeout = window.setTimeout(ready, 1200)
-    if (history.state?.panel) history.replaceState(null, '', location.href)
+    if (history.state?.panel || history.state?.localSheet) history.replaceState(null, '', location.href)
     const pop = () => {
+      if (!window.dispatchEvent(new Event('teamour-before-back', { cancelable: true }))) return
       setRoute(getRoute())
+      if (
+        history.state?.panel === 'notifications' &&
+        history.state.owner === read('teamour.searchOwner', true)
+      ) {
+        if (history.state.notificationReminder)
+          history.replaceState({ ...history.state, notificationReminder: false }, '', location.href)
+        setSheet({ type: 'notifications', id: history.state.id })
+        return
+      }
+      const previous = history.state?.returnSearch
+      if (previous && previous.account === read('teamour.searchOwner', true)) {
+        setSheet({ type: 'search', id: previous.id })
+        return
+      }
       setSheet(null)
       if (history.state?.panel) history.replaceState(null, '', location.href)
     }
@@ -145,10 +227,10 @@ export function Application({ remote }: { remote?: SharedSession }) {
       if (!remote && e.key === dataKey) {
         setData(readData())
       }
-      if (e.key === 'teamour.mode') changeMode(getMode(e.newValue))
     }
     let day = new Date().toDateString()
     const refresh = () => {
+      setMinute(Math.floor(Date.now() / 60000))
       if (!remote && day !== new Date().toDateString()) {
         day = new Date().toDateString()
         setData(readData())
@@ -170,22 +252,43 @@ export function Application({ remote }: { remote?: SharedSession }) {
     }
   }, [])
   useEffect(() => {
-    if (remote && !route.startsWith('app/')) {
-      navigate('app/dashboard', true)
+    if (getRoute() !== route) {
+      setRoute(getRoute())
+      return
+    }
+    if ((remote && !route.startsWith('app/')) || (user && ['login', 'daftar', 'demo'].includes(route))) {
+      navigate('app/' + startPage(db.id, me.id, me.role), true)
     } else if (!user && !remote && route.startsWith('app/')) {
       destination.current = route
       remember('teamour.destination', route, true)
       navigate('login', true)
-    } else if (!route) navigate(user ? 'app/dashboard' : 'login', true)
-    else if (details.includes(page) && project && project.id !== selected) selectProject(project.id)
+    } else if (!route) navigate(user ? 'app/' + startPage(db.id, me.id, me.role) : 'login', true)
+    else if (page === 'notifications' && user && !splash) {
+      const target = 'app/dashboard'
+      history.replaceState(null, '', '#/' + target)
+      setRoute(target)
+      open('notifications', param)
+      return
+    } else if (targetProject && project && project.id !== selected) {
+      select(project.id)
+    }
+    if (linkedSpace === db.id && db.id !== spaceId && user) {
+      remember('teamour.space', db.id, true)
+      setSpace(db.id)
+    }
+    if (page === 'evidence' && document.activeElement?.closest('.wk-evidence-filter')) return
     window.scrollTo(0, 0)
     const main = document.querySelector<HTMLElement>('.app-main')
     main?.scrollTo(0, 0)
-    if (main && !document.querySelector('dialog[open]')) main.focus({ preventScroll: true })
+    if (main && !document.querySelector('dialog[open]')) {
+      const target = page === 'profile' ? document.getElementById('cm-settings-profile') : null
+      ;(target ?? main).focus({ preventScroll: true })
+    }
     if (route === 'beranda' || route.startsWith('panduan'))
       document.title = (route === 'beranda' ? 'Beranda' : 'Panduan demo') + ' | TeamOur'
   }, [route, userId, splash])
   useEffect(() => {
+    remember('teamour.searchOwner', user ? selectionKey : '', true)
     if (!sheet) return
     if (!user && sheet.type !== 'theme') setSheet(null)
   }, [userId, db.id])
@@ -213,6 +316,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
   }, [])
   function persist(next: Data) {
     if (remote) return remote.commit(next)
+    if (data.isolated) return false
     const latest = read(dataKey)
     if (!latest && !data.recovery) {
       toast('Penyimpanan berubah. Muat ulang untuk memeriksa data terbaru.', true)
@@ -250,7 +354,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
       const draft = updateSpace(db, me, mutate, event)
       if (!persist({ revision: uid(), spaces: data.spaces.map((s) => (s.id === db.id ? draft : s)) }))
         return false
-      if (message) toast(message)
+      if (message) afterSave(() => toast(message))
       return true
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Gagal menyimpan perubahan.', true)
@@ -259,11 +363,11 @@ export function Application({ remote }: { remote?: SharedSession }) {
   }
   const switchSpace = (id: string) => {
     remember('teamour.space', id, true)
+    remember(lastSpaceKey, id)
     setSpace(id)
-    selectProject('')
-    go('workspace')
+    go('workspace', undefined, param === '~create')
   }
-  function addSpace(space: Space, account: string) {
+  function addSpace(space: Space, account: string, enter = true) {
     if (remote) return false
     if (data.spaces.some((s) => s.name.trim().toLowerCase() === space.name.trim().toLowerCase())) {
       toast('Nama ruang kerja sudah digunakan. Pilih nama lain.', true)
@@ -277,14 +381,23 @@ export function Application({ remote }: { remote?: SharedSession }) {
       return false
     }
     if (!persist({ revision: uid(), spaces: [...data.spaces, space] })) return false
+    if (!enter) {
+      toast('Salinan tersimpan. Buka dari menu akun Anda.')
+      return true
+    }
     remember('teamour.user', account, true)
     setUser(account)
+    destination.current = ''
+    remember('teamour.destination', '', true)
     switchSpace(space.id)
     toast('Ruang kerja siap digunakan.')
     return true
   }
-  const events = db.events.filter((e) => !e.projectId || projects.some((p) => p.id === e.projectId))
+  const events = db.events.filter(
+    (e) => (!e.projectId || projects.some((p) => p.id === e.projectId)) && canSeeRequestEvent(e, db, me),
+  )
   const session: Session = {
+    adviceRevision: remote && window.__TEAMOUR_ADVICE__ ? data.revision : undefined,
     db,
     me,
     canManage: me.role !== 'Member' && !db.archived,
@@ -305,20 +418,19 @@ export function Application({ remote }: { remote?: SharedSession }) {
     theme,
     mode,
     setMode: (value) => {
-      changeMode(value)
-      remember('teamour.mode', value)
+      if (!updateMode(value)) toast('Tema hanya berlaku sampai halaman dimuat ulang.', true)
     },
     spaces: data.spaces
       .filter((s) => s.users.some((u) => u.id === me.id))
       .map(({ id, name }) => ({ id, name })),
     switchSpace,
-    restore: (space) => {
+    restore: (space, enter = false) => {
       if (me.role !== 'Owner') return false
       const owner = space.users.find((u) => u.role === 'Owner')
       if (!owner) return false
-      return addSpace({ ...space, id: uid() }, owner.id)
+      return addSpace({ ...space, id: uid() }, owner.id, enter)
     },
-    startSpace: (name, owner, type) => {
+    startSpace: (name, owner, type, capacity = suggestedHours(type)) => {
       if (!name.trim() || !owner.trim()) return false
       const id = uid()
       return addSpace(
@@ -332,7 +444,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
               id,
               name: owner.trim(),
               email: 'owner-' + id.slice(0, 8) + '@demo.invalid',
-              capacity: 40,
+              capacity,
               role: 'Owner',
             },
           ],
@@ -345,14 +457,22 @@ export function Application({ remote }: { remote?: SharedSession }) {
         id,
       )
     },
-    createSpace: (name, description, type = 'Umum') => {
+    createSpace: (name, description, type = 'Umum', capacity = suggestedHours(type)) => {
       if (me.role !== 'Owner' || !name.trim()) return false
       const space: Space = {
         id: uid(),
         name,
         description,
         type,
-        users: [structuredClone(me)],
+        users: [
+          {
+            id: me.id,
+            name: me.name,
+            email: me.email,
+            role: 'Owner',
+            capacity,
+          },
+        ],
         tasks: [],
         projects: [],
         evidence: [],
@@ -369,7 +489,12 @@ export function Application({ remote }: { remote?: SharedSession }) {
       try {
         for (const storage of [localStorage, sessionStorage]) {
           for (const key of Object.keys(storage))
-            if (/^teamour\.(draft|view|search)\.lab\./.test(key)) storage.removeItem(key)
+            if (
+              /^teamour\.(draft|view|search|history|period|project|lastVisit|chart|terms|scope|patterns)\.lab\./.test(
+                key,
+              )
+            )
+              storage.removeItem(key)
         }
       } catch {}
       const account = next.spaces[0].users.find((u) => u.id === me.id)
@@ -384,16 +509,34 @@ export function Application({ remote }: { remote?: SharedSession }) {
     showEvent: (event) => {
       if (!event.readBy.includes(me.id))
         save((d) => {
-          d.events.find((e) => e.id === event.id)?.readBy.push(me.id)
+          markNotices(d, new Set([event.id]), me.id, true)
         })
+      if (event.commentId && event.projectId && event.taskId && !event.evidenceId) {
+        go(
+          'board',
+          event.projectId +
+            '/catatan/' +
+            event.taskId +
+            '/' +
+            event.commentId +
+            '?space=' +
+            encodeURIComponent(db.id),
+        )
+        return
+      }
       if (event.target) {
-        if (event.projectId) selectProject(event.projectId)
+        if (event.projectId) select(event.projectId)
         const [target, id] = event.target.split('/')
         go(target as Page, id)
         return
       }
       if (event.kind === 'Bukti' && db.tasks.some((t) => t.id === event.taskId)) {
-        go('evidence', event.taskId)
+        const version =
+          event.evidenceId ??
+          db.evidence.find(
+            (e) => e.taskId === event.taskId && (e.at === event.at || e.reviewedAt === event.at),
+          )?.id
+        go('evidence', event.taskId + (version ? '~' + version : ''))
         return
       }
       if (event.taskId && db.tasks.some((t) => t.id === event.taskId)) open('task', event.taskId)
@@ -402,21 +545,71 @@ export function Application({ remote }: { remote?: SharedSession }) {
       else go('activity')
     },
   }
-  if (data.recovery === 'invalid')
+  if ((data.recovery === 'invalid' || data.isolated) && (localAccount || user || route === 'demo'))
     return (
       <Recovery
+        healthy={data.isolated ? data.spaces : []}
+        errors={data.isolated}
+        resume={() => {
+          const current = read(dataKey)
+          try {
+            if (JSON.parse(current).revision !== data.revision) {
+              setData(readData())
+              return
+            }
+            const next = { revision: uid(), spaces: data.spaces }
+            writeSnapshot(localStorage, dataKey, current, next)
+            setData(next)
+          } catch {
+            window.alert('Tidak dapat memisahkan data. Salinan asli tetap tersedia.')
+          }
+        }}
         retry={() => setData(readData())}
         clean={() => {
           const next = initialData()
+          let retired: string[] = []
+          try {
+            const old = JSON.parse(read(dataKey))
+            if (isManifest(old)) retired = parts(old)
+          } catch {}
           if (remember(dataKey, JSON.stringify(next))) {
-            for (const key of Object.keys(localStorage))
-              if (key.startsWith('teamour.part.')) localStorage.removeItem(key)
+            for (const key of retired) localStorage.removeItem(key)
             setData(next)
             logout()
           } else window.alert('Penyimpanan penuh. Unduh data lama sebelum mencoba lagi.')
         }}
       />
     )
+  const notification = notice && (
+    <div
+      className={'toast' + (notice.error ? ' is-error' : '')}
+      onMouseEnter={() => clearTimeout(timer.current)}
+      onFocus={() => clearTimeout(timer.current)}
+      onMouseLeave={(e) => {
+        if (!notice.error && !e.currentTarget.matches(':focus-within'))
+          timer.current = window.setTimeout(dismiss, readTime(notice.text))
+      }}
+      onBlur={(e) => {
+        if (
+          !notice.error &&
+          !e.currentTarget.matches(':hover') &&
+          !e.currentTarget.contains(e.relatedTarget as Node | null)
+        )
+          timer.current = window.setTimeout(dismiss, readTime(notice.text))
+      }}
+      role={notice.error ? 'alert' : 'status'}
+    >
+      {notice.error ? <CircleAlert /> : <CircleCheck />}
+      {notice.text}
+      <button className="icon-btn" aria-label="Tutup pemberitahuan" onClick={dismiss}>
+        <X size={18} />
+      </button>
+    </div>
+  )
+  const inApp =
+    !!user &&
+    !splash &&
+    (!!remote || !(route === 'login' || route === 'beranda' || route.startsWith('panduan')))
   const auth = { navigate, signIn, spaces: data.spaces }
   return (
     <AppContext.Provider value={session}>
@@ -429,7 +622,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
         <Splash />
       ) : remote ? (
         user ? (
-          <Shell signIn={signIn} allSpaces={data.spaces} />
+          <Shell signIn={signIn} allSpaces={data.spaces} notification={notification} />
         ) : (
           <button className="btn primary" onClick={logout}>
             Sesi berakhir. Masuk kembali
@@ -439,34 +632,28 @@ export function Application({ remote }: { remote?: SharedSession }) {
         <Landing navigate={navigate} />
       ) : route.startsWith('panduan') ? (
         <Onboarding navigate={navigate} />
-      ) : !user || route === 'login' ? (
+      ) : !user && !localAccount && route === 'demo' ? (
         <Login {...auth} />
+      ) : !user ? (
+        <LocalAccess key={route} navigate={navigate} register={route === 'daftar'} />
       ) : (
-        <Shell signIn={signIn} allSpaces={data.spaces} />
+        <Shell signIn={signIn} allSpaces={data.spaces} notification={notification} />
       )}
       {sheet?.type === 'theme' && (
-        <Sheet title="Tampilan" onClose={close}>
+        <Sheet
+          title="Tampilan adaptif"
+          onClose={close}
+          footer={
+            <button type="button" className="btn primary" onClick={close}>
+              Selesai
+            </button>
+          }
+        >
           <ModePicker />
-          <p className="muted small">
-            Pilih Ikuti perangkat agar tampilan berubah otomatis sesuai tema sistem.
-          </p>
-          <button className="btn primary" onClick={close}>
-            Selesai
-          </button>
+          <ReadingPreferences />
         </Sheet>
       )}
-      {notice && (
-        <div
-          className={'toast' + (notice.error ? ' is-error' : '')}
-          role={notice.error ? 'alert' : 'status'}
-        >
-          {notice.error ? <CircleAlert /> : <CircleCheck />}
-          {notice.text}
-          <button className="icon-btn" aria-label="Tutup pemberitahuan" onClick={dismiss}>
-            <X size={18} />
-          </button>
-        </div>
-      )}
+      {!inApp && notification}
     </AppContext.Provider>
   )
 }

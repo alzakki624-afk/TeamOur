@@ -1,0 +1,227 @@
+/* One interaction scale for touch, keyboard and pointer input. */
+:root {
+  --control-time: 160ms;
+  --control-sheen: var(--lens-edge);
+  --control-press: inset 0 2px 5px #04183426, inset 0 -1px 1px var(--shine);
+}
+:where(.btn, summary, .text-link),
+button {
+  transition:
+    color var(--control-time),
+    background-color var(--control-time),
+    box-shadow var(--control-time),
+    border-color var(--control-time),
+    transform 120ms;
+}
+:where(.shell, .team-sheet, .welcome) .btn:not(.primary, .danger, .ghost) {
+  background: var(--lens);
+  border-color: var(--edge);
+  box-shadow: var(--control-sheen);
+}
+:is(.shell, .team-sheet, .welcome, .private-entry) .btn.primary:enabled {
+  background: linear-gradient(176deg, #ffffff24, transparent 50%, #78baff18), var(--accent);
+  box-shadow: var(--action-rim);
+}
+.login-method {
+  background: var(--track);
+  box-shadow: var(--track-edge);
+}
+
+:root :is(.shell, .team-sheet) :is(.tabs, .wk-tabs, .ins-mobile-tabs) {
+  max-width: 100%;
+  min-width: 0;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--track);
+  box-shadow: var(--track-edge);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+}
+:root :is(.shell, .team-sheet) :is(.tabs, .wk-tabs, .ins-mobile-tabs) > button {
+  min-height: 44px;
+  border-radius: 22px;
+  color: var(--muted);
+  font-weight: 600;
+  transition:
+    background-color var(--control-time),
+    box-shadow var(--control-time);
+}
+:root
+  :is(.shell, .team-sheet)
+  :is(.tabs, .wk-tabs, .ins-mobile-tabs)
+  > button:is(.active, [aria-pressed='true'], [aria-selected='true']):enabled {
+  color: var(--on-ink);
+  background: linear-gradient(175deg, #ffffff20, transparent 50%), var(--ink);
+  border-color: transparent;
+  box-shadow: var(--action-rim);
+  font-weight: 650;
+}
+:root :is(.shell, .team-sheet) .wk-tabs > button span {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: var(--caption);
+}
+:root :is(.shell, .team-sheet) :is(.tabs, .wk-tabs, .ins-mobile-tabs) > button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(button:enabled:not(.active, .current, .btn, [aria-current], [aria-pressed='true'])):hover {
+    background-color: color-mix(in srgb, var(--interactive) 65%, transparent);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  :where(summary, .text-link):hover {
+    background-color: var(--interactive);
+  }
+  :is(.shell, .team-sheet, .welcome)
+    :is(
+      .icon-btn,
+      .btn:not(.primary, .danger),
+      .nav-item:not(.current),
+      .workspace-select,
+      .profile-name,
+      .cm-member,
+      .group-toggle
+    ):enabled:hover,
+  .mobile-links button:enabled:not([aria-current]):hover,
+  :is(.tabs, .wk-tabs, .ins-mobile-tabs)
+    > button:enabled:not(.active, [aria-pressed='true'], [aria-selected='true']):hover {
+    background-color: var(--interactive);
+    color: var(--primary);
+    box-shadow: var(--control-sheen);
+  }
+  :is(.shell, .team-sheet, .welcome, .private-entry) .btn.primary:enabled:hover:not(:active) {
+    color: var(--on-accent);
+    background-color: var(--accent);
+    filter: brightness(1.045);
+    box-shadow:
+      inset 0 1px 2px #ffffff69,
+      0 5px 12px -4px #104de141;
+  }
+  .shell :is(.nav-item.current, .tabs > .active):hover {
+    filter: brightness(1.08);
+  }
+  :is(.island, .progress-hero, .brief-priority) button:enabled:hover {
+    box-shadow: inset 0 0 0 1px var(--edge);
+    border-radius: var(--radius);
+  }
+  .island button:enabled:hover {
+    border-radius: 99px;
+    box-shadow: inset 0 1px 2px #ffffff4d;
+  }
+  .desk-mark > button:first-child:hover,
+  .mobile-header > button:first-child:hover {
+    box-shadow: none;
+    filter: brightness(1.08);
+  }
+  :is(.shell, .team-sheet) :is(.text-link, .cm-link):hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .team-sheet.island-results .sheet-inner > header .icon-btn:hover {
+    color: white;
+    background: #ffffff24;
+  }
+}
+:is(.shell, .welcome, .team-sheet)
+  button:enabled:active:not(
+    .wk-project h2 button,
+    .nav-item.current,
+    .active,
+    [aria-current],
+    [aria-pressed='true'],
+    .primary,
+    .danger,
+    .island button
+  ) {
+  background-color: var(--press);
+  box-shadow: var(--control-press);
+}
+:is(.shell, .welcome, .private-entry, .team-sheet)
+  :is(
+    .btn.primary,
+    .btn.danger,
+    .island button,
+    .nav-item.current,
+    .mobile-search,
+    .mobile-links button,
+    .tabs button,
+    .login-method button
+  ):enabled:active {
+  box-shadow: var(--control-press);
+  filter: brightness(0.96);
+}
+:is(.shell, .team-sheet, .welcome) :is(.btn, .icon-btn):disabled {
+  box-shadow: none;
+}
+:is(.shell, .team-sheet) :is(input[type='search'], select):not(:disabled):focus-visible {
+  background-color: var(--strong);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-theme] {
+    --frost: var(--surface);
+    --bar-glass: var(--surface);
+    --blur: none;
+    --veil-blur: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root[data-theme] {
+    --frost: var(--surface);
+    --bar-glass: var(--surface);
+  }
+}
+@media (forced-colors: active) {
+  .mobile-search,
+  .mobile-links,
+  .tabs button,
+  .btn {
+    border: 1px solid ButtonText;
+  }
+  .nav-item.current,
+  .mobile-links [aria-current],
+  .tabs .active {
+    outline: 2px solid Highlight;
+    outline-offset: -3px;
+  }
+}
+
+:is(.mobile-links, .brief-nav) button {
+  position: relative;
+  isolation: isolate;
+}
+.glass-lens {
+  position: absolute;
+  inset: -1px;
+  pointer-events: none;
+  border-radius: inherit;
+  border: 1px solid var(--edge);
+  background: var(--lens);
+  box-shadow: var(--lens-edge);
+  z-index: -1;
+}
+.brief-nav .glass-lens {
+  inset: 50% 0 auto;
+  translate: 0 -50%;
+  height: clamp(36px, 2.5rem, 100%);
+}
+@container dashboard (width >= 43rem) {
+  .brief-nav {
+    gap: 4px;
+  }
+  .brief-nav button {
+    padding-inline: clamp(6px, 1.16cqi, 18px);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mobile-nav::before {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+[data-glass='solid'] .mobile-nav::before {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}

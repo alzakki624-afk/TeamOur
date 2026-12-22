@@ -1,0 +1,128 @@
+import { uid, type Space, type WorkspaceType } from './model'
+import { suggestedHours } from './community/requests'
+import { validateSpace } from './validation'
+
+const sessionKey = 'teamour.localAccount'
+const identityKey = (id: string) => 'teamour.identity.' + id
+const spaceKey = (id: string) => 'teamour.lastSpace.' + id
+const encoder = new TextEncoder()
+
+export type Registration = { name: string; workspace: string; type: WorkspaceType }
+type Identity = Registration & {
+  email: string
+  owner: string
+  salt: string
+  verifier: string
+  space: string
+}
+
+function currentAccount() {
+  try {
+    const id = sessionStorage.getItem(sessionKey) ?? ''
+    return /^[0-9a-f]{64}$/.test(id) && localStorage.getItem(identityKey(id)) ? id : ''
+  } catch {
+    return ''
+  }
+}
+
+// A tab has a single storage scope. Sign-in and logout reload before opening the next scope.
+export const localAccount = currentAccount()
+export const localMemberLabel = localAccount ? 'Tambah anggota lokal' : 'Tambah akun demo'
+export const lastSpaceKey = localAccount ? spaceKey(localAccount) : 'teamour.lastSpace'
+export const workspaceKey = (id: string) => (id ? 'teamour.personal.' + id : 'teamour.data.1')
+
+function initialSpace({ workspace, type, owner, space, name, email }: Identity): Space {
+  const db: Space = {
+    id: space,
+    name: workspace,
+    description: '',
+    type,
+    users: [{ id: owner, name, email, role: 'Owner', capacity: suggestedHours(type) }],
+    tasks: [],
+    projects: [],
+    events: [],
+    risks: {},
+    evidence: [],
+  }
+  validateSpace(db)
+  return db
+}
+
+export function emptyAccountSpace(): Space | undefined {
+  if (!localAccount) return
+  try {
+    return initialSpace(JSON.parse(localStorage.getItem(identityKey(localAccount)) ?? ''))
+  } catch {
+    return
+  }
+}
+
+async function verifier(password: string, salt: string) {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(password), 'PBKDF2', false, [
+    'deriveBits',
+  ])
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', iterations: 600000, salt: encoder.encode(salt) },
+    key,
+    256,
+  )
+  return btoa(String.fromCharCode(...new Uint8Array(bits)))
+}
+
+export class AccessError extends Error {}
+
+export async function authenticate(email: string, password: string, registration?: Registration) {
+  if (!crypto.subtle) throw new AccessError('Buka TeamOur melalui HTTPS atau localhost untuk masuk.')
+  const address = await crypto.subtle.digest('SHA-256', encoder.encode(email))
+  const id = Array.from(new Uint8Array(address), (b) => b.toString(16).padStart(2, '0')).join('')
+  const key = identityKey(id)
+  const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
+  const stored: Identity | null = JSON.parse(localStorage.getItem(key) ?? 'null')
+  const proof = await verifier(password, stored?.salt ?? salt)
+  const enter = (account: Identity) => ({
+    id,
+    user: account.owner,
+    space: localStorage.getItem(spaceKey(id)) || account.space,
+  })
+  if (!registration) {
+    if (!stored || stored.verifier !== proof)
+      throw new AccessError(
+        'Email atau kata sandi tidak cocok. Gunakan akun yang terdaftar di peramban ini.',
+      )
+    return enter(stored)
+  }
+  const create = () => {
+    if (localStorage.getItem(key))
+      throw new AccessError('Email ini sudah terdaftar di peramban ini. Silakan masuk.')
+    const account = { ...registration, email, owner: uid(), space: uid(), salt, verifier: proof }
+    const data = { revision: uid(), spaces: [initialSpace(account)] }
+    localStorage.setItem(workspaceKey(id), JSON.stringify(data))
+    try {
+      localStorage.setItem(key, JSON.stringify(account))
+    } catch (error) {
+      localStorage.removeItem(workspaceKey(id))
+      throw error
+    }
+    return enter(account)
+  }
+  return navigator.locks ? navigator.locks.request(key, create) : create()
+}
+
+export function enterAccount(account: { id: string; user: string; space: string }, start: string) {
+  const destination = sessionStorage.getItem('teamour.destination')
+  sessionStorage.setItem('teamour.user', account.user)
+  sessionStorage.setItem('teamour.space', account.space)
+  sessionStorage.setItem(sessionKey, account.id)
+  sessionStorage.removeItem('teamour.destination')
+  const route = destination?.startsWith('app/') ? destination : 'app/' + start
+  history.replaceState(null, '', '#/' + route)
+  location.reload()
+}
+
+export function leaveAccount() {
+  sessionStorage.removeItem(sessionKey)
+  for (const key of ['user', 'space', 'destination', 'searchOwner'])
+    sessionStorage.removeItem('teamour.' + key)
+  history.replaceState(null, '', '#/login')
+  location.reload()
+}

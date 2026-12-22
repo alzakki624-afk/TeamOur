@@ -1,0 +1,266 @@
+[
+  {
+    "id": "D001",
+    "change": "Fokus menjadi dasbor awal dengan sorotan prioritas, antrean tindakan dan dua bagian yang dibuka saat diperlukan. Pilihan Lengkap disimpan per akun dan ruang.",
+    "test": "Uji briefing untuk ketiga peran dan tombol beralih ke Lengkap.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D002",
+    "change": "Detail pelaksana dan tenggat memakai skala label. Pengulangan nama proyek dibatasi. Angka kemajuan dipisahkan dari ringkasan sekunder.",
+    "test": "Periksa rasio teks kecil pada hasil pengukuran layar awal dan Fokus.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D003",
+    "change": "Pesan Antrean Anda kosong menyebut cakupan pribadi sehingga tidak menyatakan seluruh tim bebas hambatan.",
+    "test": "Uji briefing untuk Citra yang memiliki tugas aktif dan antrean kosong.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D004",
+    "change": "Pilihan Semua proyek atau Proyek ini melekat pada antrean dan disimpan per sesi, pengguna, ruang serta proyek.",
+    "test": "Uji briefing memeriksa perpindahan tab dan kembali dari rincian bukti.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D005",
+    "change": "Riwayat dan pencariannya muncul saat tab Aktivitas dipilih. Tampilan awal hanya memuat pencarian ruang.",
+    "test": "Uji briefing memastikan feed tidak terpasang ketika tab Tindakan aktif.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D006",
+    "change": "Area tindakan menjadi baris utuh. Angka, penjelasan prioritas, dan pintasan memiliki pengelompokan terpisah dalam Ringkasan.",
+    "test": "Periksa fokus pada seluruh baris dan tombol metrik dalam dua tema.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D007",
+    "change": "Biru kuat diarahkan ke menu terpilih, aksi utama dan tautan. Hitungan biasa diberi warna teks yang lebih netral dan peringatan tetap diberi kata serta ikon.",
+    "test": "Uji aksesibilitas dan pemeriksaan manual Clear serta Tinted. Preferensi estetika tetap perlu diuji.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D008",
+    "change": "Panel teks mendapat permukaan lebih padat. Efek kaca dipakai pada lapisan konteks dan navigasi. Mode solid juga mematikan efek latar sorotan.",
+    "test": "Coba Kurangi transparansi, pindah tema, lalu muat ulang.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D009",
+    "change": "Ilustrasi vektor toko, tenda acara dan observatorium menggantikan planet untuk konteks khusus. Contoh kegiatan dapat dipilih saat latihan.",
+    "test": "Gunakan ruang non-demo tiap jenis dan periksa gambar serta contoh yang tampil.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D019",
+    "change": "Navigasi proyek menjadi dua kolom saat ruang menyempit. Label tetap utuh pada simulasi ukuran huruf 200%.",
+    "test": "Bandingkan tangkapan papan 320 px dan simulasi huruf besar.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D020",
+    "change": "Pencarian dan filter proyek turun ke baris terpisah saat sempit. Ikon mempunyai ruang sendiri.",
+    "test": "Periksa layar proyek pada 320 px dengan huruf besar.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D021",
+    "change": "Filter dan kotak pencarian notifikasi memiliki lebar tersedia sendiri saat diperbesar.",
+    "test": "Periksa label Semua dan teks pencarian pada 320 px.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D023",
+    "change": "Kaki panel menggunakan ukuran relatif dengan ruang gulir terbatas saat jendela sangat pendek. Fokus bidang mendapat ruang gulir aman.",
+    "test": "Uji posisi judul tugas pada 667 × 375 dan panel 390 × 844. Keyboard layar pada perangkat fisik perlu dikonfirmasi.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D027",
+    "change": "Tinggi minimum sasaran pada peringatan kapasitas dinaikkan menjadi 44 px.",
+    "test": "Ukur anggota di 390 × 844 dan pengelola di 667 × 375.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D032",
+    "change": "Opsi tema mencantumkan Terang dan Gelap di samping Clear dan Tinted, termasuk saat masuk server.",
+    "test": "Pilih tiap tema, periksa label dan persistensi.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D033",
+    "change": "Pengaturan ukuran, jarak dan jenis permukaan terlihat sebelum rincian preferensi dibuka.",
+    "test": "Uji baca besar, ringkas dan solid pada Pengaturan.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D034",
+    "change": "Instruksi pilih peran tampil sebelum aksi. Tombol Masuk belum aktif jika akun belum dipilih. Nama serta peran dikonfirmasi setelah pilihan.",
+    "test": "Uji decision dan navigasi keyboard dengan Spasi, Tab dan Enter.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D035",
+    "change": "Pada ponsel logo dan pemilih tema muncul dahulu. Panduan dipadatkan menjadi satu tautan di atas ilustrasi pendek.",
+    "test": "Periksa masuk pada 320, 390, 768 px serta layar mendatar.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D036",
+    "change": "Jalur manual menyebut kapan kode berubah dan tindakan Isi otomatis. Pemilih peran tetap jalur utama.",
+    "test": "Uji galat email kosong dan pengisian otomatis sesudah memilih akun.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D037",
+    "change": "Kontrol Perbesar contoh berada di baris tersendiri sesudah gambar.",
+    "test": "Periksa beranda dan panduan dengan kedua tema.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D038",
+    "change": "Pratinjau besar memakai sumber yang sesuai lebar layar asal. Pada desktop gambar dapat digulir dalam panel lebar.",
+    "test": "Uji polish membandingkan sumber pada 1366 dan 390 px.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D039",
+    "change": "Navigasi dan tombol utama beranda menggunakan label Masuk demo yang sama.",
+    "test": "Periksa bahwa keduanya membuka pemilih peran.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D040",
+    "change": "Pencarian global mengenali sebutan peran Indonesia dan memperhitungkan pembatasan peran per proyek.",
+    "test": "Uji pencarian Pemilik menemukan Eka.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D041",
+    "change": "Jika kecocokan berasal dari komentar ber-ID, hasil menuju tautan catatan pada papan, dengan ruang, tugas dan komentar yang benar. Komentar lama tanpa ID tetap dibuka sebagai tugas.",
+    "test": "Uji polish mencari teks unik, memeriksa posisi komentar dan kembali ke pencarian.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D042",
+    "change": "Urungkan menyimpan operasi satu tampilan, termasuk posisi item. Nilai terbaru item lain tetap dipertahankan.",
+    "test": "Uji unit presets menyimpan B, menghapus A dan mengurungkan B.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D043",
+    "change": "Perubahan antar-tab memakai sinkronisasi storage, pembacaan terbaru dan penguncian per daftar jika Web Locks tersedia. Konflik nama memerlukan peninjauan.",
+    "test": "Uji dua tab dan kasus benturan versi pada presets.test.ts.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D044",
+    "change": "Nama dibandingkan setelah normalisasi Unicode, kapitalisasi dan spasi. Label asli tetap ditampilkan.",
+    "test": "Uji tabrakan nama berbeda kapital dan spasi.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D045",
+    "change": "Penghapusan menyediakan Urungkan penghapusan beserta nama dan posisi terdahulu.",
+    "test": "Uji polish menghapus lalu memulihkan satu tampilan dari dua tab.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D046",
+    "change": "Pencarian membuat indeks tugas per ID dan proyek, bukti, nama orang serta risiko aktif. Indeks dipakai ulang selama koneksi data tidak berubah.",
+    "test": "Periksa hasil tugas, bukti, komentar dan anggota. Tolok ukur 10.000 tugas pada ponsel nyata belum tersedia.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D047",
+    "change": "Durasi pemberitahuan mengikuti jumlah kata. Interaksi penunjuk dan fokus menjedakan waktu, sedangkan kesalahan menunggu pengguna menutupnya.",
+    "test": "Uji baca pesan panjang, fokuskan tombol penutup lalu pindahkan fokus kembali.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D048",
+    "change": "Ambang geser mengikuti 15% tinggi panel dengan batas 48 sampai 112 px. Tombol tutup, Escape dan pengurangan gerak tetap tersedia.",
+    "test": "Uji gestur dan Escape. Kenyamanan gerak pada gawai fisik masih memerlukan pengamatan.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D049",
+    "change": "Fokus awal diarahkan ke isian yang terlihat pada desktop atau judul panel saat menggunakan sentuhan dan dialog penjelasan. Fokus dikembalikan ke pemicu saat keluar.",
+    "test": "Uji keyboard pencarian, tugas dan penutupan panel.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D050",
+    "change": "Alamat terbaru dibandingkan dengan rute internal sebelum pengalihan awal.",
+    "test": "Uji product membuka laporan proyek arsip setelah muat ulang.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D051",
+    "change": "Cakupan antrean bertahan saat komponennya dilepas dan dipasang ulang.",
+    "test": "Uji briefing memeriksa pilihan one sesudah tab dan rincian bukti.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D052",
+    "change": "Pengantar Fokus dibuat lebih pendek pada layar kecil. Tindakan diletakkan langsung di bawah konteks dan daftar memakai baris yang lebih ringkas.",
+    "test": "Periksa berapa banyak tugas utuh terlihat di 320 px. Ukuran huruf besar tetap dapat digulir.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D053",
+    "change": "Tindakan, Ringkasan dan Aktivitas memiliki label yang jelas. Cakupan hanya tersedia bila lebih dari satu proyek. Alat uji membandingkan waktu dan salah tujuan.",
+    "test": "Beban kognitif aktual dan kesukaan pengguna perlu dibuktikan melalui sesi nyata.",
+    "status": "Sebagian"
+  },
+  {
+    "id": "D054",
+    "change": "Di ponsel, persentase terverifikasi beserta target tampil di bagian Ringkasan. Keterangan tetap berada dalam tombol yang sama dengan angka sehingga bisa dibaca bersama.",
+    "test": "Uji tampilan angka serta keterangannya di 320 dan 390 px.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D055",
+    "change": "Jumlah antrean tetap terlihat di samping pilihan cakupan saat ponsel mendatar. Judul lengkap tetap tersedia untuk pembaca layar.",
+    "test": "Periksa Tindakan pada 667 × 375.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D056",
+    "change": "Protokol dan alat observasi lokal disediakan untuk pemilik, anggota dan pengelola di beberapa jenis tim dan perangkat.",
+    "test": "Belum ada peserta manusia yang diamati. Pengujian otomatis tidak mewakili pengalaman mereka.",
+    "status": "Menunggu pengguna"
+  },
+  {
+    "id": "D057",
+    "change": "Latihan kegiatan pesanan usaha, festival dan riset memakai salinan data terisolasi yang dibuang saat keluar.",
+    "test": "Uji polish memeriksa tiga skenario dan kesamaan data ruang sebelum dan sesudah.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D058",
+    "change": "Opsi Kurangi transparansi yang sudah tersedia diperluas ke tampilan Fokus, navigasi dan lapisan panel. Nilai aktif terbaca pada ringkasan preferensi.",
+    "test": "Uji polish dan recheck memeriksa pilihan peramban.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D059",
+    "change": "Ringkasan menyediakan Alasan prioritas, penjelasan dasar keputusan, perubahan terakhir jika tercatat dan akses tugas. Asisten proyek di bilah atas memeriksa ketersediaan DeepSeek V4 Pro, GLM 5.3 dan Kimi K2.8 di Dattio. Saran memakai hitungan tugas setelah konfirmasi.",
+    "test": "Uji ringkasan Andi serta unit layanan data agregat. Inferensi akun langsung belum diuji.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D060",
+    "change": "Pemilihan halaman awal berdasarkan peran, ruang dan akun tersedia di Pengaturan. Tautan langsung tetap didahulukan.",
+    "test": "Uji polish menyimpan Tugas saya lalu membuka tautan proyek.",
+    "status": "Revisi"
+  },
+  {
+    "id": "D061",
+    "change": "Uji-Pengguna.html membandingkan dua urutan dengan pengatur waktu, salah tujuan, tingkat bantuan, penilaian kemudahan, persetujuan dan ekspor CSV lokal.",
+    "test": "Uji internal alat pengamat dengan data simulasi. Tidak ada hasil penelitian pengguna yang dibuat-buat.",
+    "status": "Revisi"
+  }
+]

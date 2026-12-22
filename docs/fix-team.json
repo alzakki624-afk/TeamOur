@@ -1,0 +1,200 @@
+[
+  {
+    "id": "D062",
+    "status": "Revisi",
+    "change": "Pemilik dapat menolak jika akun penerima hilang. Pelepasan anggota menutup permintaan terkait secara otomatis.",
+    "test": "Uji server pengajuan dengan penerima tanpa akun dan penutupan saat anggota keluar."
+  },
+  {
+    "id": "D063",
+    "status": "Revisi",
+    "change": "Serah terima menghitung kapasitas gabungan tiap minggu hingga tenggat, termasuk beban tersembunyi. Pesan menampilkan kekurangan jam dan pilihan pelaksana.",
+    "test": "Uji penyerahan 7,2 jam kepada penerima yang cuti gagal sampai pelaksana pengganti dipilih."
+  },
+  {
+    "id": "D064",
+    "status": "Revisi",
+    "change": "Setiap pengajuan menyimpan jam awal per hari. Hari yang diubah kemudian ditampilkan dengan jam sebelum dan sesudah serta dilewati saat keputusan.",
+    "test": "Uji perubahan satu hari menjadi 6 jam di antara dua hari cuti, ketiganya tersimpan sesuai keputusan."
+  },
+  {
+    "id": "D065",
+    "status": "Revisi",
+    "change": "Persetujuan mengabaikan tanggal lampau dan memblokir permintaan yang seluruh jadwalnya lewat.",
+    "test": "Dua uji jam simulasi melewati satu hari dan seluruh rentang cuti."
+  },
+  {
+    "id": "D066",
+    "status": "Revisi",
+    "change": "Pelepasan anggota menutup pengajuan yang berhubungan dengan identitasnya dan menyimpan alasan serta pembuat keputusan.",
+    "test": "Uji anggota keluar dan masuk lagi dengan ID sama, keputusan pengajuan lama ditolak."
+  },
+  {
+    "id": "D067",
+    "status": "Revisi",
+    "change": "Aktivitas pengajuan cuti mengikuti hak akses pemohon dan pemilik, dari proyeksi server hingga daftar pemberitahuan.",
+    "test": "Uji dua peran berhak, rekan tanpa akses serta penyimpanan ulang oleh rekan."
+  },
+  {
+    "id": "D068",
+    "status": "Revisi",
+    "change": "Pengingat persetujuan jadwal hadir sebagai tindakan selama masih menunggu, terpisah dari kabar Tim dan tanpa duplikasi.",
+    "test": "Uji pemilik membisukan Tim, mendapat satu tindakan, lalu menyetujui jadwal."
+  },
+  {
+    "id": "D069",
+    "status": "Revisi",
+    "change": "Kotak masuk menghitung ulang tindakan serah terima saat mencapai tanggal efektif.",
+    "test": "Uji jam simulasi dua hari, tindakan muncul pada tanggal efektif tanpa membutuhkan kabar awal."
+  },
+  {
+    "id": "D070",
+    "status": "Revisi",
+    "change": "Peninjau yang baru menerima pengingat langsung ke bukti menunggu walau tenggat masih jauh.",
+    "test": "Uji bukti v3 dengan tenggat empat hari lagi, ID tugas dan bukti cocok."
+  },
+  {
+    "id": "D071",
+    "status": "Revisi",
+    "change": "Pemeriksaan perubahan memakai bidang tanggung jawab, jadwal, bobot, prasyarat dan risiko. Waktu komentar tidak membatalkan usulan.",
+    "test": "Uji komentar baru diikuti perubahan jam, hanya perubahan jam menggugurkan persetujuan."
+  },
+  {
+    "id": "D072",
+    "status": "Revisi",
+    "change": "Jam awal dan akhir diperiksa sebagai satu pasangan. Perubahan bersamaan yang bertentangan ditolak sebelum menyimpan.",
+    "test": "Uji dua perubahan bersamaan yang akan menyamakan kedua jam, rentang dari perubahan pertama tetap ada."
+  },
+  {
+    "id": "D073",
+    "status": "Revisi",
+    "change": "Validasi pengajuan melaporkan nomor dan alasan spesifik untuk peserta, status, jam, rentang, jadwal dan data keputusan yang tidak sah.",
+    "test": "Uji lima berkas pengajuan rusak serta riwayat peserta yang sudah keluar."
+  },
+  {
+    "id": "D074",
+    "status": "Revisi",
+    "change": "Pencarian tim dan ruang kerja mencakup label peran Indonesia, divisi, keahlian dan fungsi proyek.",
+    "test": "Uji Pengelola proyek dan Anggota sesuai cakupan peran."
+  },
+  {
+    "id": "D075",
+    "status": "Revisi",
+    "change": "Sebelum persetujuan, tampilkan peran setiap tugas, bukti menunggu, penerima dan janji risiko. Pengguna dapat mempertahankan janji tertentu pada koordinator sebelumnya.",
+    "test": "Uji transfer janji aktif, janji dipertahankan, janji selesai dan proyek lain. Verifikasi visual dengan data nyata masih diperlukan."
+  },
+  {
+    "id": "D076",
+    "status": "Revisi",
+    "change": "Tujuan aktivitas dan pengingat memakai ID pengajuan. Halaman ruang kerja membuka bagian terkait, memindahkannya ke awal dan menaruh fokus di sana.",
+    "test": "Uji target workspace/req-cuti dan workspace/req-gantikan. Urutan fokus browser perlu diuji langsung."
+  },
+  {
+    "id": "D077",
+    "status": "Revisi",
+    "change": "Permintaan yang membutuhkan jawaban ditempatkan di atas formulir. Riwayat tertutup dengan lima keputusan per langkah.",
+    "test": "Pemeriksaan sumber TeamRequests. Uji visual 20 keputusan di 390 piksel belum dijalankan terpisah."
+  },
+  {
+    "id": "D078",
+    "status": "Revisi",
+    "change": "Angka yang perlu ditinjau dan jumlah permohonan saya terpisah. Usulan rekan tidak menambah keduanya.",
+    "test": "Pemeriksaan pengelompokan needs, pending dan others di TeamRequests."
+  },
+  {
+    "id": "D079",
+    "status": "Revisi",
+    "change": "Pengajuan tumpang tindih mengarah ke pengajuan sebelumnya. Tim tanpa pengelola lain mendapat panduan dan pintasan anggota proyek.",
+    "test": "Uji pengajuan duplikat ditolak. Periksa pintasan dari formulir secara visual."
+  },
+  {
+    "id": "D080",
+    "status": "Revisi",
+    "change": "Nama kembar menampilkan email pada pengajuan, pemilih pengganti, keputusan dan pengingat.",
+    "test": "Pemeriksaan penggunaan displayName lintas anggota aktif dan mantan anggota."
+  },
+  {
+    "id": "D081",
+    "status": "Revisi",
+    "change": "Kartu dan pencarian tim mengikuti peran yang berlaku pada proyek. Cakupan semua anggota tetap memakai peran ruang.",
+    "test": "Uji pengelola terbatas ditemukan sebagai Anggota pada proyek."
+  },
+  {
+    "id": "D082",
+    "status": "Revisi",
+    "change": "Filter waktu luang, ambang jam dan saran alokasi mengecualikan akun tertunda. Filter Belum aktif tersedia terpisah.",
+    "test": "Uji ketiga filter pada satu akun tertunda."
+  },
+  {
+    "id": "D083",
+    "status": "Revisi",
+    "change": "Saran mencoba tugas dan penerima berikutnya serta memeriksa kapasitas hingga tenggat.",
+    "test": "Uji tugas 10 dan 2 jam dengan sisa 3 jam, saran memilih 2 jam."
+  },
+  {
+    "id": "D084",
+    "status": "Revisi",
+    "change": "Batang tim memakai skala bersama yang berkembang mengikuti beban terbesar, penanda 100%, angka persentase dan tekstur untuk beban berlebih.",
+    "test": "Pemeriksaan rumus skala dan CSS. Uji visual dengan 100%, 125% dan 180% masih diperlukan."
+  },
+  {
+    "id": "D085",
+    "status": "Revisi",
+    "change": "Setiap kartu menampilkan satu total jam, satu selisih dan jumlah tugas. Jam proyek muncul bila berbeda dari total.",
+    "test": "Pemeriksaan sumber komponen Usage dan kartu Tim."
+  },
+  {
+    "id": "D086",
+    "status": "Revisi",
+    "change": "Pendaftaran privat menawarkan saran kapasitas yang sama dengan mode lokal dan mempertahankan input khusus. Server memeriksa batas serta pecahan jam.",
+    "test": "Uji saran Organisasi 8 dan Usaha 40 jam. Uji HTTP memastikan pendaftaran Organisasi menyimpan input 7,5 jam."
+  },
+  {
+    "id": "D087",
+    "status": "Revisi",
+    "change": "Panduan mengutamakan Kelola undangan bila ada akun tertunda dan memindahkan fokus ke pemilih penerima.",
+    "test": "Pemeriksaan sumber Workspace dan SharedAccess. Alur fokus lintas perangkat perlu uji manual."
+  },
+  {
+    "id": "D088",
+    "status": "Revisi",
+    "change": "Pelepasan mencabut status lama pada catatan undangan. Antarmuka hanya menerima tautan aktif server dan mengecualikan akun tertunda dari daftar aktif.",
+    "test": "Uji HTTP menerbitkan undangan, melepas dan menambahkan ulang anggota. Tautan lama tidak aktif, akun tertunda dan pencabutan tercatat."
+  },
+  {
+    "id": "D089",
+    "status": "Revisi",
+    "change": "Status pemulihan membedakan belum diuji, memeriksa, berhasil dan gagal. Tampilkan nama berkas serta waktu pengujian, dengan hasil sebelumnya terpisah.",
+    "test": "Pemeriksaan sumber PrivateBackup. Urutan unggah sukses lalu gagal perlu diperiksa di browser."
+  },
+  {
+    "id": "D090",
+    "status": "Revisi",
+    "change": "Ringkasan mengikuti proyek dan periode. Setiap kombinasi punya titik baca terpisah menurut ruang dan akun.",
+    "test": "Pemeriksaan kunci penyimpanan, label cakupan dan penyaringan di Events dan VisitSummary."
+  },
+  {
+    "id": "D091",
+    "status": "Revisi",
+    "change": "Pencarian aktivitas menyertakan rincian perubahan dan keputusan, lalu menunjukkan potongan yang cocok pada hasil.",
+    "test": "Pemeriksaan sumber Events. Uji frasa unik pada peramban masih diperlukan."
+  },
+  {
+    "id": "D092",
+    "status": "Revisi",
+    "change": "Pemilik melihat tugas dan tinjauan terkait cuti serta dapat memilih pengganti per peran saat menyetujui. Perubahan dijelaskan berlaku sampai tugas selesai.",
+    "test": "Uji persetujuan cuti sambil mengganti pelaksana dan mempertahankan pengecualian jam yang lebih baru."
+  },
+  {
+    "id": "D093",
+    "status": "Revisi",
+    "change": "Pemohon dapat menarik pengajuan. Penolakan wajib beralasan, keduanya mencatat pelaku dan waktu keputusan.",
+    "test": "Uji penolakan tanpa alasan, penarikan, pengajuan ulang dan riwayat alasan."
+  },
+  {
+    "id": "D094",
+    "status": "Revisi",
+    "change": "Pola Senin - Jumat, akhir pekan dan jadwal khusus dapat disimpan pemilik sebagai pola awal anggota baru. Pengecualian tiap orang terpisah.",
+    "test": "Uji kapasitas anggota lain tidak berubah serta validasi pola tidak sah dan izin pemilik."
+  }
+]

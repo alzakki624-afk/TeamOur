@@ -4,6 +4,8 @@ import { useApp } from '../app'
 import { dateLabel, today, type Project } from '../model'
 import { Empty } from '../ui'
 import { StatusBadge } from './Controls'
+import { actionDue } from '../insights/engine'
+import { pastActionDate, timelineStart, timelineTargets } from './schedule'
 
 const day = 86400000
 const shortDate = (epoch: number) =>
@@ -15,10 +17,18 @@ const shortDate = (epoch: number) =>
 
 export function Timeline({ project }: { project: Project }) {
   const { tasks, open, go } = useApp()
-  const [collapsed, hide] = useState<string[]>([])
-  const nearest = tasks
-    .filter((t) => t.status !== 'Terverifikasi')
-    .sort((a, b) => a.due.localeCompare(b.due))[0]
+  const completed = [...new Set(tasks.map((t) => t.milestone))].filter((name) =>
+    tasks.every((t) => t.milestone !== name || t.status === 'Terverifikasi'),
+  )
+  const [collapsed, hide] = useState<string[]>(() => {
+    if (!matchMedia('(max-width: 700px)').matches) return completed
+    const { current, nearest } = timelineTargets(tasks, today())
+    const active = (current ?? nearest)?.milestone
+    return active ? [...new Set(tasks.map((t) => t.milestone))].filter((n) => n !== active) : completed
+  })
+  const [recent, focusToday] = useState(true)
+  const date = today()
+  const { current, nearest } = timelineTargets(tasks, date)
   if (!tasks.length)
     return (
       <Empty
@@ -30,7 +40,11 @@ export function Timeline({ project }: { project: Project }) {
         }
       />
     )
-  const dates = [project.start, project.due, ...tasks.flatMap((t) => [t.start, t.due])].map(Date.parse)
+  const dates = [
+    project.start,
+    project.due,
+    ...tasks.flatMap((t) => [timelineStart(t), actionDue(t)]),
+  ].map(Date.parse)
   const start = Math.min(...dates)
   const duration = Math.max(...dates) + day - start
   const x = (date: string, extra = 0) => ((Date.parse(date) + day * extra - start) / duration) * 100
@@ -38,22 +52,30 @@ export function Timeline({ project }: { project: Project }) {
   const groups = [...new Set([...project.milestones, ...tasks.map((t) => t.milestone)])]
     .map((name) => ({
       name,
-      tasks: tasks.filter((t) => t.milestone === name).sort((a, b) => a.start.localeCompare(b.start)),
+      tasks: tasks
+        .filter((t) => t.milestone === name)
+        .sort((a, b) => timelineStart(a).localeCompare(timelineStart(b))),
     }))
     .filter((group) => group.tasks.length)
+  if (recent) {
+    const target = current ?? nearest
+    const rank = (name: string) => (name === target?.milestone ? 0 : completed.includes(name) ? 2 : 1)
+    groups.sort((a, b) => rank(a.name) - rank(b.name))
+    if (target) groups[0].tasks.sort((a, b) => Number(b.id === target.id) - Number(a.id === target.id))
+  }
   const rows = groups.flatMap((group) => [
     undefined,
     ...(collapsed.includes(group.name) ? [] : group.tasks),
   ])
   const indices = new Map(rows.map((item, index) => [item?.id, index]))
   const names = new Map(tasks.map((task) => [task.id, task.title]))
-  const jump = () => {
-    if (!nearest) return
-    hide(collapsed.filter((n) => n !== nearest.milestone))
+  const jump = (target = nearest) => {
+    if (!target) return
+    hide(collapsed.filter((n) => n !== target.milestone))
     requestAnimationFrame(() => {
-      const target = document.getElementById('schedule-' + nearest.id)
-      target?.focus({ preventScroll: true })
-      target?.scrollIntoView({ block: 'center' })
+      const node = document.getElementById('schedule-' + target.id)
+      node?.focus({ preventScroll: true })
+      node?.scrollIntoView({ block: 'center' })
     })
   }
   const intervals = Math.min(4, Math.floor(duration / day) - 1)
@@ -66,13 +88,35 @@ export function Timeline({ project }: { project: Project }) {
         </span>
       </div>
       <div className="wk-between wk-jump-time">
-        <span className="row small">
-          <CalendarDays size={16} />
-          Hari ini, {dateLabel(today())}
-        </span>
-        {nearest && (
-          <button className="btn" type="button" onClick={jump}>
-            {nearest.due < today() ? 'Lihat keterlambatan' : 'Tenggat terdekat'}{' '}
+        <button
+          className="btn"
+          type="button"
+          disabled={!current}
+          onClick={() => current && jump(current)}
+        >
+          <CalendarDays size={16} />{' '}
+          {current ? 'Hari ini, ' + dateLabel(today()) : 'Tidak ada tugas hari ini'}
+        </button>
+        <button
+          className="btn"
+          type="button"
+          onClick={() => {
+            focusToday(!recent)
+            hide(recent ? [] : completed)
+          }}
+        >
+          {recent ? 'Dari awal proyek' : 'Dahulukan tugas aktif'}
+        </button>
+        <button
+          className="btn"
+          type="button"
+          onClick={() => hide(collapsed.length ? [] : groups.map((g) => g.name))}
+        >
+          {collapsed.length ? 'Buka semua tahap' : 'Lipat semua tahap'}
+        </button>
+        {nearest && nearest.id !== current?.id && (
+          <button className="btn" type="button" onClick={() => jump()}>
+            {pastActionDate(nearest, date) ? 'Lihat keterlambatan' : 'Tenggat terdekat'}{' '}
             <ChevronRight size={16} />
           </button>
         )}
@@ -91,8 +135,8 @@ export function Timeline({ project }: { project: Project }) {
                 const row = indices.get(id) ?? -1
                 const dep = rows[row]
                 if (!dep) return null
-                const a = x(dep.due, 1)
-                const b = x(task.start)
+                const a = x(actionDue(dep), 1)
+                const b = x(timelineStart(task))
                 const elbow = a + (b - a) * 0.5
                 return (
                   <path key={task.id + id} d={`M${a},${row + 0.5} H${elbow} V${index + 0.5} H${b}`} />
@@ -118,6 +162,7 @@ export function Timeline({ project }: { project: Project }) {
               >
                 <ChevronDown size={16} />
                 {group.name || 'Tanpa tahap'} ({group.tasks.length})
+                {completed.includes(group.name) ? ' · Selesai' : ''}
               </button>
             </h3>
             {!collapsed.includes(group.name) &&
@@ -125,23 +170,36 @@ export function Timeline({ project }: { project: Project }) {
                 <button
                   key={task.id}
                   id={'schedule-' + task.id}
-                  title={task.title + ' · ' + dateLabel(task.due)}
+                  title={
+                    task.title +
+                    (task.status === 'Ditinjau' ? ' · Tenggat tinjauan ' : ' · ') +
+                    dateLabel(actionDue(task))
+                  }
                   onClick={() => open('task', task.id)}
                 >
                   <span className="wk-time-title">
-                    {task.status !== 'Terverifikasi' && task.due < today() && (
-                      <span className="wk-overdue">Terlambat</span>
-                    )}
+                    {pastActionDate(task, date) && <span className="wk-overdue">Terlambat</span>}
                     {task.blocker && <Ban size={17} className="wk-overdue" />}
-                    <strong>{task.title}</strong>
+                    <span className="wk-time-name">
+                      <strong>{task.title}</strong>
+                      <small className="wk-time-status">
+                        {task.status} · {task.progress}%
+                        <span className="sr-only">
+                          {' dari ' + dateLabel(timelineStart(task)) + ' hingga ' + dateLabel(task.due)}
+                          {task.status === 'Ditinjau' && ', tinjau hingga ' + dateLabel(actionDue(task))}
+                          {!!task.deps.length &&
+                            ', pendahulu ' + task.deps.map((id) => names.get(id)).join(', ')}
+                        </span>
+                      </small>
+                    </span>
                     <ChevronRight size={15} />
                   </span>
                   <span className="wk-time-bar">
                     <span
                       className={task.blocker ? 'blocked' : ''}
                       style={{
-                        left: x(task.start) + '%',
-                        width: x(task.due, 1) - x(task.start) + '%',
+                        left: x(timelineStart(task)) + '%',
+                        width: x(actionDue(task), 1) - x(timelineStart(task)) + '%',
                       }}
                     >
                       <span style={{ width: task.progress + '%' }} />
@@ -149,7 +207,11 @@ export function Timeline({ project }: { project: Project }) {
                   </span>
                   <span className="wk-time-meta">
                     <StatusBadge status={task.status} />
-                    {dateLabel(task.start)} - {dateLabel(task.due)}
+                    <strong>{task.progress}%</strong>
+                    {dateLabel(timelineStart(task))} - {dateLabel(task.due)}
+                    {task.status === 'Ditinjau' && (
+                      <span>Tinjau hingga {dateLabel(actionDue(task))}</span>
+                    )}
                     {task.deps.length > 0 && (
                       <span className="row">
                         <Link2 size={16} />

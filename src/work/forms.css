@@ -44,7 +44,7 @@
   scroll-margin: 16px;
   background: var(--red-bg);
   color: var(--red);
-  font-size: 14px;
+  font-size: 0.875rem;
   border-radius: var(--inside);
   font-weight: 650;
 }
@@ -67,7 +67,7 @@
 .wk-fieldset > legend {
   margin-bottom: 10px;
   font-weight: 700;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .wk-choices {
   display: grid;
@@ -79,7 +79,7 @@
   cursor: pointer;
   min-width: 0;
   min-height: 46px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.4;
   color: var(--muted);
   background: var(--glass);
@@ -161,12 +161,12 @@
   justify-content: space-between;
   gap: 20px;
   position: relative;
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 650;
 }
 .wk-switch small {
   display: block;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .wk-switch input {
@@ -220,7 +220,7 @@
   background: var(--soft);
   border-radius: var(--inside);
   padding: 14px;
-  font-size: 14px;
+  font-size: 0.875rem;
   gap: 6px;
 }
 .wk-attributes {
@@ -231,7 +231,7 @@
   background: var(--glass);
   border: 1px solid var(--edge);
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .wk-attributes span {
   color: var(--muted);
@@ -244,7 +244,7 @@
   gap: 6px;
 }
 .wk-deps button {
-  font-size: 14px;
+  font-size: 0.875rem;
   text-align: left;
   padding: 10px 12px;
   border: 1px solid var(--line);
@@ -260,11 +260,30 @@
   flex-shrink: 0;
 }
 .wk-comment {
-  font-size: 14px;
+  font-size: 0.875rem;
   align-items: flex-start;
 }
 .wk-comment p {
   margin-top: 4px;
+}
+.wk-thread {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.wk-thread .wk-comment + .wk-comment {
+  border-inline-start: 2px solid var(--line);
+  margin-inline-start: 12px;
+  padding-inline-start: 12px;
+}
+.wk-thread .text-link {
+  font-size: 0.875rem;
+  min-height: 44px;
+}
+.wk-thread .wk-linked {
+  background: var(--soft);
+  border-radius: var(--inside);
+  padding: 10px;
 }
 .wk-text,
 .wk-comment p,
@@ -325,20 +344,22 @@
 }
 .wk-jumps {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
   justify-content: space-between;
   border-bottom: 1px solid var(--line);
   overflow: auto;
 }
 .wk-jumps button {
-  flex: 1;
+  flex: 1 1 auto;
+  padding-inline: 0.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   min-height: 44px;
   color: var(--primary);
-  font-size: 14px;
+  font-size: 0.875rem;
   border-radius: var(--inside);
 }
 .wk-jumps button span {
@@ -367,7 +388,7 @@
   min-height: 46px;
   padding-block: 11px;
   color: var(--primary);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 650;
 }
 .wk-extra > label,
@@ -377,10 +398,10 @@
   margin-bottom: 14px;
 }
 .wk-template > p {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .wk-draft {
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--primary);
   background: var(--soft);
   border-radius: var(--inside);
@@ -412,7 +433,7 @@
 .wk-form input[type='file'] {
   min-width: 0;
   max-width: 100%;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .wk-form input[type='file']::file-selector-button {
   margin-right: 8px;
@@ -451,5 +472,141 @@
   }
   .wk-draft {
     padding: 8px 11px;
+  }
+}
+
+.wk-jumps button[aria-current='location'] {
+  background: var(--soft);
+  font-weight: 750;
+}
+.wk-extra summary,
+.wk-template summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.wk-extra summary[hidden] {
+  display: none;
+}
+.wk-jumps button[data-error] {
+  color: var(--red);
+  text-decoration: underline;
+}
+.wk-extra summary::-webkit-details-marker,
+.wk-template summary::-webkit-details-marker {
+  display: none;
+}
+.wk-extra summary::after,
+.wk-template summary::after {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  margin: 0 4px 4px;
+  flex-shrink: 0;
+}
+.wk-extra[open] > summary::after,
+.wk-template[open] > summary::after {
+  transform: rotate(225deg);
+  margin: 4px 4px 0;
+}
+.wk-template > .field {
+  margin-block: 12px;
+}
+.wk-pdf {
+  display: block;
+  width: 100%;
+  height: min(55vh, 480px);
+  border: none;
+  margin-bottom: 12px;
+}
+.wk-draft .btn {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.wk-fieldset label.row {
+  min-height: 44px;
+  cursor: pointer;
+}
+.wk-fieldset input[type='checkbox'] {
+  flex-shrink: 0;
+}
+@media (max-height: 510px) and (min-width: 530px) {
+  .sheet-body:has(> .wk-form) {
+    padding-block: 6px 14px;
+  }
+  .sheet-body .wk-form,
+  .sheet-body .wk-form > section {
+    gap: 8px;
+  }
+  .wk-form > section:first-of-type > h3:first-child {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .sheet-body .wk-form .field {
+    gap: 4px;
+  }
+  .wk-form .wk-jumps {
+    padding-block: 0;
+  }
+}
+
+.wk-check-plan ul {
+  margin: 0;
+  padding-left: 18px;
+  max-height: 13rem;
+  overflow: auto;
+}
+.wk-check-plan li + li {
+  margin-top: 8px;
+}
+.wk-check-plan label {
+  min-height: 44px;
+  cursor: pointer;
+}
+.wk-form .wk-extra > .wk-group {
+  padding-block: 4px 12px;
+}
+#task-form .wk-fieldset > .wk-checklist {
+  max-height: min(44vh, 330px);
+  overflow: auto;
+}
+#task-form > section + section {
+  padding: 0;
+  border: none;
+}
+#task-form,
+#task-form > section {
+  gap: 12px;
+}
+#task-form .wk-draft {
+  margin-block: 0;
+}
+#task-form .wk-draft .wk-between {
+  gap: 4px;
+}
+#task-form .wk-draft .btn {
+  min-height: 44px;
+}
+#task-form .wk-form-error {
+  scroll-margin-block: 10px;
+}
+.wk-checklist .wk-meta {
+  display: block;
+  margin-top: 4px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+@media (max-height: 510px) and (min-width: 530px) {
+  .sheet-body #task-form,
+  .sheet-body #task-form > section {
+    gap: 6px;
   }
 }

@@ -1,35 +1,40 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
   ArrowUpRight,
-  Check,
   ChevronRight,
   CircleAlert,
   CircleHelp,
   Eye,
   EyeOff,
   FileCheck2,
-  Flag,
-  FolderKanban,
+  Circle,
+  CircleCheck,
   LockKeyhole,
   Mail,
+  Monitor,
   Moon,
   Route,
   Sun,
-  UserRound,
   UsersRound,
   Workflow,
 } from 'lucide-react'
+import { roleLabel, displayName } from './labels'
 import { useApp } from './app'
+import { suggestedHours } from './community/requests'
 import { Practice } from './Practice'
 import { demoCode } from './seed'
-import type { Space, WorkspaceType } from './model'
-import { Avatar, Brand, Sheet, useSwipe } from './ui'
+import { read, remember } from './store'
+import type { Mode, Space, WorkspaceType } from './model'
+import { Avatar, Brand, Search, Sheet, useSwipe } from './ui'
 import './styles/welcome.css'
 
 type PublicProps = { navigate: (route: string) => void }
 type LoginProps = PublicProps & { signIn: (user: string, space: string) => void; spaces: Space[] }
+export const spaceNameLimit = 60
+export const capacityLimits = { min: 0.1, max: 168, step: 0.1 }
+const normalizeEmail = (value: string) => value.trim().toLowerCase()
 const slides = [
   {
     name: 'Penugasan',
@@ -50,26 +55,39 @@ const slides = [
     icon: Route,
   },
 ]
-export function ThemeButton({ compact = false }: { compact?: boolean }) {
-  const { open, theme, mode } = useApp()
-  const label = theme === 'tinted' ? 'Tinted' : 'Clear'
+export function AppearanceButton({
+  mode,
+  compact,
+  onOpen,
+}: {
+  mode: Mode
+  compact?: boolean
+  onOpen: () => void
+}) {
+  const label = mode === 'system' ? 'Otomatis' : mode === 'tinted' ? 'Tinted' : 'Clear'
+  const Icon = mode === 'system' ? Monitor : mode === 'tinted' ? Moon : Sun
   return (
     <button
       className={compact ? 'icon-btn' : 'btn theme-button'}
       type="button"
-      aria-label={'Ubah tema, saat ini ' + (mode === 'system' ? 'Otomatis, ' : '') + label}
-      onClick={() => open('theme')}
+      aria-haspopup="dialog"
+      aria-label={compact ? 'Ubah tema, saat ini ' + label : label + ', Ubah tema dan tampilan'}
+      onClick={onOpen}
     >
-      {theme === 'tinted' ? <Moon size={18} /> : <Sun size={18} />}
-      {!compact && (mode === 'system' ? 'Otomatis' : label)}
+      <Icon size={18} />
+      {!compact && label}
     </button>
   )
+}
+export function ThemeButton({ compact = false }: { compact?: boolean }) {
+  const { open, mode } = useApp()
+  return <AppearanceButton mode={mode} compact={compact} onOpen={() => open('theme')} />
 }
 export function Splash() {
   return (
     <main className="splash">
       <div>
-        <img src="./mark.svg" alt="" className="emblem" />
+        <img src="./mark.svg" width="84" height="84" alt="" className="emblem" />
         <h1>TeamOur</h1>
         <p>Satu ruang untuk kerja tim.</p>
         <span role="status" aria-label="Menyiapkan ruang kerja" className="loading-track" />
@@ -89,32 +107,39 @@ function SlideDots({ index, change }: { index: number; change: (i: number) => vo
           onClick={() => change(i)}
         >
           <span />
+          <b>{s.name}</b>
         </button>
       ))}
     </div>
   )
 }
-function Cover({ navigate, spaces }: Pick<LoginProps, 'spaces' | 'navigate'>) {
+function Cover({ navigate, db, compact }: PublicProps & { db: Space; compact: boolean }) {
   const [index, change] = useState(0)
   const next = () => change((index + 1) % 3),
     prev = () => change((index + 2) % 3)
   const swipe = useSwipe(next, prev)
-  const db = spaces[0]
+  const sample = db.id === 'lab' ? 'Project Aurora' : db.name
+  const specialty =
+    db.type === 'Usaha'
+      ? ['Pesanan pelanggan', 'Konfirmasi bahan', 'Periksa jadwal pengiriman']
+      : db.type === 'Organisasi'
+        ? ['Pembagian sif', 'Kesiapan relawan', 'Tentukan pengganti']
+        : db.type === 'Pendidikan'
+          ? ['Rencana riset', 'Pemeriksaan sumber', 'Atur jadwal tinjauan']
+          : ['Pekerjaan tim', 'Periksa prasyarat', 'Sesuaikan jadwal']
+  const task =
+    db.id === 'lab' ? db.tasks.find((t) => t.id === ['shell', 'api', 'integration'][index]) : undefined
+  const person = task && db.users.find((u) => u.id === task.assignee)
+  const Icon = slides[index].icon
   return (
     <section
       className="cover"
-      aria-label="Sorotan Project Aurora"
-      aria-roledescription="karusel"
-      {...swipe}
+      aria-label={compact ? sample : 'Sorotan ' + sample}
+      aria-roledescription={compact ? undefined : 'karusel'}
+      {...(compact ? {} : swipe)}
     >
-      <svg width="0" height="0" className="clip-def" aria-hidden="true">
-        <clipPath id="slope" clipPathUnits="objectBoundingBox">
-          <path d="M.035 0H.966Q1 0 .999 .031L.932 .969Q.93 1 .895 1H.035Q0 1 0 .969V.031Q0 0 .035 0Z" />
-        </clipPath>
-      </svg>
-      <div className={'cover-image scene-' + index} />
       <div className="cover-links">
-        <strong>Project Aurora</strong>
+        <strong>{sample}</strong>
         <div className="row">
           <button className="cover-home" onClick={() => navigate('beranda')}>
             Beranda
@@ -124,52 +149,82 @@ function Cover({ navigate, spaces }: Pick<LoginProps, 'spaces' | 'navigate'>) {
           </button>
         </div>
       </div>
-      <div className="cover-bottom">
-        <div className="slide-copy" aria-live="polite">
-          <div className="row">
-            <span>{slides[index].name}</span>
-            <i />0{index + 1} / 03
-          </div>
-          <h2>{slides[index].title}</h2>
-        </div>
-        <div className="cover-actions">
-          <div className="row">
-            <span className="cover-logo">
-              <img alt="" src="./mark.svg" />
-            </span>
-            <div>
-              <b>{db.name}</b>
-              <div>
-                {db.users.length} anggota, {db.tasks.filter((t) => t.projectId === 'aurora').length}{' '}
-                tugas
+      {!compact && (
+        <div className="cover-focus" aria-hidden="true">
+          {task ? (
+            <>
+              <div className="cover-progress">
+                <svg viewBox="0 0 120 120" fill="none" strokeWidth="5">
+                  <circle cx="60" cy="60" r="54" stroke="#e6f3ff2a" />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r="54"
+                    pathLength="100"
+                    strokeDasharray={task.progress + ' 100'}
+                    strokeLinecap="round"
+                    transform="rotate(-90 60 60)"
+                    stroke={task.progress ? '#bfe4ff' : 'transparent'}
+                  />
+                </svg>
+                <b>{task.progress}%</b>
               </div>
-            </div>
+              <strong>{task.title}</strong>
+            </>
+          ) : (
+            <>
+              <Icon />
+              <strong>{specialty[index]}</strong>
+            </>
+          )}
+        </div>
+      )}
+      {!compact && (
+        <div className="cover-bottom">
+          <div className="slide-copy" aria-live="polite" aria-atomic="true">
+            <span>0{index + 1} / 03</span>
+            <b>
+              <Icon size={18} /> {slides[index].name}
+            </b>
+            <p>{db.id === 'lab' ? slides[index].title : specialty[index]}</p>
+            {task && person && (
+              <div className="slide-task">
+                <Avatar user={person} size={34} />
+                <div>
+                  <strong>{task.title}</strong>
+                  <small>
+                    {person.name} · {task.status} · {task.progress}%
+                  </small>
+                </div>
+              </div>
+            )}
           </div>
           <div className="row">
             <button className="icon-btn" aria-label="Sorotan sebelumnya" onClick={prev}>
-              <ArrowLeft />
+              <ArrowLeft size={18} />
             </button>
             <button className="icon-btn" aria-label="Sorotan berikutnya" onClick={next}>
-              <ArrowRight />
+              <ArrowRight size={18} />
             </button>
           </div>
         </div>
-        <div className="small-arrows">
-          <button className="icon-btn" aria-label="Sorotan sebelumnya" onClick={prev}>
-            <ArrowLeft />
-          </button>
-          <button className="icon-btn" aria-label="Sorotan berikutnya" onClick={next}>
-            <ArrowRight />
-          </button>
-        </div>
-      </div>
+      )}
     </section>
   )
 }
 export function Login({ navigate, signIn, spaces }: LoginProps) {
   const { startSpace } = useApp()
+  const [mobile, setMobile] = useState(() => matchMedia('(max-width: 767px)').matches)
+  useEffect(() => {
+    const query = matchMedia('(max-width: 767px)')
+    const sync = () => setMobile(query.matches)
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
   const [create, setCreate] = useState(false)
-  const [workspace, selectWorkspace] = useState(spaces[0].id)
+  const [workspace, selectWorkspace] = useState(() => read('teamour.lastSpace') || spaces[0].id)
+  const [manual, manualMode] = useState(false)
+  const [missing, requireRole] = useState(false)
   const active = spaces.find((s) => s.id === workspace) ?? spaces[0]
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('')
@@ -177,12 +232,23 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
     [help, setHelp] = useState(false)
   const [errors, setErrors] = useState({ email: '', password: '' })
   const users = active.users
+  const address = normalizeEmail(email)
+  const chosen = users.find((u) => normalizeEmail(u.email) === address)
+  const guidance = {
+    Owner: 'Kelola anggota dan ruang kerja.',
+    'Project Manager': 'Atur proyek dan tinjau hasil.',
+    Member: 'Kerjakan tugas dan kirim bukti.',
+  }
   const accounts = [
     users.find((u) => u.role === 'Owner'),
     users.find((u) => u.role === 'Project Manager'),
     users.find((u) => u.id === 'citra' && u.role === 'Member') ?? users.find((u) => u.role === 'Member'),
-  ].filter(Boolean)
+  ]
+    .filter(Boolean)
+    .map((u) => (chosen && chosen.role === u?.role ? chosen : u))
   function select(value: string) {
+    requireRole(false)
+    setVisible(false)
     setEmail(value)
     setPassword(demoCode)
     setErrors({ email: '', password: '' })
@@ -190,37 +256,38 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
   }
   function submit(e: FormEvent) {
     e.preventDefault()
-    const address = email.trim().toLowerCase()
-    const space = active
-    const user = space?.users.find((u) => u.email.toLowerCase() === address)
-    if (user && space && password === demoCode) {
-      signIn(user.id, space.id)
+    if (!manual && !email) {
+      requireRole(true)
+      document.querySelector<HTMLInputElement>('.roles input')?.focus()
+      return
+    }
+    if (chosen && password === demoCode) {
+      signIn(chosen.id, active.id)
       return
     }
     const invalid = !address
       ? 'Email wajib diisi.'
       : !/^\S+@\S+\.\S+$/.test(address)
         ? 'Periksa kembali format email.'
-        : !user
+        : !chosen
           ? 'Akun belum tersedia. Pilih akun demo di bawah.'
           : ''
     setErrors({
       email: invalid,
       password: !password
-        ? 'Kata sandi wajib diisi.'
+        ? 'Pilih Isi otomatis untuk mengisi kode demo.'
         : password !== demoCode
-          ? 'Kata sandi salah. Coba isi otomatis.'
+          ? 'Kode demo berganti saat halaman dimuat ulang. Pilih Isi otomatis.'
           : '',
     })
-    document.getElementById('credentials')?.classList.add('revealed')
     document.getElementById(invalid ? 'email' : 'password')?.focus()
   }
   useEffect(() => {
-    document.title = 'Masuk | TeamOur'
+    document.title = 'Masuk demo | TeamOur'
   }, [])
   return (
-    <main className="welcome">
-      <Cover navigate={navigate} spaces={spaces} />
+    <main className="welcome" data-kind={active.id === 'lab' ? 'Aurora' : active.type}>
+      {!mobile && <Cover key={active.id} navigate={navigate} db={active} compact={false} />}
       <section className="auth">
         <header>
           <button onClick={() => navigate('beranda')} aria-label="Beranda TeamOur">
@@ -228,10 +295,17 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
           </button>
           <ThemeButton />
         </header>
+        {mobile && <Cover navigate={navigate} db={active} compact />}
         <form onSubmit={submit} noValidate>
           <div className="auth-intro">
-            <h1>Halo, Tim</h1>
-            <p className="muted">Pilih peran untuk mencoba ruang kerja demo.</p>
+            <h1>Masuk ke demo</h1>
+            <p id="access-help" className="muted" aria-live="polite">
+              {manual
+                ? 'Gunakan email dan kode akun demo.'
+                : chosen
+                  ? guidance[chosen.role]
+                  : 'Pilih peran untuk masuk.'}
+            </p>
           </div>
           {spaces.length > 1 && (
             <label className="field space-field">
@@ -239,7 +313,10 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
               <select
                 value={active.id}
                 onChange={(e) => {
+                  setVisible(false)
                   selectWorkspace(e.target.value)
+                  remember('teamour.lastSpace', e.target.value)
+                  requireRole(false)
                   setEmail('')
                   setPassword('')
                   setErrors({ email: '', password: '' })
@@ -253,127 +330,207 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
               </select>
             </label>
           )}
-          <div id="credentials">
-            <div className="field">
-              <label htmlFor="email">Email</label>
-              <div className="auth-control">
-                <Mail />
-                <input
-                  type="email"
-                  id="email"
-                  placeholder="Email akun demo"
-                  autoComplete="off"
-                  value={email}
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? 'err-email' : undefined}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    setErrors({ ...errors, email: '' })
-                  }}
-                />
-              </div>
-              {errors.email && (
-                <p className="error" id="err-email" role="alert">
-                  <CircleAlert size={16} /> {errors.email}
-                </p>
-              )}
-            </div>
-            <div className="field">
-              <label htmlFor="password">Kata sandi</label>
-              <div className="auth-control">
-                <LockKeyhole />
-                <input
-                  autoComplete="off"
-                  id="password"
-                  type={visible ? 'text' : 'password'}
-                  placeholder="Terisi saat memilih peran"
-                  value={password}
-                  aria-invalid={!!errors.password}
-                  aria-describedby={errors.password ? 'err-password' : undefined}
-                  onChange={(e) => {
-                    setPassword(e.target.value)
-                    setErrors({ ...errors, password: '' })
-                  }}
-                />
-                <button
-                  type="button"
-                  className="icon-btn"
-                  aria-label={(visible ? 'Sembunyikan' : 'Tampilkan') + ' kata sandi'}
-                  onClick={() => setVisible(!visible)}
-                >
-                  {visible ? <EyeOff /> : <Eye />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="error" id="err-password" role="alert">
-                  <CircleAlert size={16} /> {errors.password}
-                </p>
-              )}
-            </div>
+          <div className="login-method" role="group" aria-label="Cara masuk">
+            <button
+              type="button"
+              aria-pressed={!manual}
+              onClick={() => {
+                if (!manual) return
+                manualMode(false)
+                setVisible(false)
+                requireRole(false)
+                setErrors({ email: '', password: '' })
+                if (!chosen || password !== demoCode) {
+                  setEmail('')
+                  setPassword('')
+                }
+              }}
+            >
+              Pilih peran
+            </button>
+            <button
+              type="button"
+              aria-pressed={manual}
+              onClick={() => {
+                if (manual) return
+                setVisible(false)
+                manualMode(true)
+                requireRole(false)
+              }}
+            >
+              Email demo
+            </button>
           </div>
-          <button type="button" onClick={() => setHelp(true)} className="login-help">
-            Lihat semua akun
-          </button>
-          <fieldset>
-            <legend className="sr-only">Isi otomatis dengan akun demo</legend>
-            <div className="divider">Pilih peran</div>
-            <div className="roles">
-              {accounts.map((u) => {
-                if (!u) return null
-                const Icon =
-                  u.role === 'Owner' ? Flag : u.role === 'Project Manager' ? FolderKanban : UserRound
-                const checked = u.email === email && password === demoCode
-                return (
-                  <label key={u.id}>
-                    <input type="radio" name="role" checked={checked} onChange={() => select(u.email)} />
-                    {checked ? <Check /> : <Icon />}
-                    <span className="role-title">{u.role}</span>
-                    <span aria-hidden="true" className="role-name">
-                      {u.name}
-                    </span>
-                  </label>
-                )
-              })}
+          {manual ? (
+            <div id="credentials">
+              <button
+                type="button"
+                className="text-link auto-account"
+                onClick={() => (chosen ? select(chosen.email) : setHelp(true))}
+              >
+                Isi otomatis{chosen ? ' untuk ' + chosen.name : ''}
+              </button>
+              <div className="field">
+                <label htmlFor="email">Email</label>
+                <div className="auth-control">
+                  <Mail />
+                  <input
+                    type="email"
+                    id="email"
+                    placeholder="Email akun demo"
+                    autoComplete="off"
+                    value={email}
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? 'err-email' : undefined}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      setVisible(false)
+                      setPassword('')
+                      setErrors({ email: '', password: '' })
+                    }}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="error" id="err-email" role="alert">
+                    <CircleAlert size={16} /> {errors.email}
+                  </p>
+                )}
+              </div>
+              <div className="field">
+                <label htmlFor="password">Kode demo</label>
+                <div className="auth-control">
+                  <LockKeyhole />
+                  <input
+                    autoComplete="off"
+                    id="password"
+                    type={visible ? 'text' : 'password'}
+                    placeholder="Pilih Isi otomatis"
+                    value={password}
+                    aria-invalid={!!errors.password}
+                    aria-describedby={errors.password ? 'err-password' : undefined}
+                    onChange={(e) => {
+                      setPassword(e.target.value)
+                      setErrors({ ...errors, password: '' })
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    aria-label={(visible ? 'Sembunyikan' : 'Tampilkan') + ' kode demo'}
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? <EyeOff /> : <Eye />}
+                  </button>
+                </div>
+                {errors.password && (
+                  <p className="error" id="err-password" role="alert">
+                    <CircleAlert size={16} /> {errors.password}
+                  </p>
+                )}
+              </div>
             </div>
-          </fieldset>
-          <button type="submit" className="btn primary login-cta">
-            Masuk <ArrowRight />
+          ) : (
+            <fieldset>
+              <legend className="sr-only">Isi otomatis dengan akun demo</legend>
+              <div className="roles">
+                {accounts.map((u) => {
+                  if (!u) return null
+                  const checked = u.id === chosen?.id && password === demoCode
+                  return (
+                    <label key={u.id}>
+                      <input
+                        type="radio"
+                        name="role"
+                        checked={checked}
+                        onChange={() => select(u.email)}
+                      />
+                      <span className="role-title">{roleLabel(u.role)}</span>
+                      <span className="role-name">{displayName(u, users)}</span>
+                      {checked ? <CircleCheck className="picked" /> : <Circle className="unpicked" />}
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+          )}
+          {missing && (
+            <p className="error" role="alert">
+              Pilih peran untuk masuk.
+            </p>
+          )}
+          <button
+            disabled={!manual && !chosen}
+            aria-describedby="access-help"
+            type="submit"
+            className="btn primary login-cta"
+          >
+            Masuk
           </button>
-          <button type="button" className="create-space-link" onClick={() => setCreate(true)}>
-            Buat ruang kerja sendiri <ChevronRight size={17} />
-          </button>
+          <div className="entry-links">
+            <button type="button" onClick={() => setHelp(true)} className="login-help">
+              Lihat semua akun
+            </button>
+            <button type="button" className="create-space-link" onClick={() => setCreate(true)}>
+              Buat ruang kerja sendiri
+            </button>
+          </div>
         </form>
-        <footer>Data disimpan di browser ini</footer>
+        <footer>
+          <button type="button" onClick={() => navigate('login')}>Kembali ke halaman masuk</button>
+        </footer>
       </section>
       {create && startSpace && <StartSpace close={() => setCreate(false)} create={startSpace} />}
       {help && (
-        <Sheet title="Bantuan akun demo" onClose={() => setHelp(false)}>
-          <p>
-            Pilih nama untuk mengisi email dan kata sandi, lalu tekan Masuk. Anda bisa berganti akun dari
-            menu profil.
-          </p>
-          <div className="stack">
-            {users.map((u) => (
+        <DemoAccounts users={users} select={select} close={() => setHelp(false)} navigate={navigate} />
+      )}
+    </main>
+  )
+}
+function DemoAccounts({
+  users,
+  select,
+  close,
+  navigate,
+}: PublicProps & {
+  users: Space['users']
+  select: (email: string) => void
+  close: () => void
+}) {
+  const [query, search] = useState('')
+  const keyword = query.trim().toLowerCase()
+  const matches = users.filter((u) =>
+    [u.name, u.email, roleLabel(u.role)].some((text) => text.toLowerCase().includes(keyword)),
+  )
+  return (
+    <Sheet title="Bantuan akun demo" onClose={close}>
+      <p>Pilih akun contoh, lalu tekan Masuk. Email dan kode demo terisi otomatis.</p>
+      <Search value={query} onChange={search} placeholder="Cari nama, email atau peran" />
+      <p className="muted small" role="status">
+        {matches.length ? matches.length + ' akun' : 'Akun tidak ditemukan. Coba nama atau email lain.'}
+      </p>
+      {(['Owner', 'Project Manager', 'Member'] as const).map((role) => {
+        const group = matches.filter((u) => u.role === role)
+        if (!group.length) return null
+        return (
+          <section key={role} className="demo-group" aria-label={roleLabel(role)}>
+            <h3>{roleLabel(role)}</h3>
+            {group.map((u) => (
               <button key={u.id} className="demo-account" onClick={() => select(u.email)}>
                 <Avatar user={u} />
                 <span>
                   <b>{u.name}</b>
-                  <small>{u.role}</small>
+                  <small>{u.email}</small>
                 </span>
                 <ChevronRight />
               </button>
             ))}
-          </div>
-          <p className="muted small">
-            Gunakan akun contoh. Email dan kode demo terisi otomatis. Anda tidak perlu memasukkan kata
-            sandi pribadi.
-          </p>
-          <button className="btn" onClick={() => navigate('panduan')}>
-            <CircleHelp /> Lihat panduan demo
-          </button>
-        </Sheet>
-      )}
-    </main>
+          </section>
+        )
+      })}
+      <button className="btn" onClick={() => navigate('panduan')}>
+        <CircleHelp /> Lihat panduan demo
+      </button>
+    </Sheet>
   )
 }
 const types: WorkspaceType[] = ['Usaha', 'Organisasi', 'Pendidikan', 'Umum']
@@ -387,12 +544,21 @@ function StartSpace({
   create,
   close,
 }: {
-  create: (n: string, o: string, t: WorkspaceType) => boolean
+  create: (n: string, o: string, t: WorkspaceType, capacity?: number) => boolean
   close: () => void
 }) {
-  const [name, setName] = useState(''),
-    [owner, setOwner] = useState('')
-  const [type, setType] = useState<WorkspaceType>('Usaha')
+  const key = 'teamour.start'
+  const [saved] = useState(() => read(key, true).split('\n'))
+  const [name, setName] = useState(saved[1] || ''),
+    [owner, setOwner] = useState(saved[2] || '')
+  const [type, setType] = useState<WorkspaceType>(types.find((t) => t === saved[0]) ?? 'Usaha')
+  const [capacity, setCapacity] = useState(saved[3] || '40')
+  const [custom, setCustom] = useState(saved[4] === '1' || (!!saved[3] && saved[4] === undefined))
+  const [dropped, stash] = useState<string[]>()
+  const suggested = (kind: string) => String(suggestedHours(kind))
+  useEffect(() => {
+    remember(key, [type, name, owner, capacity, custom ? '1' : '0'].join('\n'), true)
+  }, [name, owner, type, capacity, custom])
   const [error, fail] = useState('')
   return (
     <Sheet
@@ -400,8 +566,8 @@ function StartSpace({
       onClose={close}
       footer={
         <>
-          <button onClick={close} className="btn">
-            Batal
+          <button className="btn" onClick={close}>
+            {name || owner || custom ? 'Simpan untuk nanti' : 'Batal'}
           </button>
           <button className="btn primary" form="new-space">
             Buat ruang kerja
@@ -410,7 +576,8 @@ function StartSpace({
       }
     >
       <p>
-        Mulai dengan tim Anda sendiri di browser ini. Pilihan jenis membantu menyesuaikan contoh proyek.
+        Gunakan nama contoh. Siapa pun yang memakai peramban ini bisa berganti akun. Anda menjadi pemilik
+        ruang kerja.
       </p>
       <form
         className="stack"
@@ -418,13 +585,23 @@ function StartSpace({
         onSubmit={(e) => {
           e.preventDefault()
           if (!name.trim() || !owner.trim()) return fail('Isi nama ruang kerja dan nama Anda.')
+          if ([name, owner].some((s) => s.length > spaceNameLimit))
+            return fail(
+              'Nama ruang kerja dan nama Anda masing-masing maksimal ' + spaceNameLimit + ' karakter.',
+            )
           fail('')
-          create(name, owner, type)
+          if (create(name, owner, type, Number(capacity))) remember(key, '', true)
         }}
       >
         <label className="field">
           Jenis ruang kerja
-          <select value={type} onChange={(e) => setType(e.target.value as WorkspaceType)}>
+          <select
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value as WorkspaceType)
+              if (!custom) setCapacity(suggested(e.target.value))
+            }}
+          >
             {types.map((t) => (
               <option key={t}>{t}</option>
             ))}
@@ -436,7 +613,7 @@ function StartSpace({
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            maxLength={70}
+            maxLength={spaceNameLimit}
             placeholder={example[type]}
           />
         </label>
@@ -446,19 +623,78 @@ function StartSpace({
             required
             value={owner}
             onChange={(e) => setOwner(e.target.value)}
-            maxLength={48}
+            maxLength={spaceNameLimit}
             placeholder="Nama panggilan"
           />
+        </label>
+        <label className="field">
+          Jam tersedia per minggu
+          <input
+            type="number"
+            value={capacity}
+            {...capacityLimits}
+            required
+            onChange={(e) => {
+              setCustom(true)
+              setCapacity(e.target.value)
+            }}
+          />
+          <span className="muted small">
+            {type === 'Organisasi'
+              ? 'Sesuaikan dengan waktu yang Anda sisihkan untuk kegiatan.'
+              : type === 'Usaha'
+                ? 'Masukkan waktu kerja yang tersedia untuk proyek.'
+                : 'Bisa diperbarui melalui pengaturan anggota.'}
+          </span>
         </label>
         {error && (
           <p role="alert" className="error">
             {error}
           </p>
         )}
-        <p className="muted small">
-          Anda menjadi pemilik. Gunakan nama contoh karena siapa pun yang memakai browser ini bisa
-          berganti akun.
-        </p>
+        {custom && capacity !== suggested(type) && (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => {
+              setCapacity(suggested(type))
+              setCustom(false)
+            }}
+          >
+            Gunakan saran {suggested(type)} jam
+          </button>
+        )}
+        {dropped && !(name || owner || custom) ? (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => {
+              setName(dropped[0])
+              setOwner(dropped[1])
+              setCapacity(dropped[2])
+              setCustom(dropped[3] === '1')
+              stash(undefined)
+            }}
+          >
+            Urungkan penghapusan draf
+          </button>
+        ) : (
+          (name || owner || custom) && (
+            <button
+              type="button"
+              className="text-link clear-draft"
+              onClick={() => {
+                stash([name, owner, capacity, custom ? '1' : '0'])
+                setName('')
+                setOwner('')
+                setCapacity(suggested(type))
+                setCustom(false)
+              }}
+            >
+              Buang draf
+            </button>
+          )
+        )}
       </form>
     </Sheet>
   )
@@ -467,45 +703,61 @@ function StartSpace({
 export function Onboarding({ navigate }: PublicProps) {
   const [practice, setPractice] = useState(false)
   const { theme } = useApp()
-  const [index, change] = useState(Math.min(2, Math.max(0, Number(location.hash.split('/')[2]) || 0)))
-  const next = () => (index === 2 ? navigate('login') : change(index + 1))
-  const swipe = useSwipe(next, () => change(Math.max(0, index - 1)))
+  const [preview, zoom] = useState(false)
+  const raw = location.hash.split('/')[2] ?? '0'
+  const index = /^[0-2]$/.test(raw) ? Number(raw) : 0
+  const change = (n: number) => navigate('panduan/' + n)
+  const next = () => {
+    if (index < 2) change(index + 1)
+  }
+  const swipe = useSwipe(next, () => {
+    if (index > 0) change(index - 1)
+  })
   const data = slides[index]
   return (
-    <main className="tour" {...(practice ? {} : swipe)}>
+    <main className="tour" {...(practice || preview ? {} : swipe)}>
       <header>
         <Brand />
         <div className="row">
           <ThemeButton compact />
           <button className="btn ghost" onClick={() => navigate('login')}>
-            Lewati
+            Ke halaman masuk
           </button>
         </div>
       </header>
       <section className="glass tour-panel">
-        <div className="tour-preview">
-          <img
-            src={'./tour-' + index + '-' + theme + '.webp'}
-            alt={
-              [
-                'Penugasan di papan Aurora',
-                'Peta ketergantungan Backend API',
-                'Pilihan tindak lanjut proyek',
-              ][index]
-            }
-          />
-        </div>
+        <button className="tour-preview" aria-label="Perbesar contoh" onClick={() => zoom(true)}>
+          <Preview name={'tour-' + index} theme={theme} alt={data.body} />
+          <span>Perbesar contoh</span>
+        </button>
+        {preview && (
+          <Sheet title={data.title} onClose={() => zoom(false)}>
+            <div className="preview-scroll" tabIndex={0}>
+              <Preview name={'tour-' + index} theme={theme} alt={data.body} />
+            </div>
+            <p>{data.body}</p>
+          </Sheet>
+        )}
         <div className="tour-content">
           <div aria-live="polite">
-            <strong>{data.name}</strong>
+            <strong>
+              {data.name} · {index + 1} dari 3
+            </strong>
             <h1>{data.title}</h1>
             <p>{data.body}</p>
           </div>
           <SlideDots index={index} change={change} />
-          <button className="btn primary" onClick={next}>
-            {index === 2 ? 'Pilih akun demo' : 'Lanjut'}
-            <ArrowRight />
-          </button>
+          <div className="tour-actions">
+            {index > 0 && (
+              <button className="btn" onClick={() => change(index - 1)}>
+                Sebelumnya
+              </button>
+            )}
+            <button className="btn primary" onClick={index === 2 ? () => navigate('demo') : next}>
+              {index === 2 ? 'Pilih akun demo' : 'Lanjut ke ' + slides[index + 1].name.toLowerCase()}
+              <ArrowRight />
+            </button>
+          </div>
           <button className="btn ghost" onClick={() => setPractice(true)}>
             Coba latihan interaktif
           </button>
@@ -515,64 +767,98 @@ export function Onboarding({ navigate }: PublicProps) {
     </main>
   )
 }
+function Preview({ name, theme, alt }: { name: string; theme: string; alt: string }) {
+  const base = './' + name + '-' + theme
+  return (
+    <picture data-screen={name}>
+      <source width="390" height="844" media="(max-width:767px)" srcSet={base + '-phone.webp'} />
+      <img width="1440" height="910" src={base + '.webp'} alt={alt} />
+    </picture>
+  )
+}
 export function Landing({ navigate }: PublicProps) {
+  const [preview, zoom] = useState(false)
+  const featureList = useRef<HTMLElement>(null)
   const { theme } = useApp()
-  const login = () => navigate('login')
+  const login = () => navigate('demo')
+  const [practice, show] = useState(false)
   const features = [
-    [FileCheck2, 'Progres terverifikasi', 'Tinjau hasil kerja sebelum menandai tugas selesai.'],
-    [Workflow, 'Deteksi risiko', 'Kenali tugas yang ikut tertunda saat satu pekerjaan terhambat.'],
-    [Route, 'Rencana pemulihan', 'Bandingkan langkah yang tersedia dan tugaskan tindak lanjut.'],
+    [FileCheck2, 'Progres terverifikasi', 'Periksa bukti sebelum menyetujui tugas.'],
+    [Workflow, 'Deteksi risiko', 'Lihat tugas yang ikut tertunda.'],
+    [Route, 'Rencana pemulihan', 'Bandingkan pilihan dan tunjuk pelaksana.'],
   ] as const
   return (
     <main className="landing">
       <header className="glass">
         <Brand />
-        <nav className="row">
-          <button onClick={() => document.querySelector('.landing-features')?.scrollIntoView()}>
+        <nav className="row" aria-label="Menu beranda">
+          <button
+            aria-controls="fitur"
+            onClick={() => {
+              featureList.current?.focus({ preventScroll: true })
+              featureList.current?.scrollIntoView({ block: 'start' })
+            }}
+          >
             Fitur
           </button>
           <button onClick={() => navigate('panduan')}>Cara kerja</button>
           <ThemeButton compact />
-          <button className="btn" onClick={login}>
-            Masuk
-          </button>
         </nav>
       </header>
       <section className="hero">
         <div>
-          <h1>Proyek tim tetap jalan saat ada hambatan</h1>
-          <p>Bagi tugas, periksa hasil kerja, dan putuskan langkah berikutnya bersama tim Anda.</p>
+          <h1>Kerja tim dalam satu ruang</h1>
+          <p>Bagi tugas, periksa hasilnya, dan temukan pekerjaan yang tertunda.</p>
           <div className="row">
             <button className="btn primary" onClick={login}>
-              Pilih akun demo
-              <ArrowUpRight />
+              Masuk demo <ArrowUpRight />
             </button>
             <button className="btn ghost" onClick={() => navigate('panduan')}>
               Lihat cara kerja
             </button>
           </div>
         </div>
-        <button className="glass hero-demo" onClick={login}>
-          <img alt="Buka demo dasbor Project Aurora" src={'./demo-' + theme + '.webp'} />
+        <button className="glass hero-demo" aria-haspopup="dialog" onClick={() => zoom(true)}>
+          <span className="preview-label">Pratinjau dasbor</span>
+          <Preview name="demo" theme={theme} alt="Dasbor Project Aurora" />
+          <span>Perbesar contoh</span>
         </button>
+        {preview && (
+          <Sheet
+            title="Dasbor Project Aurora"
+            onClose={() => zoom(false)}
+            footer={
+              <button className="btn primary" onClick={login}>
+                Pilih akun demo
+              </button>
+            }
+          >
+            <div className="preview-scroll" tabIndex={0}>
+              <Preview name="demo" theme={theme} alt="Ikhtisar proyek dan aktivitas tim" />
+            </div>
+          </Sheet>
+        )}
       </section>
-      <section className="landing-features">
+      <section
+        className="landing-features"
+        ref={featureList}
+        id="fitur"
+        tabIndex={-1}
+        aria-label="Fitur TeamOur"
+      >
         {features.map(([Icon, name, body], i) => (
-          <button key={name} className="card stack" onClick={() => navigate('panduan/' + i)}>
-            <Icon size={30} />
+          <button
+            key={name}
+            className="card stack"
+            onClick={() => (i === 0 ? show(true) : navigate('panduan/' + i))}
+          >
+            <Icon size={22} />
             <h2>{name}</h2>
             <p>{body}</p>
           </button>
         ))}
       </section>
-      <div className="flow">
-        {['Proyek', 'Tugas', 'Bukti', 'Risiko', 'Pemulihan'].map((text, i) => (
-          <span key={text}>
-            {i > 0 && <ChevronRight />}
-            {text}
-          </span>
-        ))}
-      </div>
+      {practice && <Practice close={() => show(false)} />}
       <footer>TeamOur - AXIS 2026</footer>
     </main>
   )

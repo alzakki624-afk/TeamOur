@@ -11,7 +11,7 @@ describe('Indikator proyek', () => {
     const project = db.projects[0]
     const summary = stats(db, project)
     expect(summary).toMatchObject({
-      health: 85,
+      health: 70,
       plan: 25,
       elapsed: 45,
       progress: 25,
@@ -20,7 +20,7 @@ describe('Indikator proyek', () => {
       risks: 3,
       revision: 1,
     })
-    expect(summary.factors.map((factor) => factor.value)).toEqual([100, 72, 90, 60, 100])
+    expect(summary.factors.map((factor) => factor.value)).toEqual([100, 12, 90, 60, 100])
     expect(db.users.map((user) => load(db, user, project).hours)).toEqual([18, 15, 8, 3.5, 10.7])
     expect(load(db, db.users[1], project)).toMatchObject({ percent: 125, label: 'Berlebih' })
     expect(affected(db.tasks, 'api').map((t) => t.id)).toEqual([
@@ -58,7 +58,17 @@ describe('Indikator proyek', () => {
     api.status = 'Terverifikasi'
     api.progress = 100
     syncRisks(db)
-    expect(risksFor(db, project).every((r) => r.status === 'Selesai')).toBe(true)
+    expect(
+      risksFor(db, project)
+        .filter((r) => r.active)
+        .map((r) => r.source)
+        .sort(),
+    ).toEqual(['auth', 'deploy', 'testing'])
+    expect(
+      risksFor(db, project)
+        .filter((r) => r.source === 'api')
+        .every((r) => r.status === 'Selesai'),
+    ).toBe(true)
     api.status = 'Terhambat'
     api.progress = 40
     syncRisks(db)

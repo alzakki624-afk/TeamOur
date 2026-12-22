@@ -1,3 +1,7 @@
+import { deviceAlerts } from './device-alerts.mjs'
+import { scheduleSnapshots } from './snapshots.mjs'
+import { parseAppearance } from '../src/appearance.ts'
+import { catalog, modelNames, summaryService } from './dattio.mjs'
 import http from 'node:http'
 import https from 'node:https'
 import { randomBytes, randomUUID, createHash, scrypt, timingSafeEqual } from 'node:crypto'
@@ -5,8 +9,13 @@ import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from '
 import path from 'node:path'
 import { homedir } from 'node:os'
 import { promisify } from 'node:util'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { accountLinks } from './account-links.mjs'
 import { RequestError, requireThat, view, applyWorkspace } from './access.mjs'
+import { suggestedHours } from '../src/community/requests.ts'
+import { applyPersonal } from '../src/community/personal.ts'
+import { today } from '../src/model.ts'
+import { validateSpace } from '../src/validation.ts'
 
 const secret = () => randomBytes(32).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('hex')
@@ -43,7 +52,14 @@ function page(res, pathname) {
     file = file
       .toString()
       .replaceAll('<script', '<script nonce="' + nonce + '"')
-      .replace('<head>', '<head><script nonce="' + nonce + '">window.__TEAMOUR_SHARED__=true</script>')
+      .replace(
+        '<head>',
+        '<head><script nonce="' +
+          nonce +
+          '">window.__TEAMOUR_SHARED__=true;window.__TEAMOUR_ADVICE__=' +
+          Boolean(process.env.DATTIO_API_KEY?.trim()) +
+          '</script>',
+      )
     res.setHeader(
       'Content-Security-Policy',
       `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'`,
@@ -76,7 +92,11 @@ export async function start({
   origin = '',
   directory = path.join(homedir(), '.teamour', 'shared'),
   tls,
+  sendMail,
 } = {}) {
+  if (sendMail !== undefined && typeof sendMail !== 'function')
+    throw Error('Periksa fungsi sendMail di modul email.')
+  const links = accountLinks(sendMail)
   if (host !== '127.0.0.1' && !tls) throw Error('Alamat jaringan memerlukan TLS dan origin HTTPS.')
   if (tls && (!origin || new URL(origin).protocol !== 'https:' || new URL(origin).origin !== origin))
     throw Error('Tentukan origin HTTPS lengkap tanpa garis miring akhir.')
@@ -97,6 +117,12 @@ export async function start({
   const setup = state.space ? null : secret()
   const created = Date.now()
   const sessions = new Map()
+  const alerts = deviceAlerts(sessions)
+  const personalRevision = new Map()
+  const inviteHistory = (id, action, until) => [
+    ...(state.invitationLog?.[id]?.history ?? []),
+    { action, at: Date.now(), until },
+  ]
   const attempts = new Map()
   const cookie = (token, n) =>
     'teamour_session=' +
@@ -108,6 +134,7 @@ export async function start({
     for (const [key, session] of sessions) if (session.until <= Date.now()) sessions.delete(key)
     for (const [key, at] of attempts) if (at.until <= Date.now()) attempts.delete(key)
   }
+  const advise = summaryService()
   const handler = async (req, res) => {
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Cache-Control', 'no-store')
@@ -136,9 +163,38 @@ export async function start({
             })()
       const me = state.space?.users.find((u) => u.id === sessions.get(key)?.id)
       function bundle(user) {
+        const account = state.accounts.find((a) => a.id === user.id)
+        const visible = view(state.space, user)
+        const pending = state.space.users
+          .filter((u) => !state.accounts.some((a) => a.id === u.id))
+          .map((u) => u.id)
         return {
           userId: user.id,
-          data: { revision: state.revision, spaces: [view(state.space, user)] },
+          appearance: state.privateAppearances?.find((row) => row.userId === user.id)?.value,
+          personalRevision: personalRevision.get(user.id) ?? '',
+          accountInfo: { mailEnabled: !!sendMail, verifiedAt: account?.verifiedAt },
+          invitationLog: user.role === 'Owner' ? (state.invitationLog ?? {}) : {},
+          data: {
+            revision: state.revision,
+            spaces: [
+              {
+                ...visible,
+                users: visible.users.map((u) => (pending.includes(u.id) ? { ...u, pending: true } : u)),
+                events:
+                  user.role === 'Owner'
+                    ? visible.events
+                    : visible.events.map((event) => ({
+                        ...event,
+                        readBy: event.readBy.filter((id) => id === user.id),
+                        snoozed: event.snoozed?.[user.id]
+                          ? { [user.id]: event.snoozed[user.id] }
+                          : undefined,
+                      })),
+              },
+            ],
+          },
+          invites:
+            user.role === 'Owner' ? Object.fromEntries(state.invites.map((i) => [i.id, i.until])) : {},
           pending:
             user.role === 'Owner'
               ? state.space.users
@@ -158,6 +214,7 @@ export async function start({
         if (!me) return send(null)
         if (
           url.searchParams.get('revision') === state.revision &&
+          (url.searchParams.get('personal') ?? '') === (personalRevision.get(me.id) ?? '') &&
           url.searchParams.get('user') === me.id
         )
           return send({ unchanged: true })
@@ -166,6 +223,135 @@ export async function start({
       if (route === 'POST /api/logout') {
         sessions.delete(key)
         res.setHeader('Set-Cookie', cookie('', 0))
+        return send(null)
+      }
+      if (
+        [
+          'POST /api/request-reset',
+          'POST /api/verify-email',
+          'POST /api/change-email',
+          'POST /api/confirm-change',
+          'POST /api/confirm-email',
+          'POST /api/reset-password',
+        ].includes(route)
+      ) {
+        const source = 'mail/' + req.socket.remoteAddress
+        const guard = attempts.get(source) ?? { until: Date.now() + 60000, n: 0 }
+        attempts.set(source, guard)
+        requireThat(++guard.n <= 12, 'Tunggu satu menit sebelum mencoba lagi.', 429)
+        requireThat(sendMail, 'Layanan email belum diaktifkan. Hubungi administrator server tim.', 503)
+        if (route === 'POST /api/change-email' || route === 'POST /api/confirm-change') {
+          const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : ''
+          requireThat(
+            email.length <= 254 &&
+              /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) &&
+              !/[\p{Cc}\p{Bidi_Control}]/u.test(email),
+            'Periksa alamat email baru.',
+            400,
+          )
+          const available = () =>
+            !state.space.users.some((u) => u.email.toLowerCase() === email) &&
+            !state.accounts.some((a) => a.email === email)
+          if (route === 'POST /api/change-email') {
+            requireThat(me && payload.userId === me.id, 'Silakan masuk kembali.', 401)
+            const account = state.accounts.find((a) => a.id === me.id)
+            requireThat(account?.verifiedAt, 'Verifikasi email lama lebih dahulu.')
+            requireThat(
+              typeof payload.password === 'string' &&
+                payload.password.length >= 12 &&
+                payload.password.length <= 256,
+              'Masukkan kata sandi saat ini.',
+              400,
+            )
+            const proof = await derive(payload.password, account.salt)
+            const session = sessions.get(key)
+            requireThat(
+              session?.id === me.id &&
+                session.until > Date.now() &&
+                state.accounts.includes(account) &&
+                timingSafeEqual(proof, Buffer.from(account.hash, 'hex')),
+              'Kata sandi salah atau sesi sudah berakhir.',
+              401,
+            )
+            requireThat(available(), 'Gunakan alamat email yang belum dipakai.', 409)
+            requireThat(
+              await links.request(account, 'change', origin, email),
+              'Email belum dikirim. Coba lagi dalam satu menit.',
+              503,
+            )
+            return send(null)
+          }
+          const account = links.claim(payload.token, 'change', state.accounts, email)
+          requireThat(account, 'Alamat baru tidak cocok atau tautan telah kedaluwarsa.', 400)
+          requireThat(available(), 'Alamat email sudah dipakai. Pilih alamat lain.', 409)
+          const space = structuredClone(state.space)
+          const user = space.users.find((u) => u.id === account.id)
+          requireThat(
+            user && user.email === account.email,
+            'Akun sudah berubah. Minta tautan baru.',
+            409,
+          )
+          user.email = email
+          validateSpace(space)
+          persist({
+            ...state,
+            revision: randomUUID(),
+            space,
+            accounts: state.accounts.map((a) =>
+              a === account ? { ...a, email, verifiedAt: Date.now() } : a,
+            ),
+          })
+          for (const [k, session] of sessions) if (session.id === account.id) sessions.delete(k)
+          return send(null)
+        }
+        if (route === 'POST /api/request-reset') {
+          const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : ''
+          requireThat(
+            email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
+            'Periksa alamat email.',
+            400,
+          )
+          const account = state.accounts.find((a) => a.email === email)
+          // Keep the public response identical for unknown, inactive and active addresses.
+          void links.request(account, 'recover', origin)
+          return send(null)
+        }
+        if (route === 'POST /api/verify-email') {
+          requireThat(me, 'Silakan masuk kembali.', 401)
+          const account = state.accounts.find((a) => a.id === me.id)
+          if (!account.verifiedAt)
+            requireThat(
+              await links.request(account, 'verify', origin),
+              'Email belum terkirim. Periksa layanan email atau coba lagi.',
+              503,
+            )
+          return send(null)
+        }
+        const reset = route === 'POST /api/reset-password'
+        if (reset)
+          requireThat(
+            typeof payload.password === 'string' &&
+              payload.password.length >= 12 &&
+              payload.password.length <= 256,
+            'Gunakan kata sandi 12 sampai 256 karakter.',
+            400,
+          )
+        const account = links.claim(payload.token, reset ? 'recover' : 'verify', state.accounts)
+        requireThat(account, 'Tautan sudah digunakan atau kedaluwarsa. Minta tautan baru.', 400)
+        const replacement = { ...account, verifiedAt: account.verifiedAt ?? Date.now() }
+        if (reset) {
+          replacement.salt = secret()
+          replacement.hash = (await derive(payload.password, replacement.salt)).toString('hex')
+        }
+        requireThat(state.accounts.includes(account), 'Akun sudah berubah. Minta tautan baru.', 409)
+        persist({
+          ...state,
+          revision: randomUUID(),
+          accounts: state.accounts.map((a) => (a === account ? replacement : a)),
+        })
+        if (reset) {
+          for (const [k, session] of sessions) if (session.id === account.id) sessions.delete(k)
+        }
         return send(null)
       }
       if (route === 'POST /api/register' || route === 'POST /api/login') {
@@ -208,6 +394,12 @@ export async function start({
         const id = owner ? randomUUID() : invitation.id
         if (owner) {
           const { name, workspace, type } = payload
+          const capacity = Number(payload.capacity ?? suggestedHours(type))
+          requireThat(
+            capacity >= 0.1 && capacity <= 168 && Number.isInteger(capacity * 10),
+            'Periksa jam kerja per minggu.',
+            400,
+          )
           requireThat(
             !space &&
               [name, workspace].every((s) => typeof s === 'string' && s.trim() && s.length <= 60) &&
@@ -220,7 +412,7 @@ export async function start({
             name: workspace.trim(),
             description: '',
             type,
-            users: [{ id, email, name: name.trim(), role: 'Owner', capacity: 40 }],
+            users: [{ id, email, name: name.trim(), role: 'Owner', capacity }],
             projects: [],
             tasks: [],
             events: [],
@@ -244,13 +436,104 @@ export async function start({
           space,
           revision: randomUUID(),
           accounts: [...state.accounts, { id, email, salt, hash }],
+          invitationLog: owner
+            ? {}
+            : {
+                ...state.invitationLog,
+                [id]: {
+                  ...state.invitationLog?.[id],
+                  activatedAt: Date.now(),
+                  history: inviteHistory(id, 'Diaktifkan'),
+                },
+              },
           invites: state.invites.filter((i) => i.id !== id),
         })
         return login(id)
       }
       requireThat(me, 'Silakan masuk kembali.', 401)
-      if (route === 'POST /api/invite') {
+      if (route === 'GET /api/device-alerts' || route === 'POST /api/device-alerts')
+        return send(alerts.settings(sessions.get(key), me, req.method === 'POST' ? payload : undefined))
+      if (route === 'POST /api/project-advice' || route === 'POST /api/project-advice-models') {
+        requireThat(!!process.env.DATTIO_API_KEY?.trim(), 'Dattio belum diaktifkan di server tim.', 503)
+        const allowed = view(state.space, me)
+        const project = allowed.projects.find((p) => p.id === payload.projectId)
+        requireThat(
+          project &&
+            !allowed.archived &&
+            (me.role === 'Owner' ||
+              (me.role === 'Project Manager' && !project.memberOnly?.includes(me.id))),
+        )
+        const checkCurrent = () => {
+          const session = sessions.get(key)
+          requireThat(
+            payload.revision === state.revision && session?.id === me.id && session.until > Date.now(),
+            'Data proyek berubah. Periksa ringkasan terbaru.',
+            409,
+          )
+        }
+        checkCurrent()
+        try {
+          if (route === 'POST /api/project-advice-models') {
+            const source = 'catalog/' + me.id
+            const guard = attempts.get(source) ?? { until: Date.now() + 60000, n: 0 }
+            attempts.set(source, guard)
+            requireThat(++guard.n <= 6, 'Periksa kembali dalam satu menit.', 429)
+            const { models } = await catalog()
+            checkCurrent()
+            return send({ models: models.map(({ name, id }) => ({ name, available: !!id })) })
+          }
+          requireThat(modelNames.includes(payload.model), 'Pilih model yang diizinkan.', 400)
+          const response = await advise(allowed, me, project.id, payload.model, checkCurrent)
+          checkCurrent()
+          return send(response)
+        } catch (error) {
+          if (error instanceof RequestError) throw error
+          if (error.message === 'Tunggu satu menit sebelum meminta saran lagi.')
+            throw new RequestError(429, error.message)
+          if (error.message === 'Model tidak tersedia.')
+            throw new RequestError(503, 'Model pilihan tidak tersedia. Periksa katalog Dattio kembali.')
+          throw new RequestError(503, 'Saran belum tersedia. Ringkasan proyek tetap bisa digunakan.')
+        }
+      }
+      if (route === 'POST /api/invite-email') {
         requireThat(me.role === 'Owner' && !state.space.archived)
+        const space = structuredClone(state.space)
+        const user = space.users.find((u) => u.id === payload.id)
+        requireThat(
+          user && user.email === payload.previous && !state.accounts.some((a) => a.id === user.id),
+          'Data undangan berubah atau akun sudah aktif. Muat ulang daftar anggota.',
+          409,
+        )
+        const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : ''
+        requireThat(
+          email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
+          'Periksa alamat email.',
+          400,
+        )
+        requireThat(
+          !space.users.some((u) => u.email.toLowerCase() === email) &&
+            !state.accounts.some((a) => a.email === email),
+          'Alamat email sudah dipakai.',
+          409,
+        )
+        user.email = email
+        validateSpace(space)
+        const status = {
+          ...state.invitationLog?.[user.id],
+          revokedAt: Date.now(),
+          history: inviteHistory(user.id, 'Email diperbarui'),
+        }
+        persist({
+          ...state,
+          space,
+          revision: randomUUID(),
+          invites: state.invites.filter((i) => i.id !== user.id),
+          invitationLog: { ...state.invitationLog, [user.id]: status },
+        })
+        return send({ ok: true })
+      }
+      if (route === 'POST /api/invite') {
+        requireThat(me.role === 'Owner' && (!state.space.archived || payload.cancel))
         const user = state.space.users.find((u) => u.id === payload.id)
         requireThat(
           user && !state.accounts.some((a) => a.id === user.id),
@@ -266,8 +549,102 @@ export async function start({
         }
         const invites = state.invites.filter((i) => i.id !== user.id && i.until > Date.now())
         if (!payload.cancel) invites.push(invitation)
-        persist({ ...state, invites })
-        return send(payload.cancel ? null : { url: origin + '/#invite=' + code })
+        const replaced = state.invites.some((i) => i.id === user.id && i.until > Date.now())
+        const status = payload.cancel
+          ? {
+              ...state.invitationLog?.[user.id],
+              revokedAt: Date.now(),
+              history: inviteHistory(user.id, 'Dicabut'),
+            }
+          : {
+              issuedAt: Date.now(),
+              until: invitation.until,
+              history: inviteHistory(user.id, replaced ? 'Diganti' : 'Dibuat', invitation.until),
+            }
+        persist({
+          ...state,
+          invites,
+          revision: randomUUID(),
+          invitationLog: { ...state.invitationLog, [user.id]: status },
+        })
+        return send(payload.cancel ? null : { url: origin + '/#invite=' + code, status })
+      }
+      if (route === 'POST /api/appearance') {
+        requireThat(payload.userId === me.id && payload.spaceId === state.space.id)
+        const update = parseAppearance(payload.update)
+        requireThat(update, 'Periksa tema dan nama menu Anda.', 400)
+        const rows = state.privateAppearances ?? []
+        const prior = rows.find((row) => row.userId === me.id)
+        requireThat(
+          (prior?.value.revision ?? 0) === update.revision,
+          'Tampilan di perangkat lain berubah. Muat pilihan akun atau gunakan tampilan perangkat ini.',
+          409,
+        )
+        const value = { ...update, revision: update.revision + 1 }
+        persist({
+          ...state,
+          privateAppearances: [...rows.filter((row) => row !== prior), { userId: me.id, value }],
+        })
+        personalRevision.set(me.id, randomUUID())
+        return send(value)
+      }
+      if (route === 'POST /api/personal-plan') {
+        const { userId, spaceId, day, update } = payload
+        requireThat(userId === me.id && spaceId === state.space.id)
+        // Devices and the server may be on opposite sides of local midnight.
+        requireThat([today(-1), today(), today(1)].includes(day), 'Periksa tanggal perangkat.', 400)
+        // Keep priorities outside the workspace, including owner views and exports.
+        const plans = state.privatePlans ?? []
+        const plan = plans.find((p) => p.userId === me.id && p.spaceId === spaceId)
+        const revision = plan?.revision ?? ''
+        const mine = new Set(
+          view(state.space, me)
+            .tasks.filter((t) => t.assignee === me.id)
+            .map((t) => t.id),
+        )
+        if (update === undefined)
+          return send({
+            revision,
+            enabled: plan?.enabled ?? false,
+            ids: plan?.enabled && plan.day === day ? plan.ids.filter((id) => mine.has(id)) : [],
+          })
+        requireThat(!state.space.archived)
+        requireThat(
+          update?.revision === revision,
+          'Rencana berubah di perangkat lain. Muat rencana akun sebelum menyimpan lagi.',
+          409,
+        )
+        const { enabled, ids } = update
+        requireThat(
+          typeof enabled === 'boolean' &&
+            Array.isArray(ids) &&
+            ids.length <= mine.size &&
+            (enabled || !ids.length) &&
+            new Set(ids).size === ids.length &&
+            ids.every((id) => mine.has(id)),
+          'Pilih tugas Anda yang masih tersedia tanpa duplikat.',
+          400,
+        )
+        const saved = { revision: randomUUID(), enabled, ids }
+        persist({
+          ...state,
+          privatePlans: [...plans.filter((p) => p !== plan), { userId, spaceId, day, ...saved }],
+        })
+        return send(saved)
+      }
+      if (route === 'POST /api/notices') {
+        requireThat(payload.userId === me.id && payload.spaceId === state.space.id)
+        const space = structuredClone(state.space)
+        const user = space.users.find((u) => u.id === me.id)
+        try {
+          applyPersonal(view(space, user), user, payload.update)
+          validateSpace(space)
+        } catch (err) {
+          throw new RequestError(409, err.message)
+        }
+        persist({ ...state, space })
+        personalRevision.set(me.id, randomUUID())
+        return send(bundle(user))
       }
       if (route === 'PUT /api/workspace') {
         requireThat(
@@ -275,20 +652,55 @@ export async function start({
           'Versi berubah. Periksa data terbaru sebelum mengulangi.',
           409,
         )
+        // Personal edits have their own revision and must survive concurrent work saves.
+        const events = new Map(state.space.events.map((e) => [e.id, e]))
+        for (const e of payload.space.events) {
+          const prev = events.get(e.id)
+          if (!prev) continue
+          e.readBy = prev.readBy
+          if (prev.snoozed) e.snoozed = prev.snoozed
+          else delete e.snoozed
+        }
+        for (const u of payload.space.users) {
+          const prev = state.space.users.find((i) => i.id === u.id)
+          if (prev?.notifications && (me.role === 'Owner' || u.id === me.id))
+            u.notifications = prev.notifications
+          else delete u.notifications
+        }
         const space = applyWorkspace(
           state.space,
           me,
           payload.space,
           new Set(state.accounts.map((a) => a.id)),
         )
+        const previousSpace = state.space
         const active = new Set(space.users.map((u) => u.id))
+        requireThat(
+          Buffer.byteLength(JSON.stringify(space)) <= 6 * 1024 * 1024 - 32768,
+          'Data gabungan ruang hampir mencapai batas 6 MB. Kurangi lampiran baru atau gunakan tautan.',
+          413,
+        )
+        const invitationLog = { ...state.invitationLog }
+        for (const u of state.space.users)
+          if (!active.has(u.id) && invitationLog[u.id]) {
+            invitationLog[u.id] = {
+              history: inviteHistory(u.id, 'Keanggotaan berakhir'),
+              revokedAt: Date.now(),
+            }
+          }
         persist({
           space,
           revision: randomUUID(),
           accounts: state.accounts.filter((a) => active.has(a.id)),
+          privatePlans: state.privatePlans?.filter((p) => active.has(p.userId)),
+          privateAppearances: state.privateAppearances?.filter((row) => active.has(row.userId)),
+          invitationLog,
           invites: state.invites.filter((i) => active.has(i.id)),
         })
         for (const [k, s] of sessions) if (!active.has(s.id)) sessions.delete(k)
+        void alerts
+          .notify(previousSpace, space)
+          .catch(() => console.warn('Notifikasi perangkat tertunda.'))
         return send(bundle(space.users.find((u) => u.id === me.id)))
       }
       throw new RequestError(404, 'Tidak ditemukan.')
@@ -311,6 +723,7 @@ export async function start({
     server.listen(port, host, resolve)
   })
   origin ||= 'http://127.0.0.1:' + server.address().port
+  if (process.env.TEAMOUR_DAILY_BACKUP === '1') await scheduleSnapshots(server, disk)
   return { server, origin, setup }
 }
 
@@ -321,7 +734,12 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     TEAMOUR_CERT || TEAMOUR_KEY
       ? { cert: readFileSync(TEAMOUR_CERT), key: readFileSync(TEAMOUR_KEY) }
       : undefined
+  const mailer = process.env.TEAMOUR_MAILER
+  const sendMail = mailer ? (await import(pathToFileURL(path.resolve(mailer)).href)).sendMail : undefined
+  if (mailer && typeof sendMail !== 'function')
+    throw Error('Ekspor sendMail tidak ditemukan di modul email.')
   const { origin, setup } = await start({
+    sendMail,
     host: TEAMOUR_HOST,
     port: Number(TEAMOUR_PORT || 4280),
     origin: TEAMOUR_ORIGIN,

@@ -4,18 +4,20 @@ import {
   CalendarDays,
   ChevronRight,
   CircleCheck,
-  Clock3,
+  Ban,
   FileClock,
   ListChecks,
   Printer,
-  Download,
   ShieldAlert,
 } from 'lucide-react'
 import { useApp } from '../app'
-import { dateLabel, today, type Status } from '../model'
-import { Avatar, Badge, Empty, PageHeader, ProjectPicker, Sheet } from '../ui'
-import { load, pendingRevision, risksFor, stats } from './engine'
-import { downloadActivity, periodSummary, timestamp, followUpStatus } from './reporting'
+import { flushSync } from 'react-dom'
+import { PlanPanel } from './PlanPanel'
+import { StatusBadge } from '../work/Controls'
+import { dateLabel, formatHours, today, type Status } from '../model'
+import { Avatar, Empty, PageHeader, ProjectPicker, Sheet } from '../ui'
+import { actionDue, load, pendingRevision, risksFor, stats } from './engine'
+import { downloadActivity, eventActors, periodSummary, timestamp, followUpStatus } from './reporting'
 
 const statuses: Status[] = [
   'Belum mulai',
@@ -27,8 +29,9 @@ const statuses: Status[] = [
 ]
 
 export function Reports() {
-  const { project, tasks, db, events, go, open, showEvent } = useApp()
-  const periodKey = 'teamour.period.' + db.id
+  const { project, tasks, db, events, go, open, showEvent, me, param } = useApp()
+  const periodKey = ['teamour.period', db.id, me.id].join('.')
+  const [previous, setPrevious] = useState(false)
   const [period, setPeriod] = useState(() => {
     try {
       const d = Number(sessionStorage.getItem(periodKey) ?? '7')
@@ -38,9 +41,12 @@ export function Reports() {
     }
   })
   const [panel, setPanel] = useState('')
-  const [view, setView] = useState(() => window.history.state?.reportView ?? 'Ringkasan')
+  const reportKey = [db.id, me.id, project?.id].join('.')
+  const restored = window.history.state?.reportKey === reportKey ? window.history.state : undefined
+  const [view, setView] = useState(() => restored?.reportView ?? 'Ringkasan')
+  const [showSubtasks, setShowSubtasks] = useState(() => restored?.reportSubtasks === true)
   useEffect(() => {
-    const position = window.history.state?.reportScroll
+    const position = restored?.reportScroll
     if (!position) return
     const id = requestAnimationFrame(() => {
       document.querySelector('.app-main')?.scrollTo(0, position.main)
@@ -52,6 +58,8 @@ export function Reports() {
     window.history.replaceState(
       {
         ...window.history.state,
+        reportKey,
+        reportSubtasks: showSubtasks,
         reportView: view,
         reportScroll: {
           main: document.querySelector('.app-main')?.scrollTop ?? 0,
@@ -62,28 +70,24 @@ export function Reports() {
     )
   }
   const [printedAt, setPrintedAt] = useState(Date.now)
-  const [selected, setSelected] = useState<Status>()
-  const header = (
-    <PageHeader
-      title="Laporan"
-      action={
-        project && (
-          <button
-            className="btn primary ins-print-trigger"
-            aria-label="Cetak atau simpan PDF"
-            onClick={() => {
-              setPrintedAt(Date.now())
-              requestAnimationFrame(() => window.print())
-            }}
-          >
-            <Printer />
-            <span className="ins-long">Cetak atau simpan PDF</span>
-            <span className="ins-short">Cetak PDF</span>
-          </button>
-        )
-      }
-    />
-  )
+  const [printing, setPrinting] = useState(false)
+  const [printPreview, showPrintPreview] = useState(false)
+  useEffect(() => {
+    const update = () =>
+      flushSync(() => {
+        setPrintedAt(Date.now())
+        setPrinting(true)
+      })
+    const reset = () => setPrinting(false)
+    window.addEventListener('beforeprint', update)
+    window.addEventListener('afterprint', reset)
+    return () => {
+      window.removeEventListener('beforeprint', update)
+      window.removeEventListener('afterprint', reset)
+    }
+  }, [])
+  const [selected, setSelected] = useState<{ status: Status; scope: 'main' | 'sub' | 'all' }>()
+  const header = <PageHeader title="Laporan" />
   if (!project)
     return (
       <div className="page">
@@ -100,28 +104,57 @@ export function Reports() {
       </div>
     )
   const people = db.users.filter((u) => project.members.includes(u.id))
-  const { progress, plan, verified, pending, revision, risks, blocked, health, healthLabel } = stats(
-    db,
-    project,
-  )
+  const nextReview = tasks
+    .filter((t) => t.status === 'Ditinjau')
+    .sort((a, b) => actionDue(a).localeCompare(actionDue(b)))[0]
+  const {
+    progress,
+    plan,
+    verified,
+    total,
+    subtaskTotal,
+    subtaskVerified,
+    mainHours,
+    subtaskHours,
+    pending,
+    revision,
+    risks,
+    blocked,
+    health,
+    healthLabel,
+    stalled,
+    asOf,
+  } = stats(db, project)
   const allRisks = risksFor(db, project)
   const {
     history,
     plans,
     done,
+    subtasksDone,
+    approvals,
     prior,
     label: range,
     comparison,
   } = periodSummary(db, project, events, period)
-  const list = tasks.filter((t) => t.status === selected)
+  const subView = showSubtasks && subtaskTotal > 0 && !printing
+  const statusTasks = tasks.filter((t) => Boolean(t.parentId) === subView)
+  const list = tasks.filter(
+    (t) =>
+      t.status === selected?.status &&
+      (selected?.scope === 'all' || Boolean(t.parentId) === (selected?.scope === 'sub')),
+  )
   const shownRisks = allRisks.filter((r) => (panel === 'Risiko selesai' ? r.cleared : r.active))
   const completed = allRisks.filter((r) => r.cleared).length
-  const changes = [
+  const changes: [string, number, number][] = [
     ['Aktivitas', history.length, prior.history.length],
     ['Keputusan', plans.length, prior.plans.length],
     ['Tugas tuntas', done.length, prior.done.length],
-  ] as const
-  const timeline = panel === 'Keputusan' ? plans : history
+  ]
+  if (subtaskTotal) changes.push(['Subtugas tuntas', subtasksDone.length, prior.subtasksDone.length])
+  const displayed = previous && period ? prior : { history, plans, done, subtasksDone, approvals }
+  const completedTasks = panel === 'Subtugas tuntas' ? displayed.subtasksDone : displayed.done
+  const timeline = panel === 'Keputusan' ? displayed.plans : displayed.history
+  const actorName = eventActors(db)
   const contributors = new Map(
     [...db.users, ...(db.formerUsers ?? [])].map((person) => [person.id, person]),
   )
@@ -136,13 +169,14 @@ export function Reports() {
             key={entry.id}
             onClick={() => {
               setPanel('')
+              setPrevious(false)
               showEvent(entry)
             }}
           >
             {person ? <Avatar user={person} size={36} /> : <ShieldAlert />}
             <span>
-              <strong>{entry.userId ? (person?.name ?? 'Anggota sebelumnya') : 'Sistem'}</strong>{' '}
-              {entry.text}
+              <strong>{actorName(entry.userId)}</strong> {entry.text}
+              {entry.decisionText && <strong> · {entry.decisionText}</strong>}
               {state && <span className="ins-event-state">Saat ini · {state}</span>}
               <time className="muted" dateTime={new Date(entry.at).toISOString()}>
                 {timestamp(entry.at)}
@@ -157,36 +191,44 @@ export function Reports() {
   return (
     <div className="page ins-page ins-report" onClickCapture={rememberPosition}>
       {header}
-      <div className="ins-heading ins-controls" data-view={view}>
-        <ProjectPicker />
-        <label className="row small">
-          Periode aktivitas
-          <select
-            value={period}
-            onChange={(event) => {
-              setPeriod(Number(event.target.value))
-              try {
-                sessionStorage.setItem(periodKey, event.target.value)
-              } catch {
-                /* Periode tetap berlaku pada tampilan ini. */
-              }
+      <span className="sr-only" id="ins-print-help">
+        Periksa lingkup lalu pilih simpan sebagai PDF pada jendela cetak.
+      </span>
+      {printPreview && (
+        <Sheet title="Pratinjau cetak" onClose={() => showPrintPreview(false)}>
+          <h3>
+            {db.name} · {project.name}
+          </h3>
+          <p>
+            {project.status} · {verified} dari {total} tugas utama terverifikasi · {risks} risiko aktif.
+          </p>
+          <p>
+            Cetak seluruh ringkasan proyek, status tugas utama, beban tim, risiko dan evaluasi yang sudah
+            dicatat.
+          </p>
+          <p>
+            Lampiran aktivitas · {range} · {history.length} catatan.
+          </p>
+          <p className="small muted">
+            Laporan internal memuat nama anggota dan keputusan tim. Pilih Simpan sebagai PDF di jendela
+            cetak. Untuk hasil pilihan, gunakan alat Serah terima klien jika Anda pengelola.
+          </p>
+          <button
+            className="btn primary"
+            onClick={() => {
+              flushSync(() => {
+                showPrintPreview(false)
+                setPrintedAt(Date.now())
+              })
+              requestAnimationFrame(() => window.print())
             }}
           >
-            {[7, 14, 30].map((days) => (
-              <option key={days} value={days}>
-                {days} hari terakhir
-              </option>
-            ))}
-            <option value={0}>Semua waktu</option>
-          </select>
-        </label>
-        <button
-          className="btn"
-          disabled={!history.length}
-          onClick={() => downloadActivity(db, project, history, period)}
-        >
-          <Download /> Unduh aktivitas CSV
-        </button>
+            <Printer /> Lanjutkan ke cetak
+          </button>
+        </Sheet>
+      )}
+      <div className="ins-heading ins-controls" data-view={view}>
+        <ProjectPicker />
       </div>
       <div className="ins-mobile-tabs" role="group" aria-label="Bagian laporan">
         {['Ringkasan', 'Tim dan risiko', 'Riwayat'].map((label) => (
@@ -205,16 +247,17 @@ export function Reports() {
         <section className="card stack ins-project">
           <div className="ins-heading">
             <h2>{project.name}</h2>
-            <Badge>
-              <Clock3 />
-              {project.status}
-            </Badge>
+            <StatusBadge status={project.status} />
           </div>
           <div className="row small muted">
             <CalendarDays />
             {dateLabel(project.start)} - {dateLabel(project.due)}
           </div>
-          {tasks.length ? (
+          <p className="small muted">
+            {risks} risiko aktif · {project.status === 'Diarsipkan' ? 'Data arsip' : 'Diukur'}{' '}
+            {dateLabel(asOf)}
+          </p>
+          {total ? (
             <div className="ins-progress">
               <span
                 className="ins-arc"
@@ -225,13 +268,30 @@ export function Reports() {
               <div>
                 <h3>Progres terverifikasi</h3>
                 <p>
-                  {verified} dari {tasks.length} tugas
+                  {verified} dari {total} tugas{subtaskTotal ? ' utama' : ''}
                 </p>
                 <p className="small muted">Target sesuai tenggat {plan}%</p>
+                {subtaskTotal > 0 && (
+                  <p className="small">
+                    {subtaskVerified} dari {subtaskTotal} subtugas terverifikasi
+                  </p>
+                )}
               </div>
             </div>
           ) : (
             <p className="muted">Belum ada tugas sebagai dasar perhitungan progres.</p>
+          )}
+          {subtaskTotal > 0 && (
+            <p className="small muted">
+              Progres hanya menghitung tugas utama. Estimasi {formatHours(mainHours + subtaskHours)} jam
+              terdiri dari {formatHours(mainHours)} jam pekerjaan utama di luar subtugas dan{' '}
+              {formatHours(subtaskHours)} jam subtugas.
+            </p>
+          )}
+          {stalled && (
+            <button className="btn" onClick={() => go('risks')}>
+              Tidak ada pekerjaan siap. Lihat hambatan <ChevronRight />
+            </button>
           )}
           <button className="ins-plan row" onClick={() => go('project', project.id)}>
             <span>
@@ -244,24 +304,38 @@ export function Reports() {
         </section>
         <section className="card stack ins-status">
           <div className="ins-heading">
-            <h2>Status tugas</h2>
-            <span className="small muted">{tasks.length} tugas</span>
+            <h2>{subView ? 'Status subtugas' : subtaskTotal ? 'Status tugas utama' : 'Status tugas'}</h2>
+            <span className="small muted">
+              {statusTasks.length} {subView ? 'subtugas' : 'tugas'}
+            </span>
           </div>
+          {subtaskTotal > 0 && (
+            <div className="tabs ins-status-tabs" role="group" aria-label="Lingkup status">
+              {['Tugas utama', 'Subtugas'].map((label, i) => (
+                <button
+                  key={label}
+                  className={subView === !!i ? 'active' : ''}
+                  aria-pressed={subView === !!i}
+                  onClick={() => setShowSubtasks(!!i)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="ins-bars">
-            {statuses.map((status, i) => {
-              const count = tasks.filter((t) => t.status === status).length
+            {statuses.map((status) => {
+              const count = statusTasks.filter((t) => t.status === status).length
               return (
                 <button
                   className="small"
                   key={status}
-                  onClick={() => setSelected(status)}
+                  onClick={() => setSelected({ status, scope: subView ? 'sub' : 'main' })}
                   disabled={!count}
                 >
                   <span>{status}</span>
                   <span className="ins-track">
-                    <span
-                      style={{ width: (count / (tasks.length || 1)) * 100 + '%', opacity: 1 - i * 0.07 }}
-                    />
+                    <span style={{ width: (count / (statusTasks.length || 1)) * 100 + '%' }} />
                   </span>
                   <strong>{count}</strong>
                 </button>
@@ -269,6 +343,15 @@ export function Reports() {
             })}
           </div>
         </section>
+        <PlanPanel
+          key={[project.id, param].join('.')}
+          project={project}
+          period={period}
+          range={range}
+          view={view}
+          onCSV={history.length ? () => downloadActivity(db, project, history, period) : undefined}
+          onPrint={() => showPrintPreview(true)}
+        />
         <section className="card stack ins-capacity">
           <button className="ins-report-link" onClick={() => go('team')}>
             <h2>Beban tim</h2>
@@ -286,7 +369,9 @@ export function Reports() {
                   <span>
                     <strong>{person.name}</strong>{' '}
                     <span className="muted">
-                      {capacity > 0 ? hours + ' dari ' + capacity + ' jam' : label}
+                      {capacity > 0
+                        ? formatHours(hours) + ' dari ' + formatHours(capacity) + ' jam'
+                        : label}
                     </span>
                   </span>
                   {capacity > 0 && (
@@ -312,13 +397,17 @@ export function Reports() {
               <strong>{completed}</strong>
               <ChevronRight />
             </button>
-            <button className="row" disabled={!blocked} onClick={() => setSelected('Terhambat')}>
-              <Clock3 />
-              <span>Tugas terhambat</span>
+            <button
+              className="row"
+              disabled={!blocked}
+              onClick={() => setSelected({ status: 'Terhambat', scope: 'all' })}
+            >
+              <Ban />
+              <span>{subtaskTotal ? 'Hambatan tugas dan subtugas' : 'Tugas terhambat'}</span>
               <strong>{blocked}</strong>
               <ChevronRight />
             </button>
-            <button className="row" disabled={!pending} onClick={() => go('evidence')}>
+            <button className="row" disabled={!nextReview} onClick={() => go('evidence', nextReview.id)}>
               <FileClock />
               <span>Bukti menunggu</span>
               <strong>{pending}</strong>
@@ -338,6 +427,29 @@ export function Reports() {
         </section>
         <div className="ins-heading ins-history-head">
           <h2>Riwayat proyek</h2>
+          <label className="row small ins-period-select">
+            Periode aktivitas
+            <select
+              value={period}
+              onChange={(event) => {
+                setPeriod(Number(event.target.value))
+                setPrevious(false)
+                try {
+                  sessionStorage.setItem(periodKey, event.target.value)
+                } catch {
+                  /* Periode tetap berlaku pada tampilan ini. */
+                }
+              }}
+            >
+              {[7, 14, 30].map((days) => (
+                <option key={days} value={days}>
+                  {days} hari terakhir
+                </option>
+              ))}
+              <option value={0}>Semua waktu</option>
+            </select>
+          </label>
+
           <span className="row small muted">
             <CalendarDays />
             {range}
@@ -348,13 +460,25 @@ export function Reports() {
             <h3>Perubahan selama periode ini</h3>
             {period > 0 && <span className="small muted">Pembanding · {comparison}</span>}
           </div>
+          <p className="small muted">
+            Tugas tuntas menghitung tugas yang pernah diverifikasi pada periode ini. Koreksi setelah
+            verifikasi tetap dicatat pada rincian.
+          </p>
           <div className="ins-comparison">
             {changes.map(([title, count, priorCount]) => (
-              <button key={title} onClick={() => setPanel(title)} disabled={!count}>
+              <button
+                key={title}
+                onClick={() => {
+                  setPrevious(false)
+                  setPanel(title)
+                }}
+                disabled={!count && !priorCount}
+              >
                 <span className="small">{title}</span>
                 <strong>{count}</strong>
                 {period > 0 && (
                   <span className="small muted">
+                    Sebelumnya {priorCount} ·{' '}
                     {count === priorCount
                       ? 'Tetap'
                       : count > priorCount
@@ -434,7 +558,7 @@ export function Reports() {
             })}
         </section>
       )}
-      {history.length > 0 && (
+      {printing && history.length > 0 && (
         <section className="ins-appendix">
           <h2>Lampiran aktivitas ({history.length})</h2>
           <p>
@@ -447,10 +571,8 @@ export function Reports() {
                   {timestamp(entry.at)} · {entry.kind}
                 </strong>
                 <p>
-                  {entry.userId
-                    ? (contributors.get(entry.userId)?.name ?? 'Anggota sebelumnya')
-                    : 'Sistem'}{' '}
-                  {entry.text}
+                  {actorName(entry.userId)} {entry.text}
+                  {entry.decisionText && <strong> · {entry.decisionText}</strong>}
                 </p>
                 {followUpStatus(db, entry) && <p>Saat ini · {followUpStatus(db, entry)}</p>}
               </li>
@@ -459,9 +581,31 @@ export function Reports() {
         </section>
       )}
       {panel && (
-        <Sheet title={panel} onClose={() => setPanel('')}>
+        <Sheet
+          title={panel}
+          onClose={() => {
+            setPrevious(false)
+            setPanel('')
+          }}
+        >
+          {!panel.startsWith('Risiko') && period > 0 && (
+            <div className="ins-periods" role="group" aria-label="Bandingkan periode">
+              {['Periode ini', 'Sebelumnya'].map((title, i) => (
+                <button
+                  key={title}
+                  aria-pressed={previous === !!i}
+                  className={previous === !!i ? 'active' : ''}
+                  onClick={() => setPrevious(!!i)}
+                >
+                  {title} ({changes.find(([name]) => name === panel)?.[i + 1]})
+                  <small>{i ? comparison : range}</small>
+                </button>
+              ))}
+            </div>
+          )}
           <p className="small muted">
-            {project.name} · {panel.startsWith('Risiko') ? 'Kondisi terkini' : range}
+            {project.name} ·{' '}
+            {panel.startsWith('Risiko') ? 'Kondisi terkini' : previous && period ? comparison : range}
           </p>
           {panel.startsWith('Risiko') ? (
             shownRisks.map((r) => (
@@ -473,30 +617,62 @@ export function Reports() {
                 <ChevronRight />
               </button>
             ))
-          ) : panel === 'Tugas tuntas' ? (
-            done.map((t) => (
-              <button
-                className="ins-plan"
-                key={t.id}
-                onClick={() => {
-                  setPanel('')
-                  open('task', t.id)
-                }}
-              >
-                {t.title}
-                <ChevronRight />
-              </button>
-            ))
+          ) : panel === 'Tugas tuntas' || panel === 'Subtugas tuntas' ? (
+            completedTasks.length === 0 ? (
+              <p>Belum ada {panel.toLowerCase()} pada periode ini.</p>
+            ) : (
+              completedTasks.map((t) => (
+                <button
+                  className="ins-plan"
+                  key={t.id}
+                  onClick={() => {
+                    setPanel('')
+                    setPrevious(false)
+                    open('task', t.id)
+                  }}
+                >
+                  <span>
+                    {t.title}
+                    {displayed.approvals
+                      .filter((row) => row.taskId === t.id)
+                      .map((row) => (
+                        <small key={row.at}>
+                          Diterima {timestamp(row.at)}
+                          {row.correctedAt ? ' · Dikoreksi ' + timestamp(row.correctedAt) : ''}
+                        </small>
+                      ))}
+                    {t.parentId && (
+                      <small>Induk · {tasks.find((item) => item.id === t.parentId)?.title}</small>
+                    )}
+                  </span>
+                  <ChevronRight />
+                </button>
+              ))
+            )
           ) : (
             <>
               <p>{timeline.length} catatan</p>
-              <div className="ins-page">{activity(timeline, timeline.length)}</div>
+              {panel === 'Keputusan' ? (
+                ['Diskusi tugas', 'Pemulihan risiko'].map((heading, index) => {
+                  const rows = timeline.filter((e) => Boolean(e.decisionText) === (index === 0))
+                  return rows.length ? (
+                    <div className="ins-page" key={heading}>
+                      <h3>
+                        {heading} ({rows.length})
+                      </h3>
+                      {activity(rows, rows.length)}
+                    </div>
+                  ) : null
+                })
+              ) : (
+                <div className="ins-page">{activity(timeline, timeline.length)}</div>
+              )}
             </>
           )}
         </Sheet>
       )}
       {selected && (
-        <Sheet title={selected} onClose={() => setSelected(undefined)}>
+        <Sheet title={selected.status} onClose={() => setSelected(undefined)}>
           {list.length ? (
             list.map((task) => (
               <button
@@ -509,6 +685,9 @@ export function Reports() {
               >
                 <span>
                   <strong>{task.title}</strong>
+                  {task.parentId && (
+                    <small>Induk · {tasks.find((item) => item.id === task.parentId)?.title}</small>
+                  )}
                   {dateLabel(task.due)}
                 </span>
                 <ChevronRight />

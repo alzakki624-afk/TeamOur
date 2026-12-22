@@ -13,7 +13,9 @@ async function addTask(page: Page, title: string, dependency?: string) {
   await form.getByLabel('Penanggung jawab').selectOption({ label: 'Citra' })
   await form.getByLabel('Peninjau').selectOption({ label: 'Andi' })
   if (dependency) await form.getByRole('checkbox', { name: new RegExp(dependency) }).check()
-  await button(form, 'Simpan tugas').click()
+  const confirm = form.getByRole('checkbox', { name: /Saya sudah memeriksa/ })
+  if (await confirm.isVisible()) await confirm.check()
+  await button(form, 'Buat tugas').click()
   await expect(form).toHaveCount(0)
 }
 
@@ -37,7 +39,7 @@ for (const mobile of [false, true]) {
       const greeting = (name: string) => page.getByRole('heading', { name: 'Halo, ' + name })
 
       async function switchTo(name: string) {
-        if (mobile) await button(nav, 'Lainnya').click()
+        if (mobile) await button(page.locator('.mobile-header'), 'Lainnya').click()
         await page.locator('button.profile-name:visible').click()
         await panel.getByRole('button', { name: new RegExp('^' + name) }).click()
         await expect(greeting(name)).toBeVisible()
@@ -45,7 +47,7 @@ for (const mobile of [false, true]) {
 
       async function submit(round: number) {
         await switchTo('Citra')
-        await button(nav, mobile ? 'Tugas' : 'Tugas saya').click()
+        await button(nav, 'Tugas saya').click()
         await main.getByLabel('Filter proyek').selectOption({ label: project })
         if (round === 2) await expect(card(design)).toContainText(revision)
         await button(card(design), round === 1 ? 'Kirim bukti' : 'Kirim ulang bukti').click()
@@ -55,7 +57,7 @@ for (const mobile of [false, true]) {
         await expect(card(design)).toContainText('Ditinjau')
         await expect(card(followUp)).toContainText('Menunggu ' + design)
         await switchTo('Andi')
-        if (mobile) await button(nav, 'Lainnya').click()
+        if (mobile) await button(page.locator('.mobile-header'), 'Lainnya').click()
         await page
           .getByRole('navigation', { name: 'Navigasi utama' })
           .getByRole('button', { name: /^Bukti/ })
@@ -64,14 +66,15 @@ for (const mobile of [false, true]) {
         await expect(main.getByText('Denah versi ' + round)).toBeVisible()
       }
 
-      await page.goto('/')
-      await page.getByRole('radio', { name: 'Project Manager' }).check()
+      await page.goto('/#/demo')
+      await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
       await button(page, 'Masuk').click()
       await expect(greeting('Andi')).toBeVisible()
       await button(nav, 'Proyek').click()
       await button(main, 'Buat proyek').click()
       await panel.getByLabel('Nama proyek').fill(project)
       await panel.getByLabel('Status proyek').selectOption({ label: 'Aktif' })
+      await button(panel, 'Pilih semua anggota').click()
       await button(panel, 'Simpan proyek').click()
       await expect(main.getByRole('heading', { name: project })).toBeVisible()
       await button(main, 'Papan').click()
@@ -100,13 +103,14 @@ for (const mobile of [false, true]) {
 
       await submit(2)
       await button(main, 'Setujui bukti').click()
+      await button(main, 'Konfirmasi persetujuan').click()
       const approved = main.getByRole('button', { name: /^Diterima/ })
       await expect(approved).toHaveAttribute('aria-pressed', 'true')
       await page.reload()
       await expect(approved).toHaveAttribute('aria-pressed', 'true')
       await expect(main.getByText(revision)).toBeVisible()
       await switchTo('Citra')
-      await button(nav, mobile ? 'Tugas' : 'Tugas saya').click()
+      await button(nav, 'Tugas saya').click()
       await expect(card(design)).toContainText('Terverifikasi')
       await expect(button(card(followUp), 'Mulai tugas')).toBeEnabled()
     })

@@ -1,0 +1,55 @@
+# Perubahan TeamOur
+
+Revisi 23 Desember 2026
+
+## Akses akun dan tata letak
+
+- Masuk dengan email dan kata sandi yang terdaftar di peramban ini. Buka **Daftar** untuk ruang baru atau **Buka demo** untuk data contoh. Menu avatar dan **Profil saya** menyediakan tombol **Keluar**.
+- Panel utama mengikuti tinggi sidebar. Di ponsel, gunakan tiga pintasan dan tombol cari terpisah. Pilih posisi menu dari bawah, kiri atau kanan di **Menu samping**.
+- Pengaturan tampilan tersedia per pengguna. Pilih ukuran teks standar 90%, font, kerapatan dan tema. Pada **Kaca cair**, sesuaikan warna kaca, blur, pencahayaan, kontras dan kepekatan.
+- **Profil saya** berdiri sendiri. **Pengaturan** berisi tampilan, notifikasi dan data. Asisten dan notifikasi terbuka dari bilah atas.
+
+## Tampilan dan navigasi
+
+- **Fokus** menjadi tampilan awal. Buka Tindakan, Ringkasan atau Aktivitas sesuai kebutuhan. Tombol Lengkap mengembalikan tampilan dengan beberapa panel sekaligus. Pilihan disimpan per akun dan ruang di peramban tersebut.
+- Di layar lebar, bilah atas menyatukan pemilih proyek, pencarian dan profil. Pilih 7, 14 atau 30 hari untuk memeriksa tren aktivitas. Di bawah grafik, cari tugas menurut judul, pelaksana atau status. Antrean dimulai dari proyek pilihan. Gunakan Semua proyek untuk memperluas cakupan. Di ponsel, pilih proyek di atas dan cari dari tombol di samping bilah bawah.
+- Di Ringkasan, buka **Alasan prioritas** untuk melihat dasar tindakan, catatan terbaru yang relevan dan tugas terkait jika tersedia.
+- Pengaturan menyimpan halaman pertama per ruang dan peran. Tautan menuju pekerjaan tertentu tetap didahulukan.
+- Di Tampilan adaptif, pilih Clear untuk tema terang, Tinted untuk tema gelap atau Ikuti perangkat. Buka Keterbacaan dan jarak untuk mengganti jenis huruf, ukuran teks, kerapatan, transparansi dan animasi. Menu samping mengatur letak dan lebar navigasi.
+- Cari dari ikon kaca pembesar atau Ctrl+K. Pencarian mencakup nama peran dan komentar yang bisa dituju langsung bila memiliki pengenal. Penyimpanan dan penghapusan tampilan memiliki tindakan urungkan untuk satu item.
+
+## Kebutuhan setiap tim
+
+Usaha memakai jam awal 40 per minggu, organisasi 8 dan pendidikan 12. Angka tersebut adalah saran yang bisa diganti. Jam yang sudah dimasukkan pemilik dipertahankan saat mengganti jenis. NIM dan perguruan tinggi tidak diperlukan untuk membuat ruang atau menyaring rekan kerja.
+
+Gunakan Panduan demo, pilih Coba latihan interaktif lalu pilih satu contoh kegiatan. Setiap latihan berjalan pada salinan di memori. Menutup latihan membuang data latihan. Gunakan fitur ini untuk mencoba pesanan pelanggan, acara relawan atau persiapan penelitian sebelum membuat ruang kerja.
+
+Periksa kapasitas, hari cuti dan pekerjaan yang akan berpindah sebelum memutuskan serah terima. Pekerjaan berulang mempertahankan tanggal yang pernah dilewati. Draf revisi menyimpan catatan dan syarat yang dipilih.
+
+## Keputusan dan laporan
+
+Kesehatan proyek mempertimbangkan waktu kerja dalam jendela tugas. Pada contoh awal Aurora nilai kesehatan menjadi 70 dari 100. Tiga dari 12 tugas sudah terverifikasi. Jam yang tersisa dan tenggat keputusan diperiksa secara terpisah.
+
+Di Risiko, pilih satu sumber hambatan untuk membuka alternatif pemulihan. Di ponsel pilih baris untuk membaca rincian dan mengonfirmasi. Nomor pilihan menunjukkan urutan jenis tindakan. Bandingkan sisa waktu dan potensi keterlambatan sebelum menyetujui.
+
+Di Laporan, gunakan panel evaluasi untuk rapat dan ketepatan waktu. Penanda rapat disimpan pada perangkat per akun. Serah terima mencatat keputusan pengelola atas versi dokumen. Pengiriman dokumen ke pelanggan dan konfirmasi pihak luar berlangsung secara manual.
+
+## Tinjauan navigasi dan alur kerja
+
+- Pencarian global dari Dynamic Island terbuka di tengah atas desktop. Panel lain tetap muncul dari samping, atau dari bawah di ponsel. Bilah gulir disembunyikan meski preferensi lama meminta bilah terlihat.
+- Dasbor mengenali label tindakan dalam pencarian dan mempertahankan kueri ketika jendela dipersempit. Pencarian global mencakup nama tahap.
+- Linimasa menggunakan lebar kolom terpisah dari skala huruf. Laporan, bukti dan analisis menyusun ulang konten saat huruf diperbesar.
+- Perbandingan pemulihan menyatukan tanggal jika seluruh pilihan memiliki tenggat, akhir jalur dan selisih yang sama. Periksa rincian sebelum menyetujui opsi.
+- Pemeriksaan otomatis tata letak juga mengukur ukuran huruf tombol dan status bilah gulir pada kontainer utama.
+
+## Asisten proyek
+
+Di bilah atas, buka **Asisten proyek AI**. Prioritas lokal mengikuti status dan tenggat tugas. Pilih **Periksa model Dattio** untuk memeriksa [katalog publik](https://api.dattioai.com/v1/models). Aplikasi mencari DeepSeek V4 Pro, GLM 5.3 lalu Kimi K2.8. Ini urutan pilihan untuk ringkasan proyek. Hanya ID yang cocok tepat satu kali yang digunakan. Jika model yang ditampilkan hilang, permintaan dibatalkan.
+
+- Di demo statis, pengguna dapat memberikan kunci pribadi untuk satu permintaan langsung ke Dattio. TeamOur mengosongkan kolom setelah dikirim. Jangan masukkan kunci di perangkat bersama.
+- Di server privat, atur `DATTIO_API_KEY` di lingkungan server. Hanya pemilik atau pengelola proyek yang berwenang dapat memakai kuota layanan. Jalankan `node scripts/audit-dattio.mjs` untuk memeriksa katalog.
+- **Kirim hitungan dan minta saran** memakai kuota. Permintaan memuat jumlah tugas, selesai, terhambat, ditinjau dan perlu revisi. Tidak ada nama anggota, judul, email atau lampiran. Saran tidak mengubah tugas secara otomatis.
+
+## Catatan verifikasi
+
+Berkas fix-design.json, fix-team.json, fix-work.json dan fix-analytics.json di folder docs mencatat tindakan yang dipetakan ke ID D001 sampai D149 dari audit. Kolom test juga memuat saran pemeriksaan lanjutan. Status Revisi berarti perubahan sudah dibuat. Preferensi pengguna dan pengalaman pada perangkat fisik harus diukur melalui observasi langsung.

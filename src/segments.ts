@@ -1,41 +1,11 @@
 import type { Data } from './store'
 import { uid } from './model'
 
+import { isManifest, parts, type Manifest, type Part } from './validation'
+export { unpack } from './validation'
+
 const prefix = 'teamour.part.'
 const chunk = 64
-type Part = { key: string; proof?: string }
-type Manifest = { revision: string; segments: Part[][] }
-
-function isManifest(data: Data | Manifest): data is Manifest {
-  return 'segments' in data && Array.isArray(data.segments)
-}
-function parts(file: Manifest) {
-  return file.segments.flat().map(({ key }) => {
-    if (!/^teamour\.part\.[\w-]+$/.test(key)) throw Error('Referensi data tidak valid.')
-    return key
-  })
-}
-export function unpack(raw: string, storage: Storage): Data {
-  const file: Data | Manifest = JSON.parse(raw)
-  if (!isManifest(file)) return file
-  parts(file)
-  const spaces = file.segments.map((list) => {
-    const sections = list.map(({ key }) => {
-      const value = storage.getItem(key)
-      if (!value) throw Error('Data lokal tidak lengkap.')
-      return JSON.parse(value)
-    })
-    const [base, ...rows] = sections
-    for (const { field, items } of rows) {
-      if (!['tasks', 'evidence', 'events'].includes(field) || !Array.isArray(items))
-        throw Error('Data tidak valid.')
-      base[field].push(...items)
-    }
-    return base
-  })
-  return { revision: file.revision, spaces }
-}
-
 // Write the index last. Interrupted saves keep all pieces of the previous snapshot.
 export function writeSnapshot(storage: Storage, key: string, raw: string, next: Data) {
   const old: Data | Manifest = raw ? JSON.parse(raw) : { revision: '', spaces: [] }

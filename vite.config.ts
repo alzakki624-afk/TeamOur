@@ -8,5 +8,14 @@ export default defineConfig({
     host: '127.0.0.1',
     watch: { ignored: ['**/tmp/**', '**/output/**', '**/test-results/**', '**/playwright-report/**'] },
   },
-  build: { rollupOptions: { output: { manualChunks: { react: ['react', 'react-dom'] } } } },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/lucide-react')) return 'icons'
+          if (id.includes('node_modules/react') || id.includes('node_modules/scheduler')) return 'react'
+        },
+      },
+    },
+  },
 })

@@ -70,15 +70,17 @@ export function FormActions({
   form,
   label,
   onCancel,
+  dirty,
 }: {
   form: string
   label: string
+  dirty?: boolean
   onCancel: () => void
 }) {
   return (
     <>
       <button className="btn" type="button" onClick={onCancel}>
-        Batal
+        {dirty ? 'Simpan draf' : 'Batal'}
       </button>
       <button className="btn primary" type="submit" form={form}>
         {label}
@@ -94,11 +96,17 @@ export function useFormErrors() {
     if (!issue) return
     const error = document.getElementById(id)
     const field = document.querySelector<HTMLElement>('[aria-describedby="' + id + '"]')
+    let disclosure = (field ?? error)?.closest('details')
+    while (disclosure) {
+      disclosure.open = true
+      disclosure = disclosure.parentElement?.closest('details') ?? null
+    }
     const target = field?.matches('input,textarea,select') ? field : error
     target?.focus({ preventScroll: true })
-    error?.scrollIntoView({ block: 'center' })
+    error?.scrollIntoView({ block: 'nearest' })
   }, [issue, id])
   return {
+    issue,
     report,
     clear: () => report(undefined),
     field: (name: Issue['field']) =>
@@ -242,5 +250,44 @@ export function ErrorMessage({ children }: { children?: ReactNode }) {
       <CircleAlert size={18} aria-hidden />
       {children}
     </p>
+  )
+}
+
+export function PlanCheck({
+  warnings,
+  overview = [],
+  onAccept,
+  accepted = false,
+}: {
+  warnings: string[]
+  overview?: string[]
+  onAccept?: (yes: boolean) => void
+  accepted?: boolean
+}) {
+  if (!warnings.length && !overview.length) return null
+  return (
+    <div className="wk-group wk-check-plan">
+      {overview.map((text) => (
+        <p className="small muted" key={text}>
+          {text}
+        </p>
+      ))}
+      {!!warnings.length && (
+        <div className="wk-note">
+          <strong>Periksa sebelum dibagikan ({warnings.length})</strong>
+          <ul>
+            {warnings.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+          {onAccept && (
+            <label className="row">
+              <input type="checkbox" checked={accepted} onChange={(e) => onAccept(e.target.checked)} />
+              Saya sudah memeriksa benturan jadwal dan beban
+            </label>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

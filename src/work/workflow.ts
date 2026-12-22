@@ -1,5 +1,8 @@
+import { shared } from '../shared'
+import { encodedLimit, localAttachmentLimit, privateAttachmentLimit } from '../limits'
 import type { Evidence, Priority, Project, Session, Status, Task, User } from '../model'
-import { uid } from '../model'
+import { canManageProject, effectiveReviewer, formatHours, uid, today } from '../model'
+import { needsRevision, validRevisionHours } from './revision'
 import { affected } from '../insights/engine'
 
 export const priorities: Priority[] = ['Rendah', 'Sedang', 'Tinggi', 'Kritis']
@@ -14,21 +17,58 @@ export const stages: Status[] = [
 export const phases: Project['status'][] = ['Perencanaan', 'Aktif', 'Ditunda', 'Selesai']
 
 export const isLocked = (task: Task) => task.status === 'Ditinjau' || task.status === 'Terverifikasi'
-export const isWritable = (project: Project) => !['Diarsipkan', 'Selesai'].includes(project.status)
+export const isWritable = (project: Project) => ['Perencanaan', 'Aktif'].includes(project.status)
 export const canWork = (s: Session, task: Task) =>
-  (s.canManage || task.assignee === s.me.id) &&
-  s.projects.some((p) => p.id === task.projectId && isWritable(p))
+  !s.db.archived &&
+  s.projects.some(
+    (p) =>
+      p.id === task.projectId &&
+      isWritable(p) &&
+      ((s.canManage && canManageProject(s.me, p)) || task.assignee === s.me.id),
+  )
 
 export function waitingOn(tasks: Task[], task: Task) {
   return tasks.filter((t) => task.deps.includes(t.id) && t.status !== 'Terverifikasi')
 }
 
-export const needsRevision = (task: Task) => task.status === 'Perlu revisi' || !!task.revisionPending
+export { needsRevision }
+
+export function latestSubmission(items: Evidence[], taskId: string) {
+  let latest: Evidence | undefined
+  for (const item of items) {
+    if (item.taskId === taskId && (!latest || item.at > latest.at)) latest = item
+  }
+  return latest
+}
+
+export function evidenceQueue(
+  tasks: Task[],
+  items: Evidence[],
+  target?: string,
+  version?: string,
+  sender?: string,
+) {
+  const scope = new Set(tasks.map((t) => t.id))
+  const evidence = items
+    .filter((e) => scope.has(e.taskId) && (!sender || e.userId === sender))
+    .sort((a, b) => b.at - a.at)
+  const seen = new Set<string>()
+  const latest = evidence.filter((e) => !seen.has(e.taskId) && seen.add(e.taskId))
+  const deadline = new Map(tasks.map((t) => [t.id, t.reviewDue ?? t.due]))
+  latest.sort((a, b) => {
+    if (a.status === 'Menunggu' && b.status === 'Menunggu')
+      return deadline.get(a.taskId)!.localeCompare(deadline.get(b.taskId)!) || a.at - b.at
+    return Number(b.status === 'Menunggu') - Number(a.status === 'Menunggu')
+  })
+  const initial = evidence.find((e) => e.taskId === target && (!version || e.id === version))
+  return { evidence, latest, initial }
+}
 
 export function canReview(s: Session, task: Task, evidence: Evidence) {
   return (
     s.canManage &&
-    s.me.id === task.reviewer &&
+    s.me.id === effectiveReviewer(task, evidence.id) &&
+    s.projects.some((p) => p.id === task.projectId && p.members.includes(s.me.id)) &&
     s.me.id !== task.assignee &&
     evidence.userId !== s.me.id &&
     canWork(s, task) &&
@@ -47,7 +87,7 @@ export function canSubmit(s: Session, task: Task) {
   )
 }
 
-export type Issue = { field: keyof Task | keyof Project | 'url' | 'note'; message: string }
+export type Issue = { field: keyof Task | keyof Project | 'url' | 'note' | 'preview'; message: string }
 
 function validateDates({ start, due }: Pick<Project, 'start' | 'due'>): Issue | undefined {
   if (!start) return { field: 'start', message: 'Pilih tanggal mulai.' }
@@ -55,11 +95,42 @@ function validateDates({ start, due }: Pick<Project, 'start' | 'due'>): Issue | 
   if (start > due) return { field: 'due', message: 'Tenggat tidak boleh lebih awal dari tanggal mulai.' }
 }
 
+export const taskEnd = (task: Task) =>
+  [
+    task.due,
+    task.reviewDue ?? '',
+    task.delegation && task.delegation.until >= today() ? task.delegation.until : '',
+  ]
+    .sort()
+    .at(-1)!
+
+export function validReviewer(user: User, project: Project) {
+  return !user.pending && project.members.includes(user.id) && canManageProject(user, project)
+}
+
+export function projectData(project: Project, existing?: Project): Project {
+  const memberRoles = Object.fromEntries(
+    Object.entries(project.memberRoles ?? {}).filter(([id]) => project.members.includes(id)),
+  )
+  return {
+    ...project,
+    memberRoles,
+    memberOnly: project.memberOnly?.filter(
+      (id) => project.members.includes(id) && id !== project.manager,
+    ),
+    closedManager:
+      project.status === 'Selesai'
+        ? (existing?.closedManager ??
+          (existing?.status === 'Selesai' ? existing.manager : project.manager))
+        : undefined,
+  }
+}
+
 export function validateProject(project: Project, users: User[], tasks: Task[]): Issue | undefined {
   if (!project.name.trim()) return { field: 'name', message: 'Isi nama proyek.' }
   const dates = validateDates(project)
   if (dates) return dates
-  if (!users.some((u) => u.id === project.manager && u.role !== 'Member'))
+  if (!users.some((u) => u.id === project.manager && !u.pending && u.role !== 'Member'))
     return { field: 'manager', message: 'Pilih pengelola proyek.' }
   if (!project.members.includes(project.manager))
     return { field: 'members', message: 'Pengelola harus menjadi anggota proyek.' }
@@ -68,6 +139,39 @@ export function validateProject(project: Project, users: User[], tasks: Task[]):
   if (new Set(project.milestones).size !== project.milestones.length)
     return { field: 'milestones', message: 'Nama setiap tahap harus berbeda.' }
   const work = tasks.filter((t) => t.projectId === project.id)
+  const early = work.filter((t) => t.start < project.start)
+  const late = work.filter((t) => taskEnd(t) > project.due)
+  if (early.length)
+    return {
+      field: 'start',
+      message:
+        early.length +
+        ' tugas mulai lebih awal, termasuk ' +
+        early[0].title +
+        '. Majukan tanggal proyek.',
+    }
+  if (late.length)
+    return {
+      field: 'due',
+      message:
+        late.length +
+        ' tugas atau tinjauan melewati tenggat, termasuk ' +
+        late[0].title +
+        '. Mundurkan tenggat proyek.',
+    }
+  if (
+    work.some(
+      (t) =>
+        t.status === 'Ditinjau' &&
+        t.delegation &&
+        t.delegation.until >= today() &&
+        !users.some((u) => u.id === t.delegation?.to && validReviewer(u, project)),
+    )
+  )
+    return {
+      field: 'members',
+      message: 'Tarik atau alihkan tinjauan sementara sebelum mengeluarkan peninjau pengganti.',
+    }
   if (
     work.some(
       (t) =>
@@ -96,7 +200,10 @@ export function validateTask(
   if (!isWritable(project) || project.id !== task.projectId)
     return { field: 'projectId', message: 'Pilih proyek yang masih berjalan.' }
   if (!task.title.trim()) return { field: 'title', message: 'Isi judul tugas.' }
-  if (!project.members.includes(task.assignee))
+  if (
+    !project.members.includes(task.assignee) ||
+    !users.some((u) => u.id === task.assignee && !u.pending)
+  )
     return { field: 'assignee', message: 'Pilih penanggung jawab dari anggota proyek.' }
   const saved = tasks.find((t) => t.id === task.id)
   if (saved && needsRevision(saved) && !task.required)
@@ -107,16 +214,79 @@ export function validateTask(
     return { field: 'milestone', message: 'Tahap ini tidak tersedia di proyek yang dipilih.' }
   if (
     !project.members.includes(task.reviewer) ||
-    !users.some((u) => u.id === task.reviewer && u.role !== 'Member')
+    !users.some((u) => u.id === task.reviewer && validReviewer(u, project))
   )
-    return { field: 'reviewer', message: 'Pilih peninjau dengan peran Owner atau Project Manager.' }
+    return { field: 'reviewer', message: 'Pilih pemilik atau pengelola aktif sebagai peninjau.' }
   const dates = validateDates(task)
   if (dates) return dates
-  if (!Number.isFinite(task.hours) || task.hours <= 0)
-    return { field: 'hours', message: 'Isi estimasi lebih dari 0 jam.' }
+  if (task.seriesExcept?.includes(task.start))
+    return { field: 'start', message: 'Tanggal ini dikecualikan dari seri. Pilih tanggal lain.' }
+  if (task.reviewDue && (task.reviewDue < task.due || task.reviewDue > project.due))
+    return {
+      field: 'reviewDue',
+      message: 'Pilih tenggat tinjauan antara tenggat tugas dan akhir proyek.',
+    }
+  if (task.start < project.start)
+    return { field: 'start', message: 'Jadwal tugas dimulai sebelum proyek. Sesuaikan tanggal mulai.' }
+  if (task.due > project.due)
+    return {
+      field: 'due',
+      message: 'Tenggat tugas melewati akhir proyek. Sesuaikan jadwal proyek atau tugas.',
+    }
+  if (
+    task.criteria?.length &&
+    (!task.required ||
+      task.criteria.length > 12 ||
+      task.criteria.some((c) => !c.trim() || c.length > 180) ||
+      new Set(task.criteria).size !== task.criteria.length)
+  )
+    return {
+      field: 'criteria',
+      message:
+        'Gunakan hingga 12 syarat berbeda, maksimal 180 karakter per baris, dan aktifkan Wajib bukti.',
+    }
+  if (task.parentId) {
+    const parent = tasks.find((t) => t.id === task.parentId && t.projectId === project.id)
+    if (!parent || parent.parentId || parent.id === task.id || tasks.some((t) => t.parentId === task.id))
+      return {
+        field: 'parentId',
+        message: 'Pilih tugas induk dari proyek ini. Subtugas dibatasi satu tingkat.',
+      }
+    if (parent.id !== saved?.parentId && isLocked(parent))
+      return { field: 'parentId', message: 'Tugas induk sudah dikunci.' }
+    if (
+      task.deps.includes(parent.id) ||
+      affected(tasks, parent.id).some((t) => task.deps.includes(t.id))
+    )
+      return { field: 'deps', message: 'Subtugas tidak boleh menunggu induk atau penerusnya.' }
+  }
+  if (
+    !Number.isFinite(task.hours) ||
+    task.hours < 0.01 ||
+    Math.abs(task.hours * 100 - Math.round(task.hours * 100)) > 1e-7
+  )
+    return {
+      field: 'hours',
+      message: 'Isi estimasi minimal 0,01 jam dengan maksimal dua angka desimal.',
+    }
   if (task.deps.includes(task.id))
     return { field: 'deps', message: 'Tugas tidak bisa menunggu dirinya sendiri.' }
   const related = tasks.filter((t) => t.projectId === task.projectId)
+  if (task.parentId || related.some((t) => t.parentId)) {
+    const graph = new Map([...related, task].map((t) => [t.id, t]))
+    const edges = new Map([...graph].map(([id, node]) => [id, [...node.deps]]))
+    for (const node of graph.values()) if (node.parentId) edges.get(node.parentId)?.push(node.id)
+    const queue = [...(edges.get(task.id) ?? [])],
+      seen = new Set<string>()
+    while (queue.length) {
+      const id = queue.pop()!
+      if (id === task.id)
+        return { field: 'deps', message: 'Subtugas dan tugas induk tidak boleh saling menunggu.' }
+      if (seen.has(id)) continue
+      seen.add(id)
+      queue.push(...(edges.get(id) ?? []))
+    }
+  }
   if (related.filter((t) => task.deps.includes(t.id)).length !== task.deps.length)
     return { field: 'deps', message: 'Pilih tugas pendahulu yang berbeda dari proyek ini.' }
   if (affected(related, task.id).some((t) => task.deps.includes(t.id)))
@@ -164,6 +334,11 @@ function reject(s: Session, error: string) {
 }
 
 export function transitionError(tasks: Task[], task: Task, status: Status, updatingProgress = false) {
+  if (
+    ['Ditinjau', 'Terverifikasi'].includes(status) &&
+    tasks.some((t) => t.parentId === task.id && t.status !== 'Terverifikasi')
+  )
+    return 'Selesaikan seluruh subtugas sebelum menutup atau mengirim bukti induk.'
   if (isLocked(task)) return 'Tugas yang ditinjau atau terverifikasi tidak bisa dipindahkan.'
   if (!updatingProgress && status === 'Dikerjakan' && task.status === 'Perlu revisi')
     return 'Perbarui progres atau kirim ulang bukti untuk ditinjau.'
@@ -176,7 +351,8 @@ export function transitionError(tasks: Task[], task: Task, status: Status, updat
     return 'Selesaikan hambatan sebelum menutup tugas.'
   if (needsRevision(task) && (status === 'Terverifikasi' || status === 'Belum mulai'))
     return 'Tugas ini masih perlu revisi. Kirim ulang bukti untuk ditinjau.'
-  if (status === 'Terverifikasi' && task.required) return 'Tidak bisa diverifikasi. Bukti belum dikirim.'
+  if (status === 'Terverifikasi' && (task.required || task.criteria?.length))
+    return 'Tidak bisa diverifikasi. Bukti belum dikirim.'
   if (status === 'Belum mulai' && task.progress > 0)
     return 'Ubah progres ke 0% sebelum memindahkan tugas ke Belum mulai.'
   const waiting = waitingOn(tasks, task)
@@ -201,6 +377,10 @@ export function move(s: Session, task: Task, status: Status, blocker?: string) {
     {
       status,
       blocker,
+      startedOn:
+        status === 'Belum mulai'
+          ? undefined
+          : (task.startedOn ?? (status === 'Dikerjakan' ? today() : undefined)),
       revisionPending: revised,
       verifiedAt: status === 'Terverifikasi' ? Date.now() : undefined,
       progress: status === 'Terverifikasi' ? 100 : task.progress,
@@ -219,27 +399,59 @@ export function setProgress(s: Session, task: Task, progress: number) {
   return update(
     s,
     task,
-    { progress, status: status === 'Dikerjakan' && needsRevision(task) ? 'Perlu revisi' : status },
+    {
+      progress,
+      startedOn: task.startedOn ?? today(),
+      status: status === 'Dikerjakan' && needsRevision(task) ? 'Perlu revisi' : status,
+    },
     `memperbarui ${task.title} ke ${progress}%`,
     'Progres disimpan.',
+  )
+}
+
+export function setRevisionHours(s: Session, task: Task, hours?: number) {
+  if (!needsRevision(task) || !canWork(s, task) || isLocked(task))
+    return reject(s, 'Estimasi revisi hanya tersedia untuk tugas yang masih perlu revisi.')
+  if (hours !== undefined && !validRevisionHours(hours))
+    return reject(s, 'Masukkan 0,01 sampai 9.999,99 jam dengan maksimal dua angka desimal.')
+  if (task.revisionHours === hours) return false
+  return update(
+    s,
+    task,
+    { revisionHours: hours },
+    hours === undefined
+      ? 'menghapus estimasi revisi ' + task.title
+      : 'memperkirakan sisa revisi ' + task.title + ' selama ' + formatHours(hours) + ' jam',
+    hours === undefined ? 'Estimasi revisi dihapus.' : 'Estimasi revisi disimpan.',
   )
 }
 
 export function submitEvidence(
   s: Session,
   task: Task,
-  data: Pick<Evidence, 'type' | 'url' | 'description' | 'attachment'>,
+  data: Pick<Evidence, 'type' | 'url' | 'description' | 'attachment' | 'attachments' | 'criteria'>,
+  evidenceId = uid(),
 ) {
   if (!canWork(s, task) || isLocked(task)) return reject(s, 'Bukti tidak bisa dikirim untuk tugas ini.')
   if (s.me.id !== task.assignee)
     return reject(s, 'Hanya penanggung jawab tugas yang dapat mengirim bukti.')
   if (task.status === 'Terhambat') return reject(s, 'Selesaikan hambatan sebelum mengirim bukti.')
+  if ((task.criteria ?? []).some((c) => !data.criteria?.includes(c)))
+    return reject(s, 'Periksa semua syarat penerimaan sebelum mengirim bukti.')
+  const limit = shared ? privateAttachmentLimit : localAttachmentLimit
+  const files = [...(data.attachment ? [data.attachment] : []), ...(data.attachments ?? [])]
   if (
-    data.attachment &&
-    (!/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,[\w+/]+=*$/.test(data.attachment.data) ||
-      data.attachment.data.length > 350000)
+    (data.attachments?.length && !data.attachment) ||
+    files.length > 3 ||
+    files.reduce((sum, f) => sum + f.size, 0) > limit ||
+    files.some(
+      (f) =>
+        f.size <= 0 ||
+        !/^data:(image\/(png|jpeg|webp)|application\/pdf);base64,[\w+/]+=*$/.test(f.data) ||
+        f.data.length > encodedLimit(limit),
+    )
   )
-    return reject(s, 'Berkas tidak sesuai format atau melebihi batas ukuran.')
+    return reject(s, 'Pilih hingga 3 berkas dengan total maksimal ' + limit / 1024 + ' KB.')
   const error =
     transitionError(s.db.tasks, task, 'Ditinjau') ||
     ((!data.attachment || data.url) && validateLink(data.url))
@@ -250,7 +462,8 @@ export function submitEvidence(
     (draft) => {
       draft.evidence.unshift({
         ...data,
-        id: uid(),
+        id: evidenceId,
+        criteria: task.criteria,
         userId: s.me.id,
         taskId: task.id,
         at,
@@ -258,19 +471,40 @@ export function submitEvidence(
         priorProgress: task.progress,
       })
       const stored = draft.tasks.find((t) => t.id === task.id)!
+      delete stored.revisionHours
       Object.assign(stored, { status: 'Ditinjau', progress: 100, updated: at, revisionPending: false })
     },
-    { kind: 'Bukti', taskId: task.id, projectId: task.projectId, text: 'mengirim bukti ' + task.title },
+    {
+      kind: 'Bukti',
+      evidenceId,
+      taskId: task.id,
+      projectId: task.projectId,
+      text: 'mengirim bukti ' + task.title,
+    },
     'Bukti dikirim untuk ditinjau.',
   )
 }
 
-export function review(s: Session, task: Task, evidence: Evidence, revision?: string) {
+export function review(
+  s: Session,
+  task: Task,
+  evidence: Evidence,
+  revision?: string,
+  accepted?: string[],
+) {
   const active = s.db.tasks.find((t) => t.id === task.id)
   const current = s.db.evidence.find((e) => e.id === evidence.id)
-  if (!active || !current || !canReview(s, active, current))
+  if (
+    !active ||
+    !current ||
+    s.db.evidence.some((e) => e.taskId === active.id && e.at > current.at) ||
+    !canReview(s, active, current)
+  )
     return reject(s, 'Hanya peninjau yang ditunjuk selain pengirim yang dapat memutuskan.')
   const revise = revision !== undefined
+  const checked = (current.criteria ?? []).filter((c) => accepted?.includes(c))
+  if (!revise && checked.length !== (current.criteria?.length ?? 0))
+    return reject(s, 'Periksa setiap syarat sebelum menyetujui.')
   if (revise && !revision.trim()) return reject(s, 'Tulis alasan revisi.')
   const at = Date.now()
   return s.save(
@@ -279,11 +513,13 @@ export function review(s: Session, task: Task, evidence: Evidence, revision?: st
       Object.assign(stored, {
         status: revise ? 'Perlu revisi' : 'Diterima',
         reviewer: s.me.id,
+        acceptedCriteria: checked.length || current.criteria?.length ? checked : undefined,
         note: revision?.trim(),
         reviewedAt: at,
       })
-      const current = draft.tasks.find((t) => t.id === task.id)!
-      Object.assign(current, {
+      const currentTask = draft.tasks.find((t) => t.id === task.id)!
+      delete currentTask.delegation
+      Object.assign(currentTask, {
         status: revise ? 'Perlu revisi' : 'Terverifikasi',
         revisionPending: revise,
         verifiedAt: revise ? undefined : at,
@@ -293,6 +529,7 @@ export function review(s: Session, task: Task, evidence: Evidence, revision?: st
     },
     {
       kind: 'Bukti',
+      evidenceId: evidence.id,
       taskId: task.id,
       projectId: task.projectId,
       text: (revise ? 'meminta revisi ' : 'menyetujui bukti ') + task.title,

@@ -1,19 +1,36 @@
-import { useEffect, useState } from 'react'
+import { useTerms } from './WorkspaceTerms'
+import { createPortal } from 'react-dom'
+import { pendingProofs } from './dashboardActions'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  lazy,
+  Suspense,
+  Component,
+  type ReactNode,
+} from 'react'
 import {
   Activity as Pulse,
-  ArrowLeftRight,
   Bell,
+  MessageCircle,
   ChartNoAxesCombined,
+  Layers3,
   ChevronDown,
-  ChevronsUpDown,
+  Settings as SettingsIcon,
   ClipboardCheck,
-  Ellipsis,
+  PanelLeftOpen,
+  PanelLeftClose,
   FileChartColumn,
   Files,
   FolderKanban,
   House,
   LogOut,
   Menu,
+  UserRound,
+  Plus,
+  Minus,
   Search,
   Settings2,
   ShieldAlert,
@@ -22,19 +39,53 @@ import {
   Check,
   type LucideIcon,
 } from 'lucide-react'
+import { roleLabel, displayName } from './labels'
+import { effectiveReviewer } from './model'
 import { useApp } from './app'
-import { Avatar, Brand, Empty, Sheet } from './ui'
+import { useAdaptive, updateAdaptive } from './adaptive'
+import { Avatar, Brand, Empty, Sheet, ProjectPicker } from './ui'
 import { ThemeButton } from './Welcome'
 import { type Page, type Space } from './model'
-import { Settings, Workspace, Team, Activity, Notifications } from './community'
+import { Assistant } from './Assistant'
+import { Settings, ProfilePage, Workspace, Team, Activity, Notifications } from './community'
 import { Projects, ProjectDetail, MyTasks, EvidenceCenter, WorkSheet } from './work'
-import { Intelligence, Risks, Reports } from './insights'
 import { inboxFor } from './community/inbox'
 import { shared } from './shared'
+import { localAccount } from './localAccounts'
 import { stats } from './insights/engine'
 import { Dashboard, GlobalSearch, ActivityPanel } from './Dashboard'
 import './styles/shell.css'
+import './styles/material.css'
+import './styles/island.css'
+import { useGlassSelection } from './useGlassSelection'
+import './styles/controls.css'
+import './styles/frame.css'
 
+const Intelligence = lazy(() => import('./insights').then((m) => ({ default: m.Intelligence })))
+const Risks = lazy(() => import('./insights').then((m) => ({ default: m.Risks })))
+const Reports = lazy(() => import('./insights').then((m) => ({ default: m.Reports })))
+
+class PageGuard extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? (
+      <Empty
+        title="Halaman belum bisa dibuka"
+        description="Muat ulang untuk mengambil versi terbaru. Data yang sudah disimpan tetap ada."
+        action={
+          <button className="btn primary" onClick={() => location.reload()}>
+            Muat ulang halaman
+          </button>
+        }
+      />
+    ) : (
+      this.props.children
+    )
+  }
+}
 const screens = {
   dashboard: Dashboard,
   projects: Projects,
@@ -47,8 +98,9 @@ const screens = {
   workspace: Workspace,
   team: Team,
   activity: Activity,
-  notifications: Notifications,
+  notifications: Dashboard,
   settings: Settings,
+  profile: ProfilePage,
   intelligence: Intelligence,
   risks: Risks,
   reports: Reports,
@@ -57,8 +109,8 @@ type Item = [Page, string, LucideIcon, string?]
 const first: Item[] = [
   ['dashboard', 'Dasbor', House],
   ['projects', 'Proyek', FolderKanban],
-  ['my-tasks', 'Tugas saya', ClipboardCheck, 'Tugas'],
-  ['team', 'Tim', Users],
+  ['my-tasks', 'Tugas saya', ClipboardCheck],
+  ['team', 'Beban tim', Users],
 ]
 const analysis: Item[] = [
   ['intelligence', 'Pusat analisis', ChartNoAxesCombined, 'Analisis'],
@@ -68,22 +120,78 @@ const analysis: Item[] = [
 const rest: Item[] = [
   ['activity', 'Aktivitas', Pulse],
   ['reports', 'Laporan', FileChartColumn],
-  ['notifications', 'Notifikasi', Bell, 'Notifikasi'],
-  ['settings', 'Pengaturan', Settings2, 'Pengaturan'],
 ]
-const all = [...first, ...analysis, ...rest]
-type ShellProps = { signIn: (id: string, ws: string) => void; allSpaces: Space[] }
+const settingsItem: Item = ['settings', 'Pengaturan', Settings2]
+const profileItem: Item = ['profile', 'Profil saya', UserRound]
+const all = [...first, ...analysis, ...rest, profileItem, settingsItem]
+type ShellProps = {
+  notification?: import('react').ReactNode
+  signIn: (id: string, ws: string) => void
+  allSpaces: Space[]
+}
 
 function Navigation({ mobile = false }: { mobile?: boolean }) {
-  const { page, go, me, open, events, db, project } = useApp()
+  const { page, param, go, db, me, project, tasks } = useApp()
+  const latest = pendingProofs(db.evidence)
+  const reviews =
+    mobile && project && !db.archived && ['Aktif', 'Perencanaan'].includes(project.status)
+      ? tasks.filter(
+          (t) => t.status === 'Ditinjau' && effectiveReviewer(t, latest.get(t.id)?.id) === me.id,
+        )
+      : []
+
   const [expanded, setExpanded] = useState(true)
+  const list = useRef<HTMLElement>(null)
+  const { favorite, rail, size } = useAdaptive()
+  const [hint, setHint] = useState<{ label: string; top: number; left: number; right: boolean }>()
+  const { values: terms } = useTerms()
+  const groupActive = analysis.some(([key]) => key === page)
+  const reveal = (node: HTMLElement, label: string) => {
+    if (mobile || node.clientWidth > 80) return
+    const r = node.getBoundingClientRect()
+    const right = r.left > innerWidth / 2
+    setHint({ label, top: r.top + r.height / 2, left: right ? r.left - 18 : r.right + 18, right })
+  }
+  useLayoutEffect(() => {
+    const nav = list.current
+    if (!nav || mobile) return
+    const ensureVisible = () => {
+      const active = nav.querySelector<HTMLElement>('.nav-item.current')
+      const anchor = active?.offsetHeight
+        ? active
+        : nav.querySelector<HTMLElement>('.group-toggle[aria-current]')
+      if (!anchor || !anchor.offsetHeight) return
+      const box = anchor.getBoundingClientRect(),
+        port = nav.getBoundingClientRect()
+      if (box.top < port.top) nav.scrollTop += box.top - port.top - 3
+      else if (box.bottom > port.bottom) nav.scrollTop += box.bottom - port.bottom + 3
+    }
+    const edges = () => {
+      nav.toggleAttribute('data-above', nav.scrollTop > 2)
+      nav.toggleAttribute('data-below', nav.scrollTop + nav.clientHeight < nav.scrollHeight - 2)
+    }
+    setHint(undefined)
+    ensureVisible()
+    edges()
+    const observer = new ResizeObserver(() => {
+      ensureVisible()
+      edges()
+    })
+    observer.observe(nav)
+    nav.addEventListener('scroll', edges, { passive: true })
+    return () => {
+      observer.disconnect()
+      nav.removeEventListener('scroll', edges)
+    }
+  }, [page, param, expanded, mobile, rail, size, terms])
   const status = project ? stats(db, project) : undefined
   const counts: Partial<Record<Page, number>> = {
-    notifications: inboxFor(events, db, me).filter((e) => !e.readBy.includes(me.id)).length,
     risks: status?.risks,
     evidence: status?.pending,
   }
-  const item = ([key, label, Icon, short]: Item) => {
+  const item = (entry: Item) => {
+    const [key, defaultLabel, Icon] = entry
+    const label = terms[key] || defaultLabel
     const active =
       page === key || (key === 'projects' && ['board', 'project', 'timeline', 'members'].includes(page))
     return (
@@ -92,19 +200,33 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
         className={'nav-item' + (active ? ' current' : '')}
         onClick={() => go(key)}
         aria-current={active ? 'page' : undefined}
-        title={label}
+        title={terms[key] ? label + ' (' + defaultLabel + ')' : label}
+        onFocus={(e) => reveal(e.currentTarget, label)}
+        onBlur={() => setHint(undefined)}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') reveal(e.currentTarget, label)
+        }}
+        onPointerLeave={() => setHint(undefined)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setHint(undefined)
+        }}
       >
         <Icon />
-        <span>{label}</span>
-        <span className="rail-label">{short ?? label}</span>
-        {!!counts[key] && <b>{counts[key]}</b>}
+        <span>{label}</span> {!!counts[key] && <b>{counts[key]}</b>}
       </button>
     )
   }
   return (
     <>
+      {mobile && <Profile />}
+      {mobile && reviews.length > 0 && (
+        <button className="btn" onClick={() => go('evidence', reviews[0].id)}>
+          <Files size={17} /> Tinjau bukti ({reviews.length})
+        </button>
+      )}
       <button
         className="workspace-select"
+        aria-current={page === 'workspace' ? 'page' : undefined}
         onClick={() => go('workspace')}
         title={db.name}
         aria-label={'Ruang kerja ' + db.name}
@@ -113,131 +235,309 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
           <Building2 />
         </span>
         <b>{db.name}</b>
-        <ChevronsUpDown size={17} />
+        <SettingsIcon size={17} />
       </button>
-      <nav className={'nav-list' + (mobile ? ' menu-list' : '')} aria-label="Navigasi utama">
-        {!mobile && page !== 'dashboard' && (
-          <button
-            className="nav-item search-shortcut"
-            onClick={() => open('search')}
-            title="Cari di ruang kerja (Ctrl+K)"
-          >
-            <Search />
-            <span>Cari di ruang kerja</span>
-            <span className="rail-label">Cari</span>
-          </button>
+      <nav
+        ref={list}
+        onScroll={() => setHint(undefined)}
+        className={'nav-list' + (mobile ? ' menu-list' : '')}
+        aria-label="Navigasi utama"
+      >
+        {mobile
+          ? [...first, analysis[2], analysis[1], analysis[0]]
+              .filter(
+                ([key]) => terms[key] || (key !== 'dashboard' && key !== 'projects' && key !== favorite),
+              )
+              .map(item)
+          : first.map(item)}
+        {!mobile && (
+          <div className="group-nav">
+            <button
+              className="group-toggle"
+              data-active={groupActive}
+              aria-current={groupActive && !expanded ? 'page' : undefined}
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              <Layers3 />
+              <span>Analisis</span>
+              {expanded ? <Minus size={16} /> : <Plus size={16} />}
+            </button>
+            <div className={expanded ? 'nav-sub' : 'nav-sub collapsed'}>{analysis.map(item)}</div>
+          </div>
         )}
-        {first.map(item)}
-        <div className="group-nav">
-          <button
-            className="group-toggle"
-            aria-expanded={expanded}
-            onClick={() => setExpanded(!expanded)}
-          >
-            Analisis <ChevronDown size={17} />
-          </button>
-          <div className={expanded ? 'nav-sub' : 'nav-sub collapsed'}>{analysis.map(item)}</div>
+        {rest.filter(([key]) => !mobile || key !== favorite || terms[key]).map(item)}
+        <div className="nav-personal">
+          {item(profileItem)}
+          {item(settingsItem)}
         </div>
-        {rest.map(item)}
       </nav>
-      <div className="nav-profile">
-        <button
-          className="profile-name row"
-          onClick={() => open('account')}
-          title={(shared ? 'Akun saya, ' : 'Ganti akun demo, saat ini ') + me.name}
-        >
-          <Avatar user={me} />
-          <span>
-            <strong>{me.name}</strong>
-            <span>{me.role}</span>
-          </span>
-          <span className="sr-only">{shared ? 'Akun saya' : 'Ganti akun demo'}</span>
-          <Ellipsis />
-        </button>
-        <button className="btn" onClick={() => open('account')}>
-          <ArrowLeftRight size={17} />
-          {shared ? 'Akun saya' : 'Ganti akun demo'}
-        </button>
-      </div>
+      {hint &&
+        createPortal(
+          <div
+            aria-hidden="true"
+            className="rail-hint"
+            style={{
+              top: hint.top,
+              left: hint.left,
+              transform: hint.right ? 'translate(-100%,-50%)' : 'translateY(-50%)',
+            }}
+          >
+            {hint.label}
+          </div>,
+          document.body,
+        )}
     </>
   )
 }
+function Profile() {
+  const { open, me } = useApp()
+  return (
+    <button
+      className="profile-name"
+      onClick={() => open('account')}
+      aria-haspopup="dialog"
+      title={'Akun dan profil ' + me.name}
+    >
+      <Avatar user={me} size={32} />
+      <span>{me.name}</span>
+      <ChevronDown size={16} />
+      <span className="sr-only">{shared || localAccount ? 'Akun saya' : 'Ganti akun demo'}</span>
+    </button>
+  )
+}
+
+function AskProject() {
+  const { open, sheet } = useApp()
+  return (
+    <button
+      type="button"
+      className="island-assistant"
+      aria-haspopup="dialog"
+      aria-expanded={sheet?.type === 'advice'}
+      aria-label="Asisten proyek AI"
+      title="Asisten proyek AI"
+      onClick={() => open('advice')}
+    >
+      <MessageCircle size={17} />
+      <span aria-hidden="true">AI</span>
+    </button>
+  )
+}
+
+function IslandAlerts({ unread }: { unread: number }) {
+  const { open, sheet } = useApp()
+  return (
+    <button
+      className="island-bell"
+      aria-haspopup="dialog"
+      aria-expanded={sheet?.type === 'notifications'}
+      aria-label={unread + ' notifikasi belum dibaca'}
+      title="Notifikasi"
+      onClick={() => open('notifications')}
+    >
+      <Bell size={18} />
+      {!!unread && <b aria-hidden="true">{unread > 99 ? '99+' : unread}</b>}
+    </button>
+  )
+}
+
+function useCompactHeader() {
+  const [small, setSmall] = useState(false)
+  useEffect(() => {
+    const area = document.getElementById('konten')
+    let last = false
+    const update = () => {
+      const offset = Math.max(window.scrollY, area?.scrollTop ?? 0)
+      const next = last ? offset > 40 : offset > 96
+      if (next !== last) {
+        last = next
+        setSmall(next)
+      }
+    }
+    update()
+    area?.addEventListener('scroll', update, { passive: true })
+    window.addEventListener('scroll', update, { passive: true })
+    return () => {
+      area?.removeEventListener('scroll', update)
+      window.removeEventListener('scroll', update)
+    }
+  }, [])
+  return small
+}
+
+function SearchIsland({ unread, small }: { unread: number; small: boolean }) {
+  const { open } = useApp()
+  return (
+    <div className="island" data-compact={small}>
+      <button
+        className="desk-search"
+        aria-label="Cari di ruang kerja"
+        aria-keyshortcuts="Control+k Meta+k"
+        aria-haspopup="dialog"
+        title="Cari di ruang kerja"
+        onClick={() => open('search')}
+      >
+        <Search size={18} />
+        <span>
+          Cari<span className="island-detail"> di ruang kerja</span>
+        </span>
+        <kbd aria-hidden="true" data-keys={navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K'} />
+      </button>
+      <AskProject />
+      <IslandAlerts unread={unread} />
+    </div>
+  )
+}
+
 function SideNav() {
-  const { go, page, events, me, open, db } = useApp()
+  const { go, page, events, me, open, db, project, sheet } = useApp()
   const unread = inboxFor(events, db, me).filter((e) => !e.readBy.includes(me.id)).length
-  const shortcuts = [...first.slice(0, 3), analysis[1]]
+  const small = useCompactHeader()
+  const { values: terms } = useTerms()
+  const header = useRef<HTMLElement>(null)
+  const dock = useRef<HTMLElement>(null)
+  const selection = useGlassSelection(page)
+  const activeShortcut = ['project', 'members', 'timeline', 'board'].includes(page) ? 'projects' : page
+  useLayoutEffect(() => {
+    const style = document.documentElement.style
+    const measure = () => {
+      style.setProperty('--header-height', (header.current?.offsetHeight ?? 0) + 'px')
+      style.setProperty('--dock-height', (dock.current?.offsetHeight ?? 0) + 'px')
+    }
+    const observer = new ResizeObserver(measure)
+    if (header.current) observer.observe(header.current)
+    if (dock.current) observer.observe(dock.current)
+    measure()
+    return () => {
+      observer.disconnect()
+      style.removeProperty('--header-height')
+      style.removeProperty('--dock-height')
+    }
+  }, [])
+  const { rail, favorite } = useAdaptive()
+  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 1149px)').matches)
+  useEffect(() => {
+    const query = matchMedia('(max-width: 1149px)')
+    const sync = () => setNarrow(query.matches)
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
+  const compact = rail === 'icons' || (rail === 'auto' && narrow)
+  const shortcuts = [first[0], first[1], all.find(([key]) => key === favorite) ?? first[2]]
+  const toggle = () => updateAdaptive({ rail: compact ? 'expanded' : 'icons' })
   return (
     <>
-      <aside className="app-sidebar glass">
-        <header>
-          <button onClick={() => go('dashboard')} aria-label="Dasbor TeamOur">
-            <Brand />
-          </button>
+      <header className="desk-bar" data-compact={small}>
+        <div className="bar-leading">
+          <div className="desk-mark">
+            <button onClick={() => go('dashboard')} aria-label="Dasbor TeamOur">
+              <Brand />
+            </button>
+            <button
+              className="icon-btn rail-toggle"
+              onClick={toggle}
+              aria-label="Ubah lebar sidebar"
+              aria-expanded={!compact}
+              title={compact ? 'Perluas sidebar' : 'Ringkas sidebar'}
+            >
+              {compact ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
+            </button>
+          </div>
+          {page === 'dashboard' && project ? (
+            <ProjectPicker />
+          ) : compact ? (
+            <span className="bar-location" title={db.name}>
+              {db.name}
+            </span>
+          ) : null}
+        </div>
+        <SearchIsland unread={unread} small={small} />
+        <div className="bar-trailing">
           <ThemeButton compact />
-        </header>
+          <Profile />
+        </div>
+      </header>
+      <aside className="app-sidebar glass">
         <Navigation />
       </aside>
-      <header className="mobile-header">
+      <header ref={header} className="mobile-header" data-compact={small}>
         <button onClick={() => go('dashboard')} aria-label="Dasbor TeamOur">
           <Brand />
         </button>
         <div className="row">
-          <button className="icon-btn" aria-label="Cari di ruang kerja" onClick={() => open('search')}>
-            <Search />
-          </button>
-          <button
-            className="icon-btn bell"
-            aria-label={unread + ' notifikasi belum dibaca'}
-            onClick={() => go('notifications')}
-          >
-            <Bell />
-            {!!unread && <i />}
-          </button>
+          <div className="island" data-compact={small}>
+            <AskProject />
+            <IslandAlerts unread={unread} />
+          </div>
           <ThemeButton compact />
+          <button
+            className="icon-btn menu-trigger"
+            aria-label="Lainnya"
+            title="Lainnya"
+            aria-expanded={sheet?.type === 'menu'}
+            aria-haspopup="dialog"
+            data-current={
+              !shortcuts.some(([key]) => key === page) &&
+              !['project', 'members', 'timeline', 'board'].includes(page)
+            }
+            onClick={() => open('menu')}
+          >
+            <Menu size={21} />
+          </button>
         </div>
       </header>
-      <nav className="mobile-nav" aria-label="Menu ponsel">
-        {shortcuts.map(([key, label, Icon, short]) => (
-          <button
-            key={key}
-            aria-current={
-              key === page ||
-              (key === 'projects' && ['project', 'members', 'timeline', 'board'].includes(page))
-                ? 'page'
-                : undefined
-            }
-            onClick={() => go(key)}
-          >
-            <Icon />
-            {short || label}
-          </button>
-        ))}
+      <nav ref={dock} className="mobile-nav" data-compact={small} aria-label="Menu ponsel">
+        <div className="mobile-links">
+          {shortcuts.map(([key, label, Icon, short]) => (
+            <button
+              key={key}
+              title={terms[key] || short || label}
+              aria-current={key === activeShortcut ? 'page' : undefined}
+              onClick={() => go(key)}
+            >
+              {key === activeShortcut && (
+                <span className="glass-lens" aria-hidden="true" ref={selection} />
+              )}
+              <Icon size={19} />
+              <span>{terms[key] || short || label}</span>
+            </button>
+          ))}
+        </div>
         <button
-          onClick={() => open('menu')}
-          aria-current={
-            !shortcuts.some((item) => item[0] === page) &&
-            !['project', 'members', 'timeline', 'board'].includes(page)
-              ? 'page'
-              : undefined
-          }
+          className="mobile-search"
+          aria-expanded={sheet?.type === 'search'}
+          aria-label="Cari di ruang kerja"
+          aria-haspopup="dialog"
+          onClick={() => open('search')}
         >
-          <Menu />
-          Lainnya
+          <Search size={21} />
         </button>
       </nav>
     </>
   )
 }
 function Account({ signIn, allSpaces }: ShellProps) {
-  const { db, me, logout, close } = useApp()
+  const { db, me, logout, close, go } = useApp()
+  const personal = (
+    <div className="account-actions">
+      <button className="btn" onClick={() => go('profile')}>
+        <UserRound size={17} /> Profil saya
+      </button>
+      <button className="btn" onClick={() => go('settings')}>
+        <Settings2 size={17} /> Pengaturan
+      </button>
+    </div>
+  )
   const [id, select] = useState(db.id)
-  if (shared)
+  if (shared || (localAccount && allSpaces.length === 1 && db.users.length === 1))
     return (
       <Sheet title="Akun saya" onClose={close}>
         <h3>{me.name}</h3>
         <p>
-          {me.role} di {db.name}
+          {roleLabel(me.role)} di {db.name}
         </p>
+        {personal}
         <button className="btn" onClick={logout}>
           <LogOut /> Keluar
         </button>
@@ -246,7 +546,7 @@ function Account({ signIn, allSpaces }: ShellProps) {
   const space = allSpaces.find((s) => s.id === id) ?? db
   return (
     <Sheet
-      title="Ganti akun demo"
+      title={localAccount ? 'Akun saya' : 'Ganti akun demo'}
       onClose={close}
       footer={
         <button className="btn ghost" onClick={logout}>
@@ -267,13 +567,14 @@ function Account({ signIn, allSpaces }: ShellProps) {
           </select>
         </label>
       )}
-      <p>Pilih akun untuk mencoba peran lain. Perubahan di ruang kerja ini akan tetap tersimpan.</p>
+      {personal}
+      <h3>{localAccount ? 'Pilih profil lokal' : 'Pilih akun demo'}</h3>
       {space.users.map((u) => (
         <button key={u.id} className="demo-account" onClick={() => signIn(u.id, space.id)}>
           <Avatar user={u} />
           <span>
-            {u.name}
-            <small>{u.role}</small>
+            {displayName(u, space.users)}
+            <small>{roleLabel(u.role)}</small>
           </span>
           {me.id === u.id && id === db.id && <Check aria-label="Akun aktif" />}
         </button>
@@ -282,10 +583,46 @@ function Account({ signIn, allSpaces }: ShellProps) {
   )
 }
 
+function ShortcutGuide({ close }: { close: () => void }) {
+  const { disableHelp } = useAdaptive()
+  return (
+    <Sheet title="Pintasan" onClose={close}>
+      <div className="stack">
+        <p>
+          <kbd>{navigator.platform.includes('Mac') ? '⌘' : 'Ctrl'} + K</kbd> Cari di ruang kerja
+        </p>
+        <p>
+          <kbd>Tab</kbd> Beralih ke kontrol berikutnya
+        </p>
+        <p>
+          <kbd>Shift + Tab</kbd> Kembali ke kontrol sebelumnya
+        </p>
+        <p>
+          <kbd>Esc</kbd> Tutup panel
+        </p>
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={!disableHelp}
+            onChange={(e) => updateAdaptive({ disableHelp: !e.target.checked })}
+          />{' '}
+          Buka panduan dengan tombol <kbd>?</kbd>
+        </label>
+      </div>
+    </Sheet>
+  )
+}
 export function Shell(props: ShellProps) {
   const { sheet, page, param, db, me, project, open, close, go } = useApp()
+  const { disableHelp } = useAdaptive()
+  const [shortcuts, showShortcuts] = useState(false)
   const Screen = Object.hasOwn(screens, page) ? screens[page] : null
-  const missing = ['project', 'members', 'timeline', 'board'].includes(page) && !project
+  const routeSpace = new URLSearchParams(location.hash.split('?')[1]).get('space')
+  const missing =
+    ((['project', 'members', 'timeline', 'board'].includes(page) ||
+      (page === 'reports' && !!param && !['review', 'plan'].includes(param))) &&
+      !project) ||
+    (page === 'board' && !!routeSpace && db.id !== routeSpace)
   const denied = missing && db.projects.some((p) => p.id === param)
   useEffect(() => {
     const sections: Partial<Record<Page, string>> = {
@@ -301,6 +638,20 @@ export function Shell(props: ShellProps) {
           (page === 'workspace' ? db.name : 'Halaman tidak ditemukan'))) + ' | TeamOur'
     const shortcut = (e: KeyboardEvent) => {
       if (
+        e.key === '?' &&
+        !disableHelp &&
+        !e.repeat &&
+        !e.isComposing &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !(e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]') &&
+        !document.querySelector('dialog[open]')
+      ) {
+        e.preventDefault()
+        showShortcuts(true)
+        return
+      }
+      if (
         (e.metaKey || e.ctrlKey) &&
         e.key.toLowerCase() === 'k' &&
         !document.querySelector('dialog[open]')
@@ -309,9 +660,14 @@ export function Shell(props: ShellProps) {
         open('search')
       }
     }
+    const show = () => showShortcuts(true)
+    addEventListener('teamour-shortcuts', show)
     addEventListener('keydown', shortcut)
-    return () => removeEventListener('keydown', shortcut)
-  }, [page, project, db.name])
+    return () => {
+      removeEventListener('keydown', shortcut)
+      removeEventListener('teamour-shortcuts', show)
+    }
+  }, [page, project, db.name, disableHelp, open])
   return (
     <div className={'shell' + (page === 'dashboard' ? ' on-home' : '')}>
       <a
@@ -325,6 +681,7 @@ export function Shell(props: ShellProps) {
         Ke konten utama
       </a>
       <SideNav />
+      {props.notification}
       <main className="app-main" id="konten" tabIndex={-1}>
         {db.archived && (
           <div className="archive-banner">
@@ -335,23 +692,58 @@ export function Shell(props: ShellProps) {
           </div>
         )}
         {Screen && !missing ? (
-          <Screen key={db.id + me.id + page + (page === 'risks' ? '' : param)} />
+          <PageGuard key={page}>
+            <Suspense
+              fallback={
+                <div className="route-loading" role="status">
+                  Memuat halaman
+                  <span className="loading-track" />
+                </div>
+              }
+            >
+              <Screen
+                key={
+                  db.id +
+                  me.id +
+                  page +
+                  (['risks', 'team', 'workspace', 'evidence'].includes(page) ? '' : param)
+                }
+              />
+            </Suspense>
+          </PageGuard>
         ) : (
           <Empty
             title={denied ? 'Anda tidak punya akses ke halaman ini' : 'Halaman tidak ditemukan'}
+            description={
+              'Anda sedang membuka ' +
+              db.name +
+              ' sebagai ' +
+              me.name +
+              '. Periksa akun aktif atau minta akses kepada pengelola.'
+            }
             action={
-              <button className="btn primary" onClick={() => go('dashboard')}>
-                Kembali ke dasbor
-              </button>
+              <div className="daily-actions">
+                <button className="btn primary" onClick={() => go('projects')}>
+                  Lihat proyek saya
+                </button>
+                <button className="btn" onClick={() => open('account')}>
+                  Periksa akun
+                </button>
+                <button className="btn ghost" onClick={() => go('dashboard')}>
+                  Kembali ke dasbor
+                </button>
+              </div>
             }
           />
         )}
       </main>
       {sheet?.type === 'menu' && (
-        <Sheet title="Menu" onClose={close}>
+        <Sheet title="Menu" menu onClose={close}>
           <Navigation mobile />
         </Sheet>
       )}
+      {sheet?.type === 'advice' && <Assistant key={db.id + '.' + me.id + '.' + project?.id} />}
+      {sheet?.type === 'notifications' && <Notifications key={db.id + '.' + me.id} />}
       {sheet?.type === 'account' && <Account {...props} />}
       {sheet?.type === 'search' && <GlobalSearch />}
       {sheet?.type === 'activity' && (
@@ -359,6 +751,7 @@ export function Shell(props: ShellProps) {
           <ActivityPanel compact />
         </Sheet>
       )}
+      {shortcuts && <ShortcutGuide close={() => showShortcuts(false)} />}
       <WorkSheet />
     </div>
   )

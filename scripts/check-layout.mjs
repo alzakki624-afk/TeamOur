@@ -48,11 +48,11 @@ try {
     page.setDefaultTimeout(15000)
     page.on('pageerror', (e) => failures.push(e.message))
     await page.goto(base)
-    await page.locator('.login-cta').waitFor()
+    await page.getByRole('button', { name: 'Buka demo' }).waitFor()
     for (const [idx, route] of paths.entries()) {
       if (idx === 3) {
-        await page.goto(base + '#/login')
-        await page.getByRole('radio', { name: 'Project Manager' }).check()
+        await page.goto(base + '#/demo')
+        await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
         await page.locator('.login-cta').click()
         await page.locator('.home').waitFor()
       }
@@ -67,7 +67,23 @@ try {
         const metric = await page.evaluate(async () => {
           await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
           const c = document.querySelector('main')
+          const fonts = Array.from(
+            document.querySelectorAll('main button,.app-sidebar button,.mobile-nav button'),
+          )
+            .filter((el) => el.offsetWidth)
+            .map((el) => parseFloat(getComputedStyle(el).fontSize))
+          const scrollContainers = [
+            document.documentElement,
+            c,
+            ...document.querySelectorAll('.nav-list,.feed,.sheet-body'),
+          ].filter(Boolean)
           return {
+            maxButtonRem:
+              Math.max(0, ...fonts) / parseFloat(getComputedStyle(document.documentElement).fontSize),
+            visibleBars: scrollContainers.filter(
+              (el) =>
+                el.scrollHeight > el.clientHeight + 1 && getComputedStyle(el).scrollbarWidth !== 'none',
+            ).length,
             overflow: Math.max(
               document.documentElement.scrollWidth - innerWidth,
               c?.scrollWidth - c?.clientWidth || 0,
@@ -81,6 +97,8 @@ try {
         if (
           !line.heading ||
           line.overflow > 1 ||
+          line.maxButtonRem > 2.5 ||
+          line.visibleBars > 0 ||
           line.theme !== (mode === 'dark' ? 'tinted' : 'clear') ||
           /tidak ditemukan|tidak tersedia/i.test(line.heading || '')
         ) {

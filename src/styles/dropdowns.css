@@ -1,0 +1,86 @@
+select[aria-expanded='true'] {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.choice-list {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-radius: 17px;
+  font: inherit;
+  font-size: var(--label);
+  line-height: 1.35;
+  text-align: start;
+  color: var(--text);
+  background:
+    linear-gradient(165deg, var(--ice), transparent 40%),
+    color-mix(in srgb, var(--frost) 54%, var(--surface));
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow:
+    var(--rim),
+    0 12px 26px -9px #060e2152;
+  overscroll-behavior: contain;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: none;
+}
+.choice-list:focus-visible {
+  outline: none;
+}
+.choice-list [role='group']::before {
+  display: block;
+  content: attr(aria-label);
+  color: var(--muted);
+  padding: 10px 12px 5px;
+  font-size: var(--caption);
+  font-weight: 700;
+}
+.choice-list [role='option'] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  cursor: pointer;
+  font-weight: 550;
+  transition: background-color var(--control-time);
+}
+.choice-list [role='option']::after {
+  content: '';
+  flex: 0 0 7px;
+  height: 12px;
+  margin: 0 4px 2px 2px;
+}
+.choice-list [aria-selected='true']::after {
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.choice-list [aria-disabled='true'] {
+  color: var(--muted);
+  cursor: default;
+}
+.choice-list:focus-visible [data-cursor] {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .choice-list [role='option']:not([aria-disabled]):hover {
+    background-color: var(--interactive);
+    box-shadow: var(--lens-edge);
+  }
+}
+.choice-list [role='option'][aria-selected='true']:not([aria-disabled]),
+.choice-list [role='option']:not([aria-disabled]):active {
+  background: linear-gradient(175deg, #ffffff20, transparent 50%), var(--ink);
+  color: var(--on-ink);
+  box-shadow: var(--action-rim);
+  font-weight: 650;
+}

@@ -8,26 +8,77 @@ try {
   const page = await browser.newPage({ reducedMotion: 'reduce' })
   page.setDefaultTimeout(30000)
   await page.goto(root)
-  await page.locator('.login-cta').waitFor()
-  for (const screen of ['login', 'dashboard']) {
+  await page.getByRole('button', { name: 'Buka demo' }).waitFor()
+  for (const screen of [
+    'login',
+    'dashboard',
+    'projects',
+    'board/aurora',
+    'project/aurora',
+    'timeline/aurora',
+    'members/aurora',
+    'my-tasks',
+    'team',
+    'evidence',
+    'risks',
+    'risks/plan_aurora_Ketergantungan_api',
+    'reports',
+    'activity',
+    'notifications',
+    'settings',
+    'workspace',
+    'intelligence',
+    'beranda',
+    'panduan',
+  ]) {
     if (screen === 'dashboard') {
-      await page.getByRole('radio', { name: 'Project Manager' }).check()
+      await page.goto(root + '#/demo')
+      await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
       await page.locator('.login-cta').click()
       await page.locator('.home').waitFor()
     }
+    if (!['login', 'dashboard'].includes(screen)) {
+      await page.goto(root + '#/' + (['beranda', 'panduan'].includes(screen) ? '' : 'app/') + screen)
+      await page.locator('main').first().waitFor()
+    }
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
+      await page.waitForFunction(
+        (mode) => document.documentElement.dataset.theme === mode,
+        colorScheme === 'dark' ? 'tinted' : 'clear',
+      )
       for (const [width, height] of [
-        [1440, 900],
+        [1366, 768],
         [390, 844],
         [320, 640],
       ]) {
         await page.setViewportSize({ width, height })
-        await page.evaluate(() => document.fonts.ready)
-        await page.waitForTimeout(250)
+        await page.waitForFunction(() =>
+          Array.from(document.images).every((img) => img.complete && img.naturalWidth > 0),
+        )
+        await page.evaluate(async () => {
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+          await document.fonts.ready
+          await Promise.all(
+            [...document.images].map(async (img) => {
+              const src = img.currentSrc
+              try {
+                await img.decode()
+              } catch (error) {
+                if (src === img.currentSrc) throw Error('Gambar tidak termuat: ' + src, { cause: error })
+                await img.decode()
+              }
+            }),
+          )
+        })
+        await page.waitForTimeout(145)
         const style = await page.addStyleTag({
           content:
             '*{-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}',
+        })
+        await page.evaluate(async () => {
+          await document.fonts.ready
+          await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
         })
         const raw = await page.screenshot({ animations: 'disabled' })
         const items = await page.evaluate(async (raw) => {
@@ -46,7 +97,9 @@ try {
               .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
               .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0)
           const rows = []
-          for (const e of document.querySelectorAll('main *, .app-sidebar *, .mobile-nav *')) {
+          for (const e of document.querySelectorAll(
+            'main *, .app-sidebar *, .desk-bar *, .mobile-header *, .mobile-nav *, dialog[open] *',
+          )) {
             if (e.closest('svg,.sr-only,option,.rail-label,.avatar')) continue
             for (const n of e.childNodes) {
               if (n.nodeType !== 3 || !n.textContent.trim()) continue

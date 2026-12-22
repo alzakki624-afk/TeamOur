@@ -1,13 +1,28 @@
 import { Check, ChevronRight, Clock3, ExternalLink, FileText, RotateCcw } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { afterSave } from '../shared'
 import { useApp } from '../app'
-import { ago, type Evidence, type Project, type Task } from '../model'
+import { useAdaptive } from '../adaptive'
+import {
+  ago,
+  canManageProject,
+  dateLabel,
+  effectiveReviewer,
+  today,
+  type Evidence,
+  type Project,
+  type Task,
+} from '../model'
+import { correctApproval, correctionIssue, correctionPrefix } from './correction'
 import { Avatar, Empty, PageHeader, ProjectPicker } from '../ui'
 import { StatusBadge, Tabs, useFormErrors } from './Controls'
 import { AttachmentPreview } from './Attachment'
 import { useDraft } from './Draft'
-import { canSubmit, canReview, isWritable, review } from './workflow'
+import { canSubmit, canReview, isWritable, review, evidenceQueue } from './workflow'
+import { postComment } from './comments'
+import { canWork, validReviewer } from './workflow'
 import { TaskAction } from './TaskActions'
+import { decisionDay, matchesReviewDate } from './find'
 
 const filters: Evidence['status'][] = ['Menunggu', 'Perlu revisi', 'Diterima']
 const time = (at: number) =>
@@ -19,8 +34,73 @@ const time = (at: number) =>
     minute: '2-digit',
   })
 
+function VersionNotes({ task, item, version }: { task: Task; item: Evidence; version: number }) {
+  const app = useApp()
+  const draft = useDraft('version-note.' + item.id, () => ({ note: '' }))
+  const note = draft.draft.note
+  const notes = task.comments.filter((c) => c.evidenceId === item.id)
+  const people = [...app.db.users, ...(app.db.formerUsers ?? [])]
+  const writable = canWork(app, task)
+  if (!notes.length && !writable) return null
+  return (
+    <details className="wk-extra">
+      <summary>
+        Catatan versi {version} ({notes.length})
+      </summary>
+      <div className="wk-group">
+        {notes.map((c, i) => (
+          <div key={c.id ?? i}>
+            <span className="muted small">
+              {people.find((p) => p.id === c.userId)?.name ?? 'Mantan anggota'} · {time(c.at)}
+            </span>
+            <p className="wk-text">{c.text}</p>
+          </div>
+        ))}
+        {writable && (
+          <form
+            className="wk-group"
+            onSubmit={(e) => {
+              e.preventDefault()
+              if (
+                postComment(
+                  app,
+                  task.id,
+                  note,
+                  [item.userId, item.reviewer ?? effectiveReviewer(task, item.id)],
+                  undefined,
+                  undefined,
+                  item.id,
+                )
+              )
+                afterSave(draft.clear)
+            }}
+          >
+            {draft.banner}
+            <label className="field">
+              Catatan untuk versi {version}
+              <textarea
+                required
+                maxLength={1000}
+                rows={2}
+                placeholder="Tulis bagian yang perlu diperhatikan"
+                value={note}
+                onChange={(e) => draft.patch({ note: e.target.value })}
+              />
+            </label>
+            <button className="btn" type="submit" disabled={!note.trim()}>
+              Kirim catatan
+            </button>
+          </form>
+        )}
+      </div>
+    </details>
+  )
+}
+
 function FileLink({ item }: { item: Evidence }) {
   const file = item.attachment
+  const { mode } = useApp()
+  const { face, size, solid, compact, reduced, glassTone, blur, light, contrast, opacity } = useAdaptive()
   let url: URL | undefined
   try {
     const address = new URL(item.url)
@@ -30,6 +110,26 @@ function FileLink({ item }: { item: Evidence }) {
     )
       url = address
   } catch {}
+  if (
+    url &&
+    /^ev-(req|ui|db|copy|plan)$/.test(item.id) &&
+    item.id === 'ev-' + item.taskId &&
+    url.href === new URL('bukti/' + item.taskId + '.html', document.baseURI).href
+  ) {
+    url.hash = new URLSearchParams({
+      mode,
+      face,
+      size,
+      glass: solid ? 'solid' : 'clear',
+      glassTone,
+      blur: String(blur),
+      light: String(light),
+      contrast: String(contrast),
+      opacity: String(opacity),
+      spacing: compact ? 'compact' : 'normal',
+      motion: reduced ? 'reduced' : 'normal',
+    }).toString()
+  }
   return (
     <>
       {url && (
@@ -43,6 +143,9 @@ function FileLink({ item }: { item: Evidence }) {
         </a>
       )}
       {file && <AttachmentPreview file={file} />}
+      {item.attachments?.map((extra, i) => (
+        <AttachmentPreview file={extra} key={i} />
+      ))}
       {!url && !file && (
         <p className="wk-error">Bukti tidak dapat dibuka. Minta pengirim memeriksa tautan.</p>
       )}
@@ -51,48 +154,121 @@ function FileLink({ item }: { item: Evidence }) {
 }
 
 function Transfer({ task, item, project }: { task: Task; item: Evidence; project: Project }) {
-  const { db, save, me } = useApp()
+  const { db, save, me, toast } = useApp()
   const [to, select] = useState('')
   const [reason, note] = useState('')
+  const late = project.due < today()
+  const [temporary, setTemporary] = useState(!late)
+  const [until, setUntil] = useState(today(2) < project.due ? today(2) : project.due)
+  const minReview = task.due > today() ? task.due : today()
+  const [due, setDue] = useState(
+    task.reviewDue && task.reviewDue >= minReview ? task.reviewDue : minReview,
+  )
   const [prior] = useState(task.reviewer)
+  const active = effectiveReviewer(task, item.id)
   const eligible = db.users.filter(
     (u) =>
-      project.members.includes(u.id) &&
-      u.role !== 'Member' &&
+      validReviewer(u, project) &&
       u.id !== task.assignee &&
       u.id !== item.userId &&
-      u.id !== task.reviewer,
+      u.id !== task.reviewer &&
+      u.id !== me.id,
   )
   const candidate = eligible.find((u) => u.id === to)
-  if (!eligible.length)
+  if (!eligible.length && !task.delegation)
     return <p className="muted small">Untuk mengalihkan tinjauan, tambahkan pengelola lain ke proyek.</p>
-  const apply = () => {
-    if (!candidate || !reason.trim() || task.reviewer !== prior) return
-    save(
-      (d) => {
-        const target = d.tasks.find((t) => t.id === task.id)!
-        target.reviewer = candidate.id
-      },
-      {
-        kind: 'Bukti',
-        taskId: task.id,
-        projectId: project.id,
-        text:
-          'mengalihkan tinjauan ' +
-          task.title +
-          ' dari ' +
-          (db.users.find((u) => u.id === prior)?.name ?? 'peninjau lama') +
-          ' ke ' +
-          candidate.name +
-          ' dengan alasan ' +
-          reason.trim(),
-      },
-      'Peninjau diperbarui.',
+  const apply = (recall: boolean) => {
+    if (!reason.trim() || task.reviewer !== prior || (!recall && !candidate)) return
+    if (
+      !recall &&
+      !late &&
+      (!due ||
+        due < minReview ||
+        due > project.due ||
+        (temporary && (!until || until < today() || until > project.due)))
     )
+      return toast(
+        'Tenggat tinjauan tidak boleh mendahului tenggat tugas. Periksa juga akhir masa pengalihan.',
+        true,
+      )
+    const assignee = recall ? db.users.find((u) => u.id === task.reviewer) : candidate
+    if (!assignee) return
+    if (
+      save(
+        (d) => {
+          const target = d.tasks.find((t) => t.id === task.id)!
+          if (
+            target.status !== 'Ditinjau' ||
+            target.reviewer !== prior ||
+            effectiveReviewer(target, item.id) !== active ||
+            !d.evidence.some((e) => e.id === item.id && e.status === 'Menunggu')
+          )
+            throw new Error('Tinjauan sudah berubah. Buka kembali kiriman ini.')
+          if (recall) delete target.delegation
+          else {
+            if (!late) target.reviewDue = due
+            if (temporary && !late)
+              target.delegation = {
+                evidenceId: item.id,
+                by: me.id,
+                to: assignee.id,
+                until,
+                reason: reason.trim(),
+              }
+            else {
+              target.reviewer = assignee.id
+              delete target.delegation
+            }
+          }
+          target.updated = Date.now()
+        },
+        {
+          kind: 'Bukti',
+          evidenceId: item.id,
+          taskId: task.id,
+          projectId: project.id,
+          mentions: [...new Set([prior, active, assignee.id])],
+          text:
+            (recall ? 'mengembalikan tinjauan ' : 'mengalihkan tinjauan ') +
+            task.title +
+            ' dari ' +
+            (db.users.find((u) => u.id === active)?.name ?? 'peninjau lama') +
+            ' ke ' +
+            assignee.name +
+            (!recall && temporary && !late ? ' hingga ' + dateLabel(until) : '') +
+            (!recall
+              ? ' · Tenggat tinjauan ' + dateLabel(late ? (task.reviewDue ?? task.due) : due)
+              : '') +
+            ' dengan alasan ' +
+            reason.trim(),
+        },
+        'Peninjau diperbarui.',
+      )
+    )
+      afterSave(() => {
+        note('')
+        select('')
+      })
   }
   return (
     <details className="wk-extra">
       <summary>Alihkan tinjauan</summary>
+      {late ? (
+        <p className="wk-note">
+          Proyek melewati tenggat. Ganti peninjau tetap tanpa mengubah tanggal yang disepakati.
+        </p>
+      ) : (
+        <label className="field">
+          Masa penugasan
+          <select
+            value={temporary ? 'sementara' : 'tetap'}
+            onChange={(e) => setTemporary(e.target.value === 'sementara')}
+          >
+            <option value="sementara">Sementara untuk versi ini</option>
+            <option value="tetap">Ganti peninjau tugas</option>
+          </select>
+        </label>
+      )}
       <label className="field">
         Peninjau pengganti
         <select value={to} onChange={(e) => select(e.target.value)}>
@@ -105,8 +281,37 @@ function Transfer({ task, item, project }: { task: Task; item: Evidence; project
           ))}
         </select>
       </label>
+      {temporary && !late && (
+        <label className="field">
+          Berlaku sampai
+          <input
+            type="date"
+            min={today()}
+            max={project.due}
+            value={until}
+            onChange={(e) => setUntil(e.target.value)}
+          />
+          <small>Setelah tanggal ini, tinjauan kembali ke peninjau asal.</small>
+        </label>
+      )}
+      {!late && (
+        <label className="field">
+          Tenggat tinjauan
+          <input
+            type="date"
+            min={minReview}
+            max={project.due}
+            value={due}
+            onChange={(e) => setDue(e.target.value)}
+          />
+          <small>
+            Mulai {dateLabel(minReview)} sampai {dateLabel(project.due)}. Anda tetap bisa meninjau lebih
+            awal.
+          </small>
+        </label>
+      )}
       <label className="field">
-        Alasan pengalihan
+        Alasan pengalihan atau pengembalian
         <textarea
           required
           rows={2}
@@ -115,9 +320,100 @@ function Transfer({ task, item, project }: { task: Task; item: Evidence; project
           onChange={(e) => note(e.target.value)}
         />
       </label>
-      <button className="btn" disabled={!candidate || !reason.trim()} type="button" onClick={apply}>
+      <button
+        className="btn"
+        disabled={!candidate || !reason.trim()}
+        type="button"
+        onClick={() => apply(false)}
+      >
         Simpan pengalihan
       </button>
+      {task.delegation && (
+        <button className="btn" disabled={!reason.trim()} type="button" onClick={() => apply(true)}>
+          Kembalikan ke peninjau asal
+        </button>
+      )}
+    </details>
+  )
+}
+
+function Correction({
+  task,
+  item,
+  version,
+  done,
+}: {
+  task: Task
+  item: Evidence
+  version: number
+  done: () => void
+}) {
+  const app = useApp()
+  const [confirming, setConfirming] = useState(false)
+  const draft = useDraft('correction.' + item.id, () => ({ reason: '' }))
+  const { reason } = draft.draft
+  const problem = correctionIssue(app.db, app.me.id, task.id, item.id)
+  const submit = () => {
+    if (!confirming) return setConfirming(true)
+    if (correctApproval(app, task.id, item.id, reason, confirming))
+      afterSave(() => {
+        draft.clear()
+        done()
+      })
+  }
+  return (
+    <details
+      className="wk-extra"
+      onToggle={(e) => {
+        if (!e.currentTarget.open) setConfirming(false)
+      }}
+    >
+      <summary>Koreksi persetujuan</summary>
+      {problem ? (
+        <p className="wk-note">{problem}</p>
+      ) : (
+        <>
+          {draft.banner}
+          {item.reviewer !== app.me.id && (
+            <p className="wk-note">
+              Anda mengoreksi persetujuan peninjau pengganti sebagai peninjau tetap. Kedua keputusan
+              tersimpan di riwayat.
+            </p>
+          )}
+          <label className="field">
+            Alasan koreksi
+            <textarea
+              value={reason}
+              rows={3}
+              maxLength={400}
+              required
+              placeholder="Jelaskan bagian yang perlu diperbaiki"
+              onChange={(e) => {
+                setConfirming(false)
+                draft.patch({ reason: e.target.value })
+              }}
+            />
+          </label>
+          {confirming && (
+            <p className="wk-note" role="status">
+              Kembalikan {task.title} versi {version} ke Perlu revisi? Tugas berikutnya akan menunggu
+              verifikasi ulang. Persetujuan awal tetap tercatat.
+            </p>
+          )}
+          {confirming && (
+            <button className="btn" onClick={() => setConfirming(false)}>
+              Pertahankan persetujuan
+            </button>
+          )}
+          <button
+            className={confirming ? 'btn danger' : 'btn'}
+            disabled={!reason.trim()}
+            onClick={submit}
+          >
+            {confirming ? 'Konfirmasi koreksi' : 'Tinjau koreksi'}
+          </button>
+        </>
+      )}
     </details>
   )
 }
@@ -131,27 +427,54 @@ function EvidenceItem({
   item: Evidence
   task: Task
   project: Project
-  onDecision: (status: Evidence['status'], afterSubmit?: boolean) => void
+  onDecision: (status: Evidence['status'], afterSubmit?: string) => void
 }) {
   const app = useApp()
-  const { db, open, canManage, me } = app
-  const [revision, setRevision] = useState(false)
+  const { db, open, me } = app
+  const canManage = app.canManage && canManageProject(me, project)
+  const [confirming, confirm] = useState(false)
+  const [compare, setCompare] = useState('')
   const [resubmit, setResubmit] = useState(false)
-  const autosave = useDraft('review.' + item.id, () => ({ note: '' }))
-  const { note } = autosave.draft
+  const autosave = useDraft('review.' + item.id, () => ({ note: '', accepted: [] as string[] }))
+  const { note, accepted = [] } = autosave.draft
+  const [revision, setRevision] = useState(!!note.trim())
   const people = [...db.users, ...(db.formerUsers ?? [])]
-  const reviewer = people.find((u) => u.id === (item.reviewer ?? task.reviewer))
-  const writable = isWritable(project)
+  const reviewer = people.find((u) => u.id === (item.reviewer ?? effectiveReviewer(task, item.id)))
+  const writable = !db.archived && isWritable(project)
   const pending = item.status === 'Menunggu' && task.status === 'Ditinjau' && writable
   const errors = useFormErrors()
   const issuer = people.find((u) => u.id === item.userId)
   const history = db.evidence.filter((e) => e.taskId === task.id).sort((a, b) => b.at - a.at)
+  const position = history.findIndex((e) => e.id === item.id)
+  const version = history.length - position
+  const comparison = history.find((e) => e.id === compare)
+  const missing = (item.criteria ?? []).filter((c) => !accepted.includes(c))
   const submit = (revise: boolean) => {
+    if (!revise && !confirming) {
+      confirm(true)
+      return
+    }
+    if (!revise && missing.length) return app.toast('Periksa setiap syarat sebelum menyetujui.', true)
     if (revise && !note.trim()) return errors.report({ field: 'note', message: 'Tulis alasan revisi.' })
-    if (review(app, task, item, revise ? note : undefined)) {
-      setRevision(false)
-      autosave.clear()
-      onDecision(revise ? 'Perlu revisi' : 'Diterima')
+    if (
+      review(
+        app,
+        task,
+        item,
+        revise
+          ? [note.trim(), missing.length ? 'Perlu diperbaiki: ' + missing.join(', ') : '']
+              .filter(Boolean)
+              .join('\n')
+          : undefined,
+        accepted,
+      )
+    ) {
+      afterSave(() => {
+        setRevision(false)
+        confirm(false)
+        autosave.clear()
+        onDecision(revise ? 'Perlu revisi' : 'Diterima')
+      })
     }
   }
   return (
@@ -159,7 +482,7 @@ function EvidenceItem({
       <div className="wk-between">
         <span className="row small">
           <StatusBadge status={item.status} />
-          Versi {history.length}
+          Versi {version}
         </span>
         <button className="btn ghost" onClick={() => open('task', task.id)}>
           Lihat tugas
@@ -167,21 +490,90 @@ function EvidenceItem({
         </button>
       </div>
       <h2>{task.title}</h2>
+      {position > 0 && (
+        <div className="wk-note">
+          Ini versi sebelumnya.{' '}
+          <button
+            className="text-link"
+            onClick={() => app.go('evidence', task.id + '~' + history[0].id, true)}
+          >
+            Lihat versi terbaru
+          </button>
+        </div>
+      )}
       <div className="row">
         <Avatar user={issuer} />
-        <div>
+        <div className="wk-sender">
           <strong>{issuer?.name}</strong>
-          <p className="muted small">
-            {time(item.at)} · {ago(item.at)}
-          </p>
+          <details className="muted small wk-sent-time">
+            <summary>Dikirim {ago(item.at)}</summary>
+            <time dateTime={new Date(item.at).toISOString()}>{time(item.at)}</time>
+          </details>
         </div>
       </div>
+      {item.status !== 'Menunggu' && (
+        <p className="muted small">
+          {decisionDay(item)
+            ? 'Tanggal keputusan · ' + dateLabel(decisionDay(item)!)
+            : 'Tanggal keputusan tidak tersedia'}
+        </p>
+      )}
+      {pending && (
+        <p className={(task.reviewDue ?? task.due) < today() ? 'wk-overdue wk-deadline' : 'wk-deadline'}>
+          {(task.reviewDue ?? task.due) < today() ? 'Terlambat · ' : ''}Tenggat tinjauan{' '}
+          {dateLabel(task.reviewDue ?? task.due)}
+          {task.delegation && effectiveReviewer(task, item.id) !== task.reviewer && (
+            <>
+              {' '}
+              · Pengganti sampai {dateLabel(task.delegation.until)}. Peninjau asal{' '}
+              {people.find((u) => u.id === task.reviewer)?.name}.
+            </>
+          )}
+        </p>
+      )}
+      {!writable && item.status === 'Menunggu' && (
+        <p className="wk-note">
+          Tinjauan tertahan.{' '}
+          {db.archived
+            ? 'Ruang diarsipkan.'
+            : 'Status proyek ' + project.status + '. Tinjau setelah pengelola mengaktifkan proyek.'}
+        </p>
+      )}
       <FileLink item={item} />
       <p className="wk-text">{item.description}</p>
       <p className="muted small">
         Peninjau <strong>{reviewer?.name ?? 'Belum ditunjuk'}</strong>
         {reviewer?.id === me.id ? ' (Anda)' : ''}
       </p>
+      {!!item.criteria?.length && (
+        <fieldset className="wk-fieldset">
+          <legend>Syarat penerimaan</legend>
+          {item.criteria.map((c) => (
+            <label className="row small" key={c}>
+              <input
+                type="checkbox"
+                disabled={!canReview(app, task, item)}
+                checked={
+                  item.status === 'Diterima' ||
+                  (item.status === 'Menunggu' ? accepted : (item.acceptedCriteria ?? [])).includes(c)
+                }
+                onChange={(e) => {
+                  confirm(false)
+                  autosave.patch({
+                    accepted: e.target.checked ? [...accepted, c] : accepted.filter((x) => x !== c),
+                  })
+                }}
+              />
+              {c}
+            </label>
+          ))}
+          {canReview(app, task, item) && (
+            <p className="small muted">
+              Centang yang sudah sesuai. Syarat yang belum dicentang akan masuk catatan revisi.
+            </p>
+          )}
+        </fieldset>
+      )}
       {canReview(app, task, item) && (
         <div className="wk-decision">
           {revision && (
@@ -203,30 +595,52 @@ function EvidenceItem({
                 />
               </label>
               {errors.message('note')}
+              {!!missing.length && (
+                <p className="wk-note">Disertakan dalam revisi · {missing.join(', ')}</p>
+              )}
             </>
+          )}
+          {confirming && (
+            <p className="wk-note" role="status">
+              Setujui {task.title} versi {version}? Tugas akan dikunci dan dapat membuka pekerjaan
+              berikutnya.
+            </p>
           )}
           <div className="wk-wrap">
             <button
               className="btn"
               onClick={() => {
+                if (confirming) {
+                  confirm(false)
+                  return
+                }
                 setRevision(!revision)
                 errors.clear()
               }}
             >
               {!revision && <RotateCcw size={17} />}
-              {revision ? 'Batal' : 'Minta revisi'}
+              {revision || confirming ? 'Batal' : 'Minta revisi'}
             </button>
             <button className="btn primary" onClick={() => submit(revision)}>
               <Check size={18} />
-              {revision ? 'Kirim revisi' : 'Setujui bukti'}
+              {revision ? 'Kirim revisi' : confirming ? 'Konfirmasi persetujuan' : 'Setujui bukti'}
             </button>
           </div>
         </div>
       )}
-      {pending && canManage && (
-        <Transfer key={task.reviewer} item={item} task={task} project={project} />
+      <VersionNotes key={item.id} task={task} item={item} version={version} />
+      {position === 0 && item.status === 'Diterima' && task.reviewer === me.id && canManage && (
+        <Correction task={task} item={item} version={version} done={() => onDecision('Perlu revisi')} />
       )}
-      {item.status === 'Perlu revisi' && canSubmit(app, task) && (
+      {pending &&
+        project.status === 'Aktif' &&
+        me.id !== item.userId &&
+        me.id !== task.assignee &&
+        canManage &&
+        (task.reviewer === me.id || me.role === 'Owner' || project.manager === me.id) && (
+          <Transfer key={task.reviewer} item={item} task={task} project={project} />
+        )}
+      {position === 0 && item.status === 'Perlu revisi' && canSubmit(app, task) && (
         <button className="btn primary" onClick={() => setResubmit(true)}>
           Kirim ulang bukti
         </button>
@@ -237,11 +651,50 @@ function EvidenceItem({
           action="submit"
           close={() => setResubmit(false)}
           cancel={() => setResubmit(false)}
-          sent={() => onDecision('Menunggu', true)}
+          sent={(id) => onDecision('Menunggu', id)}
         />
       )}
       <section className="wk-group">
         <h3>{history.length > 1 ? 'Bandingkan versi' : 'Riwayat tinjauan'}</h3>
+        {history.length > 1 && (
+          <label className="field">
+            Bandingkan versi {version} dengan
+            <select value={compare} onChange={(e) => setCompare(e.target.value)}>
+              <option value="">Pilih versi lain</option>
+              {history.map(
+                (other, i) =>
+                  other.id !== item.id && (
+                    <option key={other.id} value={other.id}>
+                      Versi {history.length - i} · {time(other.at)}
+                    </option>
+                  ),
+              )}
+            </select>
+          </label>
+        )}
+        {comparison && (
+          <div className="wk-compare">
+            {[comparison, item].map((entry) => (
+              <div key={entry.id} className="wk-group">
+                <strong>Versi {history.length - history.indexOf(entry)}</strong>
+                <StatusBadge status={entry.status} />
+                <p className="wk-text">{entry.description}</p>
+                <FileLink item={entry} />
+                {entry.note && <p className="wk-note">{entry.note}</p>}
+                {entry.criteria?.map((c) => (
+                  <p className="small" key={c}>
+                    {entry.status === 'Diterima' || entry.acceptedCriteria?.includes(c)
+                      ? 'Sesuai · '
+                      : entry.acceptedCriteria
+                        ? 'Perlu perbaikan · '
+                        : ''}
+                    {c}
+                  </p>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
         {history.map((e, i) => (
           <div className="wk-review" key={e.id}>
             <div className="wk-between">
@@ -251,15 +704,27 @@ function EvidenceItem({
               <StatusBadge status={e.status} />
             </div>
             <span className="muted small">
+              {e.note?.startsWith(correctionPrefix) ? 'Disetujui semula pada ' : ''}
               {time(e.reviewedAt ?? e.at)}
               {e.reviewer ? ' · ' + (people.find((u) => u.id === e.reviewer)?.name ?? 'Pengelola') : ''}
             </span>
             {e.note && <p className="wk-note">{e.note}</p>}
-            {i > 0 && (
-              <>
-                <p>{e.description}</p>
-                <FileLink item={e} />
-              </>
+            {e.note?.startsWith(correctionPrefix) &&
+              db.events
+                .filter((event) => event.evidenceId === e.id && event.taskStatus === 'Perlu revisi')
+                .map((event) => (
+                  <p key={event.id} className="small muted">
+                    Dikoreksi pada {time(event.at)} oleh{' '}
+                    {people.find((u) => u.id === event.userId)?.name ?? 'Peninjau'}
+                  </p>
+                ))}
+            {e.id !== item.id && (
+              <button
+                className="text-link"
+                onClick={() => app.go('evidence', task.id + '~' + e.id, true)}
+              >
+                Buka versi {history.length - i}
+              </button>
             )}
           </div>
         ))}
@@ -268,39 +733,158 @@ function EvidenceItem({
   )
 }
 
+type QueueOptions = {
+  query: string
+  date: string
+  projectId: string
+  decisions: Record<string, Evidence['status']>
+}
+const clearFilters = { query: '', date: '' }
 function EvidencePanels({
   project,
   tasks,
   target,
+  options,
+  update,
 }: {
+  options: QueueOptions
+  update: (patch: Partial<QueueOptions>) => void
   project: Project
   tasks: Task[]
   target?: string
 }) {
-  const { db, go, me, canManage } = useApp()
-  const [mine, onlyMine] = useState(false)
-  // Only the most recent submission belongs in a queue. Older rounds remain in the detail.
-  const latest = db.evidence
-    .filter((e) => tasks.some((t) => t.id === e.taskId))
-    .sort((a, b) => b.at - a.at)
-    .filter((e, i, all) => all.findIndex((other) => other.taskId === e.taskId) === i)
-  const initial = latest.find((e) => e.taskId === target)
-  const [filter, setFilter] = useState<Evidence['status']>(
-    initial?.status ?? filters.find((f) => latest.some((e) => e.status === f)) ?? 'Menunggu',
-  )
-  const [chosen, choose] = useState(initial?.id)
+  const app = useApp()
+  const { db, go, me, param } = app
+  const canManage = app.canManage && canManageProject(me, project)
+  const [route, part, scope] = param.split('~')
+  const version = target ? part : undefined
+  const own = route === 'mine' || scope === 'sent'
+  const mine = route === 'queue' || scope === 'mine'
+  const people = [...db.users, ...(db.formerUsers ?? [])]
+  const taskMap = new Map(tasks.map((t) => [t.id, t]))
+  const { latest, initial } = evidenceQueue(tasks, db.evidence, target, version, own ? me.id : undefined)
+  const filter =
+    initial?.status ??
+    (route === 'queue' ? 'Menunggu' : !target && part ? filters[Number(part)] : undefined) ??
+    filters.find((f) => latest.some((e) => e.status === f)) ??
+    'Menunggu'
   const detail = useRef<HTMLDivElement>(null)
-  const queue = latest.filter(
-    (e) => tasks.find((t) => t.id === e.taskId)?.reviewer === me.id && e.status === 'Menunggu',
-  )
-  const rows = mine ? queue : latest.filter((e) => e.status === filter)
-  const item = rows.find((e) => e.id === chosen) ?? rows[0]
-  const task = tasks.find((t) => t.id === item?.taskId)
-  const others = mine
-    ? []
-    : latest.filter((e) => e.status !== filter).slice(0, Math.max(0, 5 - rows.length))
+  const queue = latest.filter((e) => canReview(app, taskMap.get(e.taskId)!, e))
+  const pendingFilter = mine || filter === 'Menunggu'
+  const [showFilters, setShowFilters] = useState(Boolean(options.query || options.date))
+  const todayKey = today()
+  const matches = (e: Evidence, criteria: typeof clearFilters) => {
+    const task = taskMap.get(e.taskId)!
+    const person = people.find((u) => u.id === e.userId)
+
+    return (
+      [task.title, person?.name, person?.email]
+        .join(' ')
+        .toLocaleLowerCase('id')
+        .includes(criteria.query.trim().toLocaleLowerCase('id')) &&
+      matchesReviewDate(e, task, criteria.date, todayKey)
+    )
+  }
+  const group = mine ? queue : latest.filter((e) => e.status === filter)
+  const rows = group.filter((e) => matches(e, options))
+  const narrowed = !!(options.query || options.date)
+  const item = initial ?? rows[0]
+  const outsideFilter = !!initial && narrowed && !matches(initial, options)
+  useEffect(() => {
+    if (outsideFilter) update(clearFilters)
+  }, [outsideFilter, update])
+  const due = (e: Evidence) => dateLabel(taskMap.get(e.taskId)?.reviewDue ?? taskMap.get(e.taskId)!.due)
+  const showDate = (e: Evidence) => {
+    if (e.status === 'Menunggu') return 'Tinjau ' + due(e)
+    const date = decisionDay(e)
+    return date ? 'Diputuskan ' + dateLabel(date) : 'Tanggal keputusan tidak tersedia'
+  }
+  const versions = new Map<string, number>()
+  const counts = new Map<string, number>()
+  for (const e of db.evidence
+    .filter((e) => taskMap.has(e.taskId))
+    .sort((a, b) => b.at - a.at)
+    .reverse()) {
+    const n = (counts.get(e.taskId) ?? 0) + 1
+    counts.set(e.taskId, n)
+    versions.set(e.id, n)
+  }
+  const decisions = Object.values(options.decisions)
+  const task = item && taskMap.get(item.taskId)
+  const context = project.status === 'Diarsipkan' ? '?project=' + encodeURIComponent(project.id) : ''
+  const pick = (id?: string, reviewing = mine, status = filter) => {
+    const row = latest.find((e) => e.id === id)
+    if (!row) {
+      const tab = reviewing ? 'queue' : (own ? 'mine' : 'status') + '~' + filters.indexOf(status)
+      go('evidence', tab + context, true)
+      return
+    }
+    go('evidence', row.taskId + '~' + row.id + (reviewing ? '~mine' : own ? '~sent' : ''), true)
+  }
+  function applyFilters(patch: Partial<typeof clearFilters>, status = filter, reviewing = mine) {
+    const criteria = { query: options.query, date: options.date, ...patch }
+    if (criteria.date && pendingFilter !== (reviewing || status === 'Menunggu')) {
+      criteria.date = ''
+      app.toast('Filter tanggal dihapus karena jenis tanggal berubah.')
+    }
+    const candidates = reviewing ? queue : latest.filter((e) => e.status === status)
+    const next =
+      candidates.find((e) => e.id === item?.id && matches(e, criteria)) ??
+      candidates.find((e) => matches(e, criteria))
+    update(criteria)
+    if (next?.id !== initial?.id || reviewing !== mine || status !== filter)
+      pick(next?.id, reviewing, status)
+  }
+  if (target && !initial)
+    return (
+      <Empty
+        title="Kiriman tidak ditemukan"
+        description="Tugas atau versi ini belum memiliki bukti yang dapat dibuka."
+        action={
+          <button
+            className="btn"
+            onClick={() => go('evidence', context ? 'status~0' + context : undefined, true)}
+          >
+            Kembali ke daftar bukti
+          </button>
+        }
+      />
+    )
+  if (initial && ((!version && !group.includes(initial)) || (mine && !queue.includes(initial))))
+    return (
+      <Empty
+        title="Antrean sudah berubah"
+        description="Periksa kembali daftar sebelum mengambil keputusan."
+        action={
+          <button
+            className="btn"
+            onClick={() => {
+              pick(rows[0]?.id)
+            }}
+          >
+            Perbarui daftar
+          </button>
+        }
+      />
+    )
+  const others =
+    mine || narrowed
+      ? []
+      : latest.filter((e) => e.status !== filter).slice(0, Math.max(0, 5 - rows.length))
   return (
     <>
+      {own && (
+        <div className="wk-between">
+          <strong>Kiriman saya · {me.name}</strong>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => go('evidence', context ? 'status~0' + context : undefined, true)}
+          >
+            Lihat seluruh bukti proyek
+          </button>
+        </div>
+      )}
       <div className="wk-between wk-proof-controls">
         <Tabs
           label="Status bukti"
@@ -309,51 +893,103 @@ function EvidencePanels({
             value,
             count: latest.filter((e) => e.status === value).length,
           }))}
-          onChange={(value) => {
-            onlyMine(false)
-            choose(undefined)
-            setFilter(value)
-          }}
+          onChange={(value) => applyFilters({}, value, false)}
         />
-        {canManage && (
+        {canManage && !own && (
           <button
             className={'btn ' + (mine ? 'primary' : '')}
             aria-pressed={mine}
-            onClick={() => {
-              choose(undefined)
-              setFilter('Menunggu')
-              onlyMine(!mine)
-            }}
+            onClick={() => applyFilters({}, 'Menunggu', !mine)}
           >
             Perlu saya tinjau ({queue.length})
           </button>
         )}
+        <button
+          type="button"
+          className="btn wk-find-proof"
+          aria-expanded={showFilters}
+          onClick={() => setShowFilters(!showFilters)}
+        >
+          Cari dan filter{narrowed ? ' · ' + rows.length : ''}
+        </button>
       </div>
+      {showFilters && (
+        <div className="wk-evidence-filter">
+          <label className="field">
+            Cari bukti
+            <input
+              type="search"
+              placeholder="Judul atau pengirim"
+              value={options.query}
+              onChange={(e) => applyFilters({ query: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            {pendingFilter ? 'Tenggat tinjauan' : 'Tanggal keputusan'}
+            {pendingFilter ? (
+              <select value={options.date} onChange={(e) => applyFilters({ date: e.target.value })}>
+                <option value="">Semua tanggal</option>
+                <option value="late">Lewat tenggat</option>
+                <option value="today">Hari ini</option>
+              </select>
+            ) : (
+              <input
+                type="date"
+                max={todayKey}
+                value={options.date}
+                onChange={(e) => applyFilters({ date: e.target.value })}
+              />
+            )}
+          </label>
+          {narrowed && (
+            <button type="button" className="btn" onClick={() => applyFilters(clearFilters)}>
+              Hapus filter ({rows.length} hasil)
+            </button>
+          )}
+        </div>
+      )}
       {item && task ? (
         <div className="wk-split">
-          {rows.length > 1 && (
-            <label className="field wk-mobile-picker">
-              Pilih kiriman
-              <select value={item.id} onChange={(e) => choose(e.target.value)}>
-                {rows.map((e) => (
-                  <option key={e.id} value={e.id}>
-                    {tasks.find((t) => t.id === e.taskId)?.title} ·{' '}
-                    {db.users.find((u) => u.id === e.userId)?.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+          {rows.length > 1 && rows.some((e) => e.id === item.id) && (
+            <details className="field wk-mobile-picker">
+              <summary>
+                Pilih kiriman · {rows.findIndex((e) => e.id === item.id) + 1} dari {rows.length}
+              </summary>
+              {rows.map((e, i) => (
+                <button
+                  key={e.id}
+                  type="button"
+                  aria-pressed={e.id === item.id}
+                  onClick={(event) => {
+                    const disclosure = event.currentTarget.closest('details')
+                    if (disclosure) disclosure.open = false
+                    pick(e.id)
+                    requestAnimationFrame(() =>
+                      document.querySelector<HTMLElement>('.wk-evidence .wk-proof')?.focus(),
+                    )
+                  }}
+                >
+                  <strong>
+                    {i + 1}. {taskMap.get(e.taskId)?.title}
+                  </strong>
+                  <span>
+                    {people.find((u) => u.id === e.userId)?.name ?? 'Mantan anggota'} · Versi{' '}
+                    {versions.get(e.id)} · {showDate(e)}
+                  </span>
+                </button>
+              ))}
+            </details>
           )}
           <div className="glass wk-inbox">
             {rows.map((e) => {
-              const person = db.users.find((user) => user.id === e.userId)
+              const person = people.find((user) => user.id === e.userId)
               return (
                 <button
                   className={e.id === item.id ? 'chosen' : ''}
                   aria-pressed={e.id === item.id}
                   key={e.id}
                   onClick={() => {
-                    choose(e.id)
+                    pick(e.id)
                     if (
                       detail.current &&
                       detail.current.getBoundingClientRect().top > window.innerHeight / 2
@@ -369,7 +1005,7 @@ function EvidencePanels({
                     </span>
                     <span>
                       <Clock3 size={14} />
-                      {ago(e.at)}
+                      {showDate(e)}
                     </span>
                   </span>
                   <ChevronRight size={18} />
@@ -380,18 +1016,12 @@ function EvidencePanels({
               <section className="wk-others">
                 <h3>Bukti lainnya</h3>
                 {others.map((e) => (
-                  <button
-                    key={e.id}
-                    onClick={() => {
-                      choose(e.id)
-                      setFilter(e.status)
-                    }}
-                  >
-                    <Avatar user={db.users.find((u) => u.id === e.userId)} size={36} />
+                  <button key={e.id} onClick={() => pick(e.id)}>
+                    <Avatar user={people.find((u) => u.id === e.userId)} size={36} />
                     <span>
                       <strong>{tasks.find((t) => t.id === e.taskId)?.title}</strong>
                       <span>
-                        {e.status} / {ago(e.reviewedAt ?? e.at)}
+                        <StatusBadge status={e.status} /> {ago(e.reviewedAt ?? e.at)}
                       </span>
                     </span>
                     <ChevronRight size={18} />
@@ -407,9 +1037,18 @@ function EvidencePanels({
               task={task}
               project={project}
               onDecision={(status, afterSubmit) => {
-                onlyMine(false)
-                choose(afterSubmit ? undefined : item.id)
-                setFilter(status)
+                if (mine && !afterSubmit) {
+                  const next = rows.find((e) => e.id !== item.id)
+                  update({
+                    decisions: { ...options.decisions, [item.id]: status },
+                    ...(!next ? clearFilters : {}),
+                  })
+                  pick(next?.id, true, 'Menunggu')
+                  return
+                }
+                update(clearFilters)
+                if (afterSubmit) go('evidence', task.id + '~' + afterSubmit, true)
+                else pick(item.id, false)
                 requestAnimationFrame(() => {
                   detail.current?.focus({ preventScroll: true })
                   detail.current?.scrollIntoView({ block: 'nearest' })
@@ -421,19 +1060,49 @@ function EvidencePanels({
       ) : (
         <Empty
           title={
-            filter === 'Menunggu'
-              ? 'Tidak ada bukti yang menunggu tinjauan'
-              : 'Belum ada bukti dengan status ini'
+            narrowed
+              ? 'Tidak ada bukti yang cocok'
+              : own && !latest.length
+                ? 'Anda belum mengirim bukti pada proyek ini'
+                : mine
+                  ? decisions.length
+                    ? 'Antrean Anda selesai'
+                    : 'Tidak ada bukti yang bisa Anda tinjau sekarang'
+                  : filter === 'Menunggu'
+                    ? 'Tidak ada bukti yang menunggu tinjauan'
+                    : 'Belum ada bukti dengan status ini'
           }
           description={
-            mine
-              ? 'Semua kiriman yang ditugaskan kepada Anda sudah ditinjau.'
-              : 'Buka tugas untuk mengirim hasil pekerjaan.'
+            narrowed
+              ? 'Ubah pencarian atau hapus filter.'
+              : !isWritable(project)
+                ? 'Status proyek ' +
+                  project.status +
+                  '. Tinjauan dilanjutkan setelah pengelola mengaktifkan proyek.'
+                : mine
+                  ? decisions.length
+                    ? 'Sesi ini · ' +
+                      decisions.filter((s) => s === 'Diterima').length +
+                      ' disetujui, ' +
+                      decisions.filter((s) => s === 'Perlu revisi').length +
+                      ' diminta revisi.'
+                    : 'Buka Menunggu untuk melihat semua kiriman.'
+                  : 'Buka tugas untuk mengirim hasil pekerjaan.'
           }
           action={
-            <button className="btn" onClick={() => go('board', project.id)}>
-              Buka papan tugas
-            </button>
+            narrowed ? (
+              <button className="btn" onClick={() => applyFilters(clearFilters)}>
+                Tampilkan semua hasil
+              </button>
+            ) : mine ? (
+              <button className="btn" onClick={() => applyFilters({}, 'Menunggu', false)}>
+                Lihat semua yang menunggu
+              </button>
+            ) : (
+              <button className="btn" onClick={() => go('board', project.id)}>
+                Buka papan tugas
+              </button>
+            )
           }
         />
       )}
@@ -443,10 +1112,17 @@ function EvidencePanels({
 
 export function EvidenceCenter() {
   const { db, projects, project, param, go } = useApp()
-  const target = db.tasks.find((t) => t.id === param)
+  const [query, setQuery] = useState<QueueOptions>({ ...clearFilters, projectId: '', decisions: {} })
+  const first = param.split('~')[0]
+  const requested = ['mine', 'queue', 'status'].includes(first) ? '' : first
+  const target = db.tasks.find((t) => t.id === requested)
   const selected = projects.find((p) => p.id === target?.projectId) ?? project
+  const options: QueueOptions =
+    query.projectId === selected?.id
+      ? query
+      : { ...clearFilters, projectId: selected?.id ?? '', decisions: {} }
   return (
-    <div className="page wk">
+    <div className="page wk wk-evidence">
       <PageHeader
         title="Pusat bukti"
         subtitle="Periksa hasil pekerjaan dan ikuti riwayat revisinya."
@@ -454,10 +1130,12 @@ export function EvidenceCenter() {
       />
       {selected ? (
         <EvidencePanels
-          key={selected.id + '/' + param}
+          key={selected.id}
+          options={options}
+          update={(patch) => setQuery({ ...options, ...patch })}
           project={selected}
           tasks={db.tasks.filter((t) => t.projectId === selected.id)}
-          target={target?.id}
+          target={requested || undefined}
         />
       ) : (
         <Empty

@@ -1,0 +1,26 @@
+.cm-profile-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.cm-identity > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cm-identity > .avatar {
+  flex: none;
+}
+.cm-photo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+.cm-photo > p {
+  flex-basis: 100%;
+}
+.sheet-body .auth-control input:is([type='password'], [type='text']) {
+  padding-inline-start: 14px;
+}
+.cm-settings-page > section[id^='cm-settings-'] {
+  scroll-margin-block: 8px;
+}

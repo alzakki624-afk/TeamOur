@@ -1,19 +1,23 @@
-import { type Change, type Space, type User, uid } from './model'
+import { type Change, type EventLog, type Space, type User, uid, canManageProject } from './model'
+import { describeChanges } from './community/changes'
 import { seed } from './seed'
 import { syncRisks } from './insights/engine'
 
-import { validateSpace } from './validation'
+import { validateSpace, readArchive } from './validation'
 import { unpack, writeSnapshot } from './segments'
-import { noteReadyTasks } from './community/inbox'
+import { noteReadyTasks, recipientsFor } from './community/inbox'
+import { profileIssue, rosterFields } from './community/profileFields'
+import { emptyAccountSpace, localAccount, workspaceKey } from './localAccounts'
 
 export interface Data {
   revision: string
   spaces: Space[]
+  isolated?: string[]
   recovery?: 'invalid' | 'quota'
 }
-export const dataKey = 'teamour.data.1'
+export const dataKey = workspaceKey(localAccount)
 export function initialData() {
-  const db = seed()
+  const db = emptyAccountSpace() ?? seed()
   syncRisks(db)
   return { revision: uid(), spaces: [db] }
 }
@@ -56,7 +60,15 @@ export function readData(): Data {
     }
     return data
   } catch {
-    return { ...initialData(), recovery: 'invalid' }
+    try {
+      const { spaces, errors } = readArchive(raw, localStorage)
+      const revision = JSON.parse(raw).revision
+      if (!errors.length || !revision) throw Error()
+      for (const s of spaces) syncRisks(s)
+      return { revision, spaces, isolated: errors }
+    } catch {
+      return { ...initialData(), recovery: 'invalid' }
+    }
   }
 }
 export const visibleProjects = (db: Space, me: User) =>
@@ -78,16 +90,42 @@ function checkAccess(old: Space, draft: Space, me: User) {
     return false
   if (
     me.role !== 'Owner' &&
-    (changed(old.users, draft.users) ||
+    (changed(rosterFields(old.users, me.id), rosterFields(draft.users, me.id)) ||
       old.name !== draft.name ||
       old.description !== draft.description ||
       old.type !== draft.type ||
+      changed(old.defaultDailyHours, draft.defaultDailyHours) ||
       old.archived !== draft.archived ||
       changed(old.formerUsers, draft.formerUsers))
   )
     return false
   if (me.role === 'Owner') return true
   if (me.role === 'Project Manager') {
+    const limited = new Set(old.projects.filter((p) => p.memberOnly?.includes(me.id)).map((p) => p.id))
+    if (limited.size) {
+      const slice = (space: Space): Space => {
+        const tasks = space.tasks.filter((t) => limited.has(t.projectId))
+        return {
+          ...space,
+          projects: space.projects.filter((p) => limited.has(p.id)),
+          tasks,
+          evidence: space.evidence.filter((e) => tasks.some((t) => t.id === e.taskId)),
+          risks: Object.fromEntries(
+            Object.entries(space.risks).filter(([, r]) => limited.has(r.projectId)),
+          ),
+        }
+      }
+      if (!checkAccess(slice(old), slice(draft), { ...me, role: 'Member' })) return false
+    }
+    if (
+      draft.projects.some(
+        (p) =>
+          old.projects.some(
+            (a) => a.id === p.id && (p.memberOnly ?? []).some((id) => !a.memberOnly?.includes(id)),
+          ) && canManageProject(me, p),
+      )
+    )
+      return false
     const allowed = new Set(visibleProjects(old, me).map((p) => p.id))
     for (const p of draft.projects)
       if (!old.projects.some((x) => x.id === p.id) && p.members.includes(me.id)) allowed.add(p.id)
@@ -120,6 +158,44 @@ function checkAccess(old: Space, draft: Space, me: User) {
     const updated = byId.get(t.id)
     if (!updated) return false
     if (!changed(updated, t)) continue
+    if (
+      visible.some((p) => p.id === t.projectId && ['Aktif', 'Perencanaan'].includes(p.status)) &&
+      !changed({ ...t, comments: updated.comments, updated: updated.updated }, updated) &&
+      !changed(updated.comments.slice(0, t.comments.length), t.comments) &&
+      updated.comments.length > t.comments.length &&
+      updated.comments
+        .slice(t.comments.length)
+        .every(
+          (c) =>
+            c.userId === me.id &&
+            c.kind === 'Balasan' &&
+            c.replyTo &&
+            t.comments.some(
+              (root, i) => (root.id ?? 'legacy-' + root.at + '-' + i) === c.replyTo && !root.replyTo,
+            ) &&
+            t.comments.some(
+              (row, i) =>
+                ((row.id ?? 'legacy-' + row.at + '-' + i) === c.replyTo || row.replyTo === c.replyTo) &&
+                row.mentions?.includes(me.id),
+            ),
+        )
+    )
+      continue
+    if (
+      own.has(t.id) &&
+      !changed({ ...t, comments: updated.comments, updated: updated.updated }, updated) &&
+      updated.comments.length > t.comments.length &&
+      !changed(updated.comments.slice(0, t.comments.length), t.comments) &&
+      updated.comments
+        .slice(t.comments.length)
+        .every(
+          (c) =>
+            c.userId === me.id &&
+            c.evidenceId &&
+            old.evidence.some((e) => e.id === c.evidenceId && e.taskId === t.id),
+        )
+    )
+      continue
     if (
       !own.has(t.id) ||
       (updated.status === 'Terverifikasi' && t.required) ||
@@ -157,15 +233,46 @@ export function updateSpace(db: Space, me: User, mutate: (draft: Space) => void,
   if (!db.users.some((u) => u.id === me.id && u.role === me.role))
     throw Error('Peran Anda sudah berubah. Buka ulang ruang kerja.')
   if (!checkAccess(db, draft, me)) throw Error('Perubahan ini memerlukan akses pengelola.')
-  if (event)
-    draft.events.unshift({ ...event, userId: me.id, id: uid(), at: Date.now(), readBy: [me.id] })
-  if (event) noteReadyTasks(db, draft, me)
+  const current = draft.users.find((u) => u.id === me.id)
+  const issue = current && profileIssue(me, current)
+  if (issue) throw Error(issue.message)
+  const rosterChanged = changed(rosterFields(db.users, me.id), rosterFields(draft.users, me.id))
   if (
-    event ||
-    changed(db.tasks, draft.tasks) ||
-    changed(db.projects, draft.projects) ||
-    changed(db.users, draft.users)
-  )
+    !draft.events.every((e) => e.recipients !== undefined) &&
+    (changed(db.projects, draft.projects) ||
+      rosterChanged ||
+      db.tasks.some((t) => draft.tasks.find((n) => n.id === t.id)?.assignee !== t.assignee))
+  ) {
+    for (const e of draft.events) e.recipients ??= recipientsFor(e, db)
+  }
+  if (event?.kind === 'Keputusan' && event.target?.startsWith('risks/')) {
+    const taskId = draft.risks[event.target.slice(6)]?.taskId
+    if (taskId) event = { ...event, taskId }
+  }
+  if (event) {
+    const task = event.taskId ? draft.tasks.find((t) => t.id === event.taskId) : undefined
+    const { extras, prior, details } = describeChanges(db, draft, me, event)
+    const entry: EventLog = {
+      taskStatus:
+        task && task.status !== db.tasks.find((t) => t.id === task.id)?.status ? task.status : undefined,
+      ...event,
+      ...(details.length ? { changes: details } : {}),
+      userId: me.id,
+      id: uid(),
+      at: Date.now(),
+      readBy: [me.id],
+    }
+    draft.events.unshift(entry, ...extras)
+    entry.recipients = recipientsFor(
+      entry,
+      draft,
+      db.tasks.find((t) => t.id === entry.taskId),
+    )
+    if (prior && prior !== me.id && !entry.recipients.includes(prior)) entry.recipients.push(prior)
+    noteReadyTasks(db, draft, me)
+  }
+  if (event || changed(db.tasks, draft.tasks) || changed(db.projects, draft.projects) || rosterChanged)
     syncRisks(draft)
+  validateSpace(draft)
   return draft
 }
