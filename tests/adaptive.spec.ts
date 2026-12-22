@@ -9,6 +9,11 @@ test('Panel adaptif menampilkan bentuk dan pratinjau kaca, lalu memulihkan pilih
   const root = page.locator('html')
   const panel = page.getByRole('dialog')
   await panel.getByText('Keterbacaan dan jarak').click()
+  for (const [size, px] of Object.entries({ regular: 12.8, small: 14.4, medium: 16, large: 18 })) {
+    await panel.getByLabel('Ukuran teks').selectOption(size)
+    await expect(root).toHaveCSS('font-size', px + 'px')
+  }
+  await panel.getByLabel('Ukuran teks').selectOption('regular')
   for (const face of ['inter', 'helvetica', 'aptos', 'aptos-display']) {
     await panel.getByLabel('Jenis huruf').selectOption(face)
     await expect(root).toHaveAttribute('data-face', face)
@@ -57,6 +62,39 @@ test('Panel adaptif menampilkan bentuk dan pratinjau kaca, lalu memulihkan pilih
   await expect(root).toHaveAttribute('data-mobile-menu', 'bottom')
   await expect(slider).toHaveValue('22')
   await expect(root).toHaveAttribute('data-glass-tone', 'auto')
+})
+
+test('Warna kaca mengikuti pilihan pengguna tanpa mengubah latar konten', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/demo')
+  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
+  await page.locator('.login-cta').click()
+  const panel = page.getByRole('dialog')
+  const main = page.getByRole('main')
+  const card = page.locator('.brief-lead')
+  const dock = page.locator('.mobile-links')
+  await expect(card).toBeVisible()
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-theme',
+      colorScheme === 'dark' ? 'tinted' : 'clear',
+    )
+    const background = await main.evaluate((el) => getComputedStyle(el).background)
+    await page
+      .locator('.mobile-header')
+      .getByRole('button', { name: /Ubah tema/ })
+      .click()
+    await panel.getByText('Kaca cair', { exact: true }).click()
+    await panel
+      .getByRole('radio', { name: colorScheme === 'dark' ? 'Terang' : 'Gelap', exact: true })
+      .check()
+    await page.keyboard.press('Escape')
+    const film = colorScheme === 'dark' ? /^rgba\(255, 255, 255,/ : /^rgba\(3, 5, 9,/
+    await expect(card).toHaveCSS('background-color', film)
+    await expect(dock).toHaveCSS('background-color', film)
+    await expect(main).toHaveCSS('background', background)
+  }
 })
 
 test('Sembilan nama menu khusus tetap lengkap saat pintasan ponsel diringkas', async ({ page }) => {

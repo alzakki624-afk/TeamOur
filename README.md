@@ -14,7 +14,7 @@
 
 ## Akses dan navigasi
 
-Pilih **Buka demo** untuk menilai Project Aurora tanpa mendaftar. Untuk membuat ruang sendiri di perangkat ini, pilih **Daftar** lalu gunakan alamat email dan kata sandi yang didaftarkan saat masuk kembali. Gunakan menu akun untuk keluar.
+Pilih **Buka demo** untuk menilai Project Aurora tanpa mendaftar. Untuk membuat ruang sendiri di perangkat ini, pilih **Daftar** lalu gunakan alamat email dan kata sandi yang didaftarkan saat masuk kembali. Gunakan menu akun untuk keluar. Di **Profil saya**, pilih **Keamanan akun** dan buat kode pemulihan sekali pakai sebelum Anda membutuhkannya.
 
 Bilah kaca membentang dari kiri ke kanan dan merapat saat halaman digulir. Di desktop, kapsul Dynamic Island menempatkan pencarian, asisten dan notifikasi di tengah bilah. Gunakan Ctrl+K untuk membuka pencarian. Pada ponsel, tiga pintasan berada dalam satu kapsul dan tombol Cari berdiri sendiri. Buka **Lainnya** di pojok kanan atas untuk mengakses menu lain. Ketuk lonceng untuk membuka notifikasi tanpa meninggalkan halaman. Bilah gulir disembunyikan tanpa menghalangi gulir sentuh, roda tetikus, dan papan ketik.
 

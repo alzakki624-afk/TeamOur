@@ -6,8 +6,12 @@ Revisi 23 Desember 2026
 
 - Masuk dengan email dan kata sandi yang terdaftar di peramban ini. Buka **Daftar** untuk ruang baru atau **Buka demo** untuk data contoh. Menu avatar dan **Profil saya** menyediakan tombol **Keluar**.
 - Panel utama mengikuti tinggi sidebar. Di ponsel, gunakan tiga pintasan dan tombol cari terpisah. Pilih posisi menu dari bawah, kiri atau kanan di **Menu samping**.
-- Pengaturan tampilan tersedia per pengguna. Pilih ukuran teks standar 90%, font, kerapatan dan tema. Pada **Kaca cair**, sesuaikan warna kaca, blur, pencahayaan, kontras dan kepekatan.
+- Pengaturan tampilan tersedia per pengguna. Pilih ukuran teks standar 80%, font, kerapatan dan tema. Pada **Kaca cair**, sesuaikan warna kaca, blur, pencahayaan, kontras dan kepekatan.
 - **Profil saya** berdiri sendiri. **Pengaturan** berisi tampilan, notifikasi dan data. Asisten dan notifikasi terbuka dari bilah atas.
+
+- Masuk dan Daftar memakai pratinjau dasbor, papan dan risiko dari ruang contoh. Geser atau pilih panah untuk melihat contoh lain.
+- Buka **Profil saya** lalu **Keamanan akun** untuk mengganti kata sandi atau membuat kode pemulihan sekali pakai. Simpan kode di luar peramban. Kode baru menggantikan kode sebelumnya. Perubahan kata sandi mengakhiri sesi lama di tab lain.
+- **Laporan** memuat **Waktu tinjauan** bila proyek memiliki bukti. Buka untuk melihat masa tunggu, peninjau yang sedang bertugas, dan pekerjaan yang bisa berjalan setelah bukti diterima. Median dihitung dari waktu kirim hingga keputusan pertama, termasuk malam dan hari libur.
 
 ## Tampilan dan navigasi
 
@@ -44,7 +48,7 @@ Di Laporan, gunakan panel evaluasi untuk rapat dan ketepatan waktu. Penanda rapa
 
 ## Asisten proyek
 
-Di bilah atas, buka **Asisten proyek AI**. Prioritas lokal mengikuti status dan tenggat tugas. Pilih **Periksa model Dattio** untuk memeriksa [katalog publik](https://api.dattioai.com/v1/models). Aplikasi mencari DeepSeek V4 Pro, GLM 5.3 lalu Kimi K2.8. Ini urutan pilihan untuk ringkasan proyek. Hanya ID yang cocok tepat satu kali yang digunakan. Jika model yang ditampilkan hilang, permintaan dibatalkan.
+Di bilah atas, buka **Asisten proyek AI**. Prioritas lokal mengikuti status dan tenggat tugas. Pilih **Periksa model Dattio** untuk memeriksa [katalog publik](https://api.dattioai.com/v1/models). Aplikasi mencari DeepSeek V4 Pro, GLM 5.3 lalu Kimi K2.8. Ini urutan pilihan untuk ringkasan proyek. Hanya ID yang cocok tepat satu kali yang digunakan. Jika model yang ditampilkan hilang, permintaan dibatalkan. Pilih **Pilih ulang dari katalog** dan periksa ketersediaan lagi. Pengiriman hitungan memerlukan konfirmasi baru.
 
 - Di demo statis, pengguna dapat memberikan kunci pribadi untuk satu permintaan langsung ke Dattio. TeamOur mengosongkan kolom setelah dikirim. Jangan masukkan kunci di perangkat bersama.
 - Di server privat, atur `DATTIO_API_KEY` di lingkungan server. Hanya pemilik atau pengelola proyek yang berwenang dapat memakai kuota layanan. Jalankan `node scripts/audit-dattio.mjs` untuk memeriksa katalog.

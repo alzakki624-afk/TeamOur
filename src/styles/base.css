@@ -1,6 +1,6 @@
 :root {
-  --caption: 0.8125rem;
-  --label: 0.875rem;
+  --caption: max(11.5px, 0.8125rem);
+  --label: max(12px, 0.875rem);
   --body: 1rem;
   --section: 1.125rem;
   --panel-shadow: 0 3px 14px -8px #14335a25;
@@ -29,7 +29,7 @@
   --amber: #8a4709;
   --amber-bg: #fff0cf;
   --shadow: 0 3px 14px -6px #29446816, inset 0 1px 0 var(--edge);
-  --pad: clamp(16px, 1.55vw, 24px);
+  --pad: clamp(14px, 1.4vw, 22px);
   --blur: blur(20px) saturate(132%);
   --base: #f6f7fa;
   --bloom: #fff;
@@ -38,7 +38,7 @@
   --focus: #1255cf;
   --brand: #0b1b38;
   font-weight: 500;
-  font-size: 90%;
+  font-size: 80%;
   line-height: 1.5;
   font-synthesis: none;
   font-variant-numeric: tabular-nums;

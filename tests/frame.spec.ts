@@ -82,3 +82,29 @@ test('Asisten meminta persetujuan, hanya mengirim hitungan dan melupakan kunci',
   await dialog.locator('.assistant-task').click()
   await expect(page.locator('dialog[open]')).toContainText('Backend API')
 })
+
+test('Katalog yang berubah memerlukan konfirmasi baru sebelum mengirim hitungan', async ({ page }) => {
+  await signIn(page)
+  let catalogs = 0
+  let sent = 0
+  await page.route('https://api.dattioai.com/v1/**', async (route) => {
+    if (route.request().url().endsWith('/models')) {
+      catalogs++
+      await route.fulfill({ json: { data: [{ id: catalogs === 1 ? 'deepseek-v4-pro' : 'glm-5.3' }] } })
+      return
+    }
+    sent++
+    await route.abort()
+  })
+  await page.getByRole('button', { name: /Asisten proyek/ }).click()
+  const dialog = page.getByRole('dialog', { name: 'Asisten proyek' })
+  await dialog.getByText('Periksa model Dattio').click()
+  await dialog.getByLabel('Kunci Dattio pribadi').fill('test-only')
+  await dialog.getByText('Kirim hitungan dan minta saran').click()
+  await expect(dialog.getByRole('alert')).toBeVisible()
+  await dialog.getByText('Pilih ulang dari katalog').click()
+  await dialog.getByText('Periksa model Dattio').click()
+  await expect(dialog.getByText('GLM 5.3')).toBeVisible()
+  await expect(dialog.getByLabel('Kunci Dattio pribadi')).toHaveValue('')
+  expect(sent).toBe(0)
+})

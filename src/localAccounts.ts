@@ -3,6 +3,7 @@ import { suggestedHours } from './community/requests'
 import { validateSpace } from './validation'
 
 const sessionKey = 'teamour.localAccount'
+const sessionVersion = 'teamour.localLogin'
 const identityKey = (id: string) => 'teamour.identity.' + id
 const spaceKey = (id: string) => 'teamour.lastSpace.' + id
 const encoder = new TextEncoder()
@@ -14,12 +15,18 @@ type Identity = Registration & {
   salt: string
   verifier: string
   space: string
+  version?: string
+  recovery?: { salt: string; verifier: string }
 }
 
 function currentAccount() {
   try {
     const id = sessionStorage.getItem(sessionKey) ?? ''
-    return /^[0-9a-f]{64}$/.test(id) && localStorage.getItem(identityKey(id)) ? id : ''
+    if (!/^[0-9a-f]{64}$/.test(id)) return ''
+    const identity: Identity | null = JSON.parse(localStorage.getItem(identityKey(id)) ?? 'null')
+    return identity && (identity.version ?? '') === (sessionStorage.getItem(sessionVersion) ?? '')
+      ? id
+      : ''
   } catch {
     return ''
   }
@@ -71,21 +78,31 @@ async function verifier(password: string, salt: string) {
 
 export class AccessError extends Error {}
 
-export async function authenticate(email: string, password: string, registration?: Registration) {
+async function accountId(email: string) {
   if (!crypto.subtle) throw new AccessError('Buka TeamOur melalui HTTPS atau localhost untuk masuk.')
-  const address = await crypto.subtle.digest('SHA-256', encoder.encode(email))
-  const id = Array.from(new Uint8Array(address), (b) => b.toString(16).padStart(2, '0')).join('')
+  const address = await crypto.subtle.digest('SHA-256', encoder.encode(email.trim().toLowerCase()))
+  return hex(new Uint8Array(address))
+}
+
+const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+const randomBytes = () => crypto.getRandomValues(new Uint8Array(16))
+const freshSalt = () => btoa(String.fromCharCode(...randomBytes()))
+
+export async function authenticate(email: string, password: string, registration?: Registration) {
+  const id = await accountId(email)
   const key = identityKey(id)
-  const salt = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
-  const stored: Identity | null = JSON.parse(localStorage.getItem(key) ?? 'null')
+  const salt = freshSalt()
+  const raw = localStorage.getItem(key)
+  const stored: Identity | null = JSON.parse(raw ?? 'null')
   const proof = await verifier(password, stored?.salt ?? salt)
   const enter = (account: Identity) => ({
     id,
+    version: account.version ?? '',
     user: account.owner,
     space: localStorage.getItem(spaceKey(id)) || account.space,
   })
   if (!registration) {
-    if (!stored || stored.verifier !== proof)
+    if (!stored || stored.verifier !== proof || localStorage.getItem(key) !== raw)
       throw new AccessError(
         'Email atau kata sandi tidak cocok. Gunakan akun yang terdaftar di peramban ini.',
       )
@@ -108,10 +125,14 @@ export async function authenticate(email: string, password: string, registration
   return navigator.locks ? navigator.locks.request(key, create) : create()
 }
 
-export function enterAccount(account: { id: string; user: string; space: string }, start: string) {
+export function enterAccount(
+  account: { id: string; user: string; space: string; version: string },
+  start: string,
+) {
   const destination = sessionStorage.getItem('teamour.destination')
   sessionStorage.setItem('teamour.user', account.user)
   sessionStorage.setItem('teamour.space', account.space)
+  sessionStorage.setItem(sessionVersion, account.version)
   sessionStorage.setItem(sessionKey, account.id)
   sessionStorage.removeItem('teamour.destination')
   const route = destination?.startsWith('app/') ? destination : 'app/' + start
@@ -121,8 +142,107 @@ export function enterAccount(account: { id: string; user: string; space: string 
 
 export function leaveAccount() {
   sessionStorage.removeItem(sessionKey)
+  sessionStorage.removeItem(sessionVersion)
   for (const key of ['user', 'space', 'destination', 'searchOwner'])
     sessionStorage.removeItem('teamour.' + key)
   history.replaceState(null, '', '#/login')
   location.reload()
+}
+
+export function watchAccountSession() {
+  if (!localAccount) return
+  function verify() {
+    if (currentAccount() !== localAccount) leaveAccount()
+  }
+  function changed(event: StorageEvent) {
+    if (!event.key || event.key === identityKey(localAccount)) verify()
+  }
+  addEventListener('storage', changed)
+  addEventListener('pageshow', verify)
+  verify()
+  return () => {
+    removeEventListener('storage', changed)
+    removeEventListener('pageshow', verify)
+  }
+}
+
+export function securityProfile(userId: string) {
+  if (!localAccount || currentAccount() !== localAccount) return
+  try {
+    const account: Identity | null = JSON.parse(
+      localStorage.getItem(identityKey(localAccount)) ?? 'null',
+    )
+    if (account?.owner === userId) return { email: account.email, canRecover: !!account.recovery }
+  } catch {
+    return
+  }
+}
+
+type CredentialUpdate =
+  | { action: 'code'; actor: string; current: string }
+  | { action: 'change'; actor: string; current: string; password: string }
+  | { action: 'recover'; email: string; code: string; password: string }
+
+export async function updateCredentials(update: CredentialUpdate, signal: AbortSignal) {
+  const id = update.action === 'recover' ? await accountId(update.email) : localAccount
+  const key = identityKey(id)
+  const raw = localStorage.getItem(key)
+  const account: Identity | null = JSON.parse(raw ?? 'null')
+  const authorized = () => {
+    if (update.action === 'recover') return !localAccount
+    return (
+      !!id &&
+      id === currentAccount() &&
+      update.actor === account?.owner &&
+      sessionStorage.getItem('teamour.user') === update.actor
+    )
+  }
+  if (!authorized()) throw new AccessError('Masuk kembali sebagai pemilik akun.')
+  if (update.action === 'recover') {
+    const code = update.code.replace(/[\s-]/g, '').toLowerCase()
+    const proof = await verifier(code, account?.recovery?.salt ?? freshSalt())
+    if (!account?.recovery || account.recovery.verifier !== proof)
+      throw new AccessError(
+        'Email atau kode tidak cocok. Gunakan kode terbaru di peramban tempat Anda mendaftar.',
+      )
+  } else {
+    if (!account || (await verifier(update.current, account.salt)) !== account.verifier)
+      throw new AccessError('Kata sandi saat ini tidak cocok.')
+  }
+  signal.throwIfAborted()
+  const salt = freshSalt()
+  let issued: string | undefined
+  if (update.action === 'code') {
+    const code = hex(randomBytes())
+    account.recovery = { salt, verifier: await verifier(code, salt) }
+    issued = code.toUpperCase().match(/.{4}/g)!.join('-')
+  } else {
+    if (!update.password.trim() || update.password.length < 12 || update.password.length > 256)
+      throw new AccessError('Gunakan kata sandi baru sepanjang 12 sampai 256 karakter.')
+    const unchanged =
+      update.action === 'change'
+        ? update.current === update.password
+        : (await verifier(update.password, account.salt)) === account.verifier
+    if (unchanged) throw new AccessError('Gunakan kata sandi baru yang berbeda dari sebelumnya.')
+    account.verifier = await verifier(update.password, salt)
+    account.salt = salt
+    account.version = uid()
+    delete account.recovery
+  }
+  // A second tab may already have replaced the password or redeemed this code.
+  function commit() {
+    signal.throwIfAborted()
+    if (!authorized() || localStorage.getItem(key) !== raw)
+      throw new AccessError('Akun berubah di tab lain. Tutup panel dan coba lagi.')
+    localStorage.setItem(key, JSON.stringify(account))
+    if (update.action === 'change') {
+      try {
+        sessionStorage.setItem(sessionVersion, account!.version!)
+      } catch {
+        leaveAccount()
+      }
+    }
+    return issued
+  }
+  return navigator.locks ? navigator.locks.request(key, commit) : commit()
 }

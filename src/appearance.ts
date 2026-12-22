@@ -11,7 +11,14 @@ export const fontNames = {
   aptos: 'Aptos',
   'aptos-display': 'Aptos Display',
   arial: 'Arial',
+  calibri: 'Calibri',
+  'segoe-ui': 'Segoe UI',
+  tahoma: 'Tahoma',
+  trebuchet: 'Trebuchet MS',
   verdana: 'Verdana',
+  roboto: 'Roboto',
+  'noto-sans': 'Noto Sans',
+  'open-sans': 'Open Sans',
   serif: 'Serif',
 } as const
 

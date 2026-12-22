@@ -10,7 +10,7 @@ Gunakan **Project Aurora** untuk mencoba alur kerja sampai hasil disetujui. Jika
 | Demo | Pilih **Buka demo**, pilih nama atau peran, lalu tekan **Masuk** | Peramban, profil pengguna, dan alamat situs yang sama |
 | Tim privat | Aktifkan akun melalui undangan, lalu masuk dengan email dan kata sandi | Server tim |
 
-Gunakan data contoh di ruang lokal. Untuk mengakhiri sesi, pilih avatar lalu **Keluar**. **Profil saya** menyimpan nama, foto dan keterampilan. **Pengaturan** mengatur tampilan, notifikasi, dan data. Akun lokal tidak memiliki pemulihan sandi melalui email. Simpan cadangan data sebelum menghapus penyimpanan situs. Siapa pun yang memakai profil peramban yang sama dapat berganti akun demo. Data lokal dan data server terpisah.
+Gunakan data contoh di ruang lokal. Untuk mengakhiri sesi, pilih avatar lalu **Keluar**. **Profil saya** menyimpan nama, foto dan keterampilan. **Pengaturan** mengatur tampilan, notifikasi, dan data. Di **Profil saya**, buka **Keamanan akun** untuk membuat kode pemulihan sekali pakai saat masih bisa masuk. Pilih **Lupa kata sandi?** untuk memakai kode di peramban yang sama. Kode tidak dapat memulihkan data yang sudah dihapus. Akun lokal tidak memiliki pemulihan sandi melalui email. Simpan cadangan data sebelum menghapus penyimpanan situs. Siapa pun yang memakai profil peramban yang sama dapat berganti akun demo. Data lokal dan data server terpisah.
 
 Langsung ke [demo](#mencoba-project-aurora), [ruang kerja](#menyiapkan-ruang-kerja-dan-anggota), [proyek dan tugas](#membuat-proyek-dan-membagi-tugas), [bukti](#mengirim-dan-meninjau-bukti), [risiko](#menangani-beban-dan-risiko), [laporan](#membandingkan-rencana-dan-menutup-proyek), atau [pemulihan data](#menjaga-draf-dan-memulihkan-data).
 

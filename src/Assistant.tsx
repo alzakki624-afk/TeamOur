@@ -31,6 +31,7 @@ function Advice({ revision, projectId }: { revision?: string; projectId: string 
           ? (await api<{ models: Model[] }>('project-advice-models', { revision, projectId })).models
           : (await catalog()).models.map((m) => ({ name: m.name, available: !!m.id }))
         const next = options.find((m) => m.available)
+        if (controller.signal.aborted) return
         if (next) choose(next.name)
         else warn('Belum ada model yang cocok di katalog Dattio.')
         change('ready')
@@ -104,9 +105,24 @@ function Advice({ revision, projectId }: { revision?: string; projectId: string 
             </label>
           )}
           {!!error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
+            <>
+              <p role="alert" className="error">
+                {error}
+              </p>
+              {model && (
+                <button
+                  className="text-link"
+                  disabled={busy}
+                  onClick={() => {
+                    if (key.current) key.current.value = ''
+                    warn('')
+                    choose('')
+                  }}
+                >
+                  Pilih ulang dari katalog
+                </button>
+              )}
+            </>
           )}
           <button className="btn primary" disabled={busy} onClick={ask}>
             {phase === 'checking'
@@ -160,7 +176,7 @@ export function Assistant() {
             )}
             {allowed ? (
               <Advice
-                key={(adviceRevision ?? '') + JSON.stringify(summary)}
+                key={project.id + (adviceRevision ?? '') + JSON.stringify(summary)}
                 revision={adviceRevision}
                 projectId={project.id}
               />

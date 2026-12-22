@@ -6,15 +6,29 @@
   --accent: #0b0d11;
   --on-accent: white;
   --focus: #101b29;
-  --action: linear-gradient(178deg, #ffffff20, transparent 44%, #e9f5ff0f), #090b0f;
-  --action-rim: inset 0 1px 1px #fff7, inset 0 -1px 2px #c7d3de66, 0 3px 8px -3px #060c1f52;
-  --island-glass: linear-gradient(173deg, #ffffff1b, transparent 43%, #91b9e226), #090b10f2;
+  --action: var(--glass-action, linear-gradient(178deg, #ffffff20, transparent 44%, #e9f5ff0f), #090b0f);
+  --action-rim: var(
+    --glass-action-rim,
+    inset 0 1px 1px #fff7,
+    inset 0 -1px 2px #c7d3de66,
+    0 3px 8px -3px #060c1f52
+  );
+  --island-glass: var(
+    --glass-island,
+    linear-gradient(173deg, #ffffff1b, transparent 43%, #91b9e226),
+    #090b10f2
+  );
 }
 :root[data-theme='tinted'] {
   --primary: #f5f8fd;
   --focus: #eff6ff;
-  --action-rim:
-    inset 0 1px 2px #fff7, inset 1px 0 2px #dfebff42, inset 0 -2px 3px #adc7e782, 0 2px 8px #0004;
+  --action-rim: var(
+    --glass-action-rim,
+    inset 0 1px 2px #fff7,
+    inset 1px 0 2px #dfebff42,
+    inset 0 -2px 3px #adc7e782,
+    0 2px 8px #0004
+  );
 }
 @media screen {
   .shell .app-main {
@@ -50,7 +64,7 @@
 :root[data-theme]
   :is(.shell, .welcome, .private-entry, .team-sheet)
   .btn:enabled:not(.primary, .danger, .ghost, .cm-settings-menu .btn) {
-  background: linear-gradient(177deg, #ffffff1c, transparent 48%), #1c2026;
+  background: linear-gradient(175deg, #ffffff10, transparent 54%), var(--action);
 }
 :root[data-theme]
   :is(.shell, .welcome, .private-entry, .team-sheet)
@@ -79,6 +93,11 @@
     .mobile-search,
     .tabs button,
     .wk-tabs button,
+    .ins-mobile-tabs button,
+    .profile-name,
+    .login-method button,
+    .group-toggle,
+    .workspace-select,
     .cm-kinds button,
     .login-cta
   ):enabled:active {
@@ -100,20 +119,33 @@
       .mobile-search,
       .tabs button,
       .wk-tabs button,
-      .cm-kinds button,
-      .login-cta,
+      .ins-mobile-tabs button,
+      .profile-name,
+      .login-method button,
       .group-toggle,
-      .workspace-select
+      .workspace-select,
+      .cm-kinds button,
+      .login-cta
     ):enabled:hover:not(:active) {
-    background: linear-gradient(#ffffff1a, transparent 50%), #06080b;
+    background: linear-gradient(#ffffff14, transparent 60%), #050608;
     color: #fff;
     border-color: transparent;
-    box-shadow: var(--action-rim);
+    box-shadow:
+      inset 0 0 0 1px #ffffff36,
+      var(--action-rim);
   }
   :root[data-theme]
-    .shell
-    :is(.btn, .nav-item, .mobile-links button, .workspace-select):enabled:hover
-    :is(svg, .muted, span) {
+    :is(.shell, .welcome, .private-entry, .team-sheet)
+    :is(
+      .btn,
+      .icon-btn,
+      .nav-item,
+      .group-toggle,
+      .mobile-links button,
+      .workspace-select,
+      .profile-name
+    ):enabled:is(:hover, :active)
+    :is(svg, .muted, span:not(.badge, .avatar)) {
     color: inherit;
   }
 }

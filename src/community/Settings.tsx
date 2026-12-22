@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { localAccount } from '../localAccounts'
+import { AccountSecurity } from '../LocalSecurity'
 import { formatHours } from '../model'
 import { PrivateBackup } from './PrivateBackup'
 import {
@@ -458,6 +459,7 @@ export function ProfilePage() {
         <section className="card stack cm-profile">
           <Profile />
           <div className="cm-session">
+            {!shared && localAccount && <AccountSecurity actor={me.id} />}
             {!shared && !localAccount && (
               <button className="btn" onClick={() => open('account')}>
                 <ArrowLeftRight size={18} />

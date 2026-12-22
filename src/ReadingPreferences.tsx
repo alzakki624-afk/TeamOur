@@ -1,5 +1,5 @@
 import { WorkspaceTerms, menuIcons } from './WorkspaceTerms'
-import { useContext, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState } from 'react'
 import {
   Blend,
   CaseSensitive,
@@ -43,8 +43,8 @@ import { shared } from './shared'
 import './styles/adaptive.css'
 
 const sizes = {
-  small: 'Kecil (85%)',
-  regular: 'Standar (90%)',
+  regular: 'Standar (80%)',
+  small: 'Nyaman (90%)',
   medium: 'Sedang (100%)',
   large: 'Besar (112,5%)',
 }
@@ -184,6 +184,7 @@ function GlassPreferences({ group }: { group: string }) {
         <fieldset className="glass-tuning" disabled={value.solid}>
           <legend className="sr-only">Efek kaca</legend>
           <VisualChoices field="glassTone" title="Warna kaca" choices={tones} />
+          <p className="small muted">Warna kartu dan navigasi berubah tanpa mengganti latar.</p>
           <div className="glass-preview" aria-hidden>
             <div className="glass">
               <Eye size={18} />
@@ -197,6 +198,33 @@ function GlassPreferences({ group }: { group: string }) {
         </fieldset>
       </div>
     </details>
+  )
+}
+
+function FontNotice({ face }: { face: Adaptive['face'] }) {
+  const [message, setMessage] = useState('')
+  const font = fontNames[face]
+  useEffect(() => {
+    if (typeof FontFace === 'undefined') return
+    let active = true
+    const source =
+      face === 'helvetica' ? 'local("Helvetica"), local("Helvetica Neue")' : `local("${font}")`
+    new FontFace('LocalPreview', source).load().then(
+      () => {
+        if (active) setMessage(`${font} tersedia di perangkat ini.`)
+      },
+      () => {
+        if (active) setMessage(`${font} tidak tersedia di peramban ini. Teks menggunakan Inter.`)
+      },
+    )
+    return () => {
+      active = false
+    }
+  }, [face, font])
+  return (
+    <p className="small muted" role="status">
+      {message || `Jika ${font} tidak tersedia, teks menggunakan Inter.`}
+    </p>
   )
 }
 
@@ -318,9 +346,7 @@ export function ReadingPreferences({ onResetMode }: { onResetMode?: () => void }
             <span className="muted">Rapat tim · Hari ini</span>
           </div>
           {!['jakarta', 'system', 'inter', 'serif'].includes(value.face) && (
-            <p className="small muted">
-              Jika {fontNames[value.face]} belum terpasang, teks menggunakan Inter.
-            </p>
+            <FontNotice key={value.face} face={value.face} />
           )}
           <div className="adaptive-toggles">
             <label className="row">

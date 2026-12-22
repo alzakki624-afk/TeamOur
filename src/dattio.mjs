@@ -75,5 +75,5 @@ export async function requestAdvice(input, { name, token, request = fetch, befor
     result.choices[0].finish_reason === 'length'
   )
     throw Error('Respons tidak sesuai permintaan.')
-  return { model: name, text: text.trim().replaceAll(String.fromCharCode(8212), '-') }
+  return { model: name, text: text.trim().replace(/\u2014/g, '-') }
 }

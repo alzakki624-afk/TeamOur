@@ -16,7 +16,7 @@ import {
 } from './store'
 import { Login, Landing, Onboarding, Splash } from './Welcome'
 import { LocalAccess } from './LocalAccess'
-import { lastSpaceKey, leaveAccount, localAccount } from './localAccounts'
+import { lastSpaceKey, leaveAccount, localAccount, watchAccountSession } from './localAccounts'
 import { Shell } from './Shell'
 import { Sheet } from './ui'
 import { ModePicker } from './community'
@@ -33,6 +33,9 @@ const query = matchMedia('(prefers-color-scheme: dark)')
 const getRoute = () => location.hash.slice(1).replace(/^\//, '')
 const details = ['project', 'board', 'timeline', 'members']
 export function Application({ remote }: { remote?: SharedSession }) {
+  useEffect(() => {
+    if (!remote) return watchAccountSession()
+  }, [remote])
   const [local, setData] = useState(() => remote?.data ?? readData())
   const data = remote?.data ?? local
   const [userId, setUser] = useState(() => remote?.userId ?? read('teamour.user', true))

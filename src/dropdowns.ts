@@ -42,6 +42,9 @@ function openList(select: HTMLSelectElement, onClose: () => void) {
   const listeners = new AbortController()
   const { signal } = listeners
   const observer = new MutationObserver(() => close())
+  const visibility = new IntersectionObserver(([entry]) => {
+    if (!signal.aborted && entry && !entry.isIntersecting) close(false)
+  })
   let current = Math.max(
     0,
     items.findIndex(({ option }) => option.selected),
@@ -49,6 +52,7 @@ function openList(select: HTMLSelectElement, onClose: () => void) {
   function close(restoreFocus = true) {
     listeners.abort()
     observer.disconnect()
+    visibility.disconnect()
     list.remove()
     select.removeAttribute('aria-expanded')
     onClose()
@@ -113,16 +117,17 @@ function openList(select: HTMLSelectElement, onClose: () => void) {
   document.addEventListener(
     'scroll',
     (event) => {
-      if (event.target !== list && (event.target as Node).contains(select)) close()
+      if (event.target !== list && (event.target as Node).contains(select)) position()
     },
     { capture: true, signal },
   )
   window.addEventListener('blur', () => close(false), { signal })
-  window.addEventListener('resize', () => close(), { signal })
-  window.visualViewport?.addEventListener('resize', () => close(), { signal })
-  window.visualViewport?.addEventListener('scroll', () => close(), { signal })
+  window.addEventListener('resize', position, { signal })
+  window.visualViewport?.addEventListener('resize', position, { signal })
+  window.visualViewport?.addEventListener('scroll', position, { signal })
   window.addEventListener('hashchange', () => close(false), { signal })
   dialog?.addEventListener('close', () => close(false), { signal })
+  visibility.observe(select)
   observer.observe(select, {
     childList: true,
     subtree: true,
@@ -130,26 +135,41 @@ function openList(select: HTMLSelectElement, onClose: () => void) {
     attributeFilter: ['disabled', 'hidden', 'value'],
   })
 
-  const view = window.visualViewport
-  const bounds = dialog?.getBoundingClientRect()
-  const rect = select.getBoundingClientRect()
-  const x = view?.offsetLeft ?? 0
-  const y = view?.offsetTop ?? 0
-  const left = Math.max(bounds?.left ?? 0, x) + 8
-  const right = Math.min(bounds?.right ?? Infinity, x + (view?.width ?? innerWidth)) - 8
-  const top = y + 8
-  const bottom = y + (view?.height ?? innerHeight) - 8
-  const below = bottom - rect.bottom - 6
-  const above = rect.top - top - 6
-  list.style.maxWidth = `min(24rem, ${right - left}px)`
-  list.style.minWidth = `min(24rem, ${Math.min(Math.max(172, rect.width), right - left)}px)`
-  list.style.maxHeight = `min(clamp(274px, 19.5rem, 300px), ${Math.min(bottom - top, Math.max(96, above, below))}px)`
+  // A scroll queued before opening can arrive after the first click.
+  function position() {
+    const view = window.visualViewport
+    const bounds = dialog?.getBoundingClientRect()
+    const rect = select.getBoundingClientRect()
+    const x = view?.offsetLeft ?? 0
+    const y = view?.offsetTop ?? 0
+    const left = Math.max(bounds?.left ?? 0, x) + 8
+    const right = Math.min(bounds?.right ?? Infinity, x + (view?.width ?? innerWidth)) - 8
+    const top = y + 8
+    const bottom = y + (view?.height ?? innerHeight) - 8
+    if (
+      !select.isConnected ||
+      rect.bottom <= top ||
+      rect.top >= bottom ||
+      rect.left >= right ||
+      rect.right <= left
+    ) {
+      close(false)
+      return
+    }
+    const below = bottom - rect.bottom - 6
+    const above = rect.top - top - 6
+    list.style.maxWidth = `min(24rem, ${right - left}px)`
+    list.style.minWidth = `min(24rem, ${Math.min(Math.max(172, rect.width), right - left)}px)`
+    list.style.maxHeight = `min(clamp(274px, 19.5rem, 300px), ${Math.min(bottom - top, Math.max(96, above, below))}px)`
+    const { width, height } = list.getBoundingClientRect()
+    const start = below >= height || below >= above ? rect.bottom + 6 : rect.top - height - 6
+    list.style.left = Math.max(left, Math.min(rect.left, right - width)) + 'px'
+    list.style.top = Math.max(top, Math.min(start, bottom - height)) + 'px'
+  }
   ;(dialog ?? document.body).append(list)
   list.showPopover()
-  const { width, height } = list.getBoundingClientRect()
-  const start = below >= height || below >= above ? rect.bottom + 6 : rect.top - height - 6
-  list.style.left = Math.max(left, Math.min(rect.left, right - width)) + 'px'
-  list.style.top = Math.max(top, Math.min(start, bottom - height)) + 'px'
+  position()
+  if (signal.aborted) return
   select.setAttribute('aria-expanded', 'true')
   highlight(current)
   list.focus({ preventScroll: true })

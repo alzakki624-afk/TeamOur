@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   CalendarDays,
   ChevronRight,
+  Clock3,
   CircleCheck,
   Ban,
   FileClock,
@@ -13,6 +14,7 @@ import {
 import { useApp } from '../app'
 import { flushSync } from 'react-dom'
 import { PlanPanel } from './PlanPanel'
+import { ReviewFlow } from './ReviewFlow'
 import { StatusBadge } from '../work/Controls'
 import { dateLabel, formatHours, today, type Status } from '../model'
 import { Avatar, Empty, PageHeader, ProjectPicker, Sheet } from '../ui'
@@ -41,6 +43,7 @@ export function Reports() {
     }
   })
   const [panel, setPanel] = useState('')
+  const [showReviews, setShowReviews] = useState(false)
   const reportKey = [db.id, me.id, project?.id].join('.')
   const restored = window.history.state?.reportKey === reportKey ? window.history.state : undefined
   const [view, setView] = useState(() => restored?.reportView ?? 'Ringkasan')
@@ -104,6 +107,8 @@ export function Reports() {
       </div>
     )
   const people = db.users.filter((u) => project.members.includes(u.id))
+  const taskIds = new Set(tasks.map((task) => task.id))
+  const hasEvidence = db.evidence.some((item) => taskIds.has(item.taskId))
   const nextReview = tasks
     .filter((t) => t.status === 'Ditinjau')
     .sort((a, b) => actionDue(a).localeCompare(actionDue(b)))[0]
@@ -423,6 +428,14 @@ export function Reports() {
               <strong>{revision}</strong>
               <ChevronRight />
             </button>
+            {hasEvidence && !printing && (
+              <button className="row" onClick={() => setShowReviews(true)}>
+                <Clock3 />
+                <span>Waktu tinjauan</span>
+                <small>Rincian</small>
+                <ChevronRight />
+              </button>
+            )}
           </div>
         </section>
         <div className="ins-heading ins-history-head">
@@ -579,6 +592,9 @@ export function Reports() {
             ))}
           </ol>
         </section>
+      )}
+      {showReviews && !printing && (
+        <ReviewFlow key={reportKey} project={project} onClose={() => setShowReviews(false)} />
       )}
       {panel && (
         <Sheet

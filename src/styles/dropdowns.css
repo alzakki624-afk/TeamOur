@@ -73,13 +73,14 @@ select[aria-expanded='true'] {
 }
 @media (hover: hover) {
   .choice-list [role='option']:not([aria-disabled]):hover {
-    background-color: var(--interactive);
-    box-shadow: var(--lens-edge);
+    background: var(--action);
+    color: var(--on-ink);
+    box-shadow: var(--action-rim);
   }
 }
 .choice-list [role='option'][aria-selected='true']:not([aria-disabled]),
 .choice-list [role='option']:not([aria-disabled]):active {
-  background: linear-gradient(175deg, #ffffff20, transparent 50%), var(--ink);
+  background: var(--action);
   color: var(--on-ink);
   box-shadow: var(--action-rim);
   font-weight: 650;

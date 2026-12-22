@@ -259,6 +259,7 @@
       inset: 0;
       pointer-events: none;
       border-radius: inherit;
+      opacity: calc(30% + var(--reflection, 50%) * 0.72);
       padding: 2px;
       background: radial-gradient(
         145px circle at var(--light-x) var(--light-y),
@@ -272,7 +273,7 @@
       mask-composite: exclude;
     }
     [data-theme='tinted'] [data-reflection]:not(.mobile-header)::after {
-      opacity: 0.62;
+      opacity: calc(18% + var(--reflection, 50%) * 0.8);
     }
   }
 }
