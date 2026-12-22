@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.env*
+!.env.example
+tmp/
+test-results/
+playwright-report/
+*.log
+output/
+.teamour/
+*.key
+*.pem
+/*.jpeg
+/*.pdf
+/DESIGN.md
+/Prompt for Design - TeamOur.md
+/TeamOur_AXIS2026_Master_Blueprint.md

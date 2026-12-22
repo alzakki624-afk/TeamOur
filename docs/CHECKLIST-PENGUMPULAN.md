@@ -1,18 +1,22 @@
-# Checklist Pengumpulan Karya AXIS 2026
+# Persiapan AXIS 2026
 
-- [ ] Tim terdiri atas 2 sampai 4 mahasiswa aktif S1.
-- [ ] Tim memilih satu kategori studi kasus.
-- [ ] Teknologi frontend dicantumkan dalam README.
-- [ ] Website dapat diakses secara online.
-- [ ] Alur utama dapat diselesaikan menggunakan data contoh.
-- [ ] Navigasi dan umpan balik interaksi sudah diuji.
-- [ ] Website responsif pada desktop dan perangkat seluler.
-- [ ] Tautan repository kode sumber dapat diakses juri.
-- [ ] README memuat fitur, teknologi, instalasi, dan cara menjalankan karya.
-- [ ] Dokumen ringkasan karya berformat PDF 3 sampai 5 halaman.
-- [ ] Video demonstrasi berdurasi maksimal 3 menit.
-- [ ] Kredensial akun demo disampaikan secara privat apabila diperlukan.
-- [ ] Semua tautan telah diuji dalam mode tanpa login atau dengan akses juri yang disetujui.
-- [ ] Seluruh karya dikirim sebelum 25 Desember 2026 pukul 23.59 WIB.
+## Pekerjaan lokal
 
-Formulir pengumpulan: https://forms.gle/z6LmuzqaYRqVUZaNA
+- [x] Kategori C dipilih.
+- [x] README memuat teknologi, alur, instalasi, dan informasi simulasi.
+- [x] Alur penugasan sampai peninjauan dijalankan di Chrome dengan data demo.
+- [x] Pemeriksaan responsif, navigasi keyboard, dan umpan balik formulir dilakukan.
+- [x] Draf ringkasan empat halaman disiapkan.
+- [x] Rekaman demo lokal berdurasi 2 menit 39,6 detik dengan teks bahasa Indonesia disiapkan.
+- [ ] Lengkapi nama ketua, anggota, NIM, dan tautan video pada dokumen privat. Periksa lalu ubah status draf.
+- [ ] Tinjau isi, orisinalitas, atribusi aset, dan ketentuan peserta sebelum menyatakan karya siap.
+
+## Sebelum pengiriman
+
+- [ ] Pastikan tim terdaftar dan memenuhi ketentuan keanggotaan.
+- [x] Publikasikan demo statis di cabang gh-pages repositori pengembang.
+- [x] Siapkan repositori publik dari [templat resmi](https://github.com/axis-competition/submission-template). Identitas disimpan dalam dokumen terpisah.
+- [ ] Jangan unggah data pribadi, dokumen dengan NIM, atau rahasia ke repositori publik.
+- [ ] Video disimpan lokal. Jika tim memutuskan untuk mengirimkan karya, tentukan akses penjurian video.
+- [ ] Pastikan setiap tautan bisa dibuka juri. Demo ini menyediakan pilihan akun simulasi tanpa kredensial pribadi.
+- [ ] Periksa [daftar resmi](https://github.com/axis-competition/submission-template/blob/main/docs/CHECKLIST-PENGUMPULAN.md) dan gunakan [formulir pengumpulan](https://forms.gle/z6LmuzqaYRqVUZaNA) sebelum 25 Desember 2026 pukul 23.59 WIB.

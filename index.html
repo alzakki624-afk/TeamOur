@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Kelola tugas, tinjau bukti kerja, dan atasi hambatan proyek bersama tim Anda."
+    />
+    <link rel="icon" href="./mark.svg" type="image/svg+xml" />
+    <link rel="preload" href="./mark.svg" as="image" />
+    <title>TeamOur | Ruang kerja tim</title>
+    <script>
+      try {
+        const m = localStorage.getItem('teamour.mode')
+        document.documentElement.dataset.theme =
+          m === 'tinted' || (m !== 'clear' && matchMedia('(prefers-color-scheme: dark)').matches)
+            ? 'tinted'
+            : 'clear'
+      } catch {}
+    </script>
+  </head>
+  <body style="margin: 0">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

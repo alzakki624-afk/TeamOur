@@ -1,0 +1,455 @@
+.wk-form,
+.wk-form > section,
+.wk-group,
+.wk-deps,
+.wk-fieldset,
+.wk-milestones,
+.wk-note {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 12px;
+}
+.wk-form {
+  gap: 22px;
+}
+.wk-form > section {
+  gap: 16px;
+}
+.wk-form > section + section,
+.wk-group + .wk-group,
+.wk-proof > .wk-group {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+.wk-error,
+.wk-comment,
+.wk-attributes span,
+.wk-checklist label,
+.wk-switch,
+.wk-deps button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.wk-end {
+  margin-left: auto;
+}
+.wk-start {
+  align-self: flex-start;
+}
+.wk-error {
+  padding: 12px 15px;
+  align-items: flex-start;
+  scroll-margin: 16px;
+  background: var(--red-bg);
+  color: var(--red);
+  font-size: 14px;
+  border-radius: var(--inside);
+  font-weight: 650;
+}
+.wk-error > svg {
+  margin-top: 2px;
+}
+.wk-form .wk-error,
+.wk-decision .wk-error {
+  margin-top: -4px;
+}
+.wk-form .field [aria-invalid],
+.wk-decision .field [aria-invalid] {
+  border-color: var(--red);
+}
+.wk-form input,
+.wk-form textarea,
+.wk-form select {
+  font-weight: 500;
+}
+.wk-fieldset > legend {
+  margin-bottom: 10px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.wk-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.wk-choices label,
+.wk-checklist label {
+  cursor: pointer;
+  min-width: 0;
+  min-height: 46px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--muted);
+  background: var(--glass);
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+  border-radius: var(--inside);
+  font-weight: 600;
+  transition: background 0.2s;
+}
+.wk-choices label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 4px;
+}
+.wk-choices input,
+.wk-checklist input {
+  margin: 0;
+}
+.wk-choices label:has(:checked),
+.wk-checklist label:has(:checked) {
+  color: var(--primary);
+  background: var(--soft);
+  border-color: color-mix(in srgb, var(--accent) 64%, transparent);
+}
+.wk-choices label:has(:focus-visible),
+.wk-switch:has(:focus-visible) > span:last-child {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.wk-choices input:focus-visible {
+  outline: none;
+}
+.wk-choices-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.wk-choices-6 label {
+  position: relative;
+  flex-direction: column;
+  text-align: center;
+  min-height: 96px;
+  padding: 14px 8px;
+}
+.wk-choices-6 input {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.wk-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wk-checklist label {
+  color: var(--text);
+  padding-block: 11px;
+}
+.wk-checklist label span:last-child:not(.avatar, .badge) {
+  margin-left: auto;
+  text-align: right;
+}
+.wk-checklist strong {
+  flex: 1;
+}
+.wk-milestones .row > .btn,
+.wk-comment .avatar {
+  flex-shrink: 0;
+}
+.wk-milestones .wk-wrap {
+  gap: 6px;
+}
+.wk-milestones .wk-wrap .btn {
+  padding: 8px 12px;
+  font-weight: 600;
+}
+.wk-switch {
+  cursor: pointer;
+  justify-content: space-between;
+  gap: 20px;
+  position: relative;
+  font-size: 15px;
+  font-weight: 650;
+}
+.wk-switch small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+}
+.wk-switch input {
+  position: absolute;
+  right: 0;
+  opacity: 0;
+}
+.wk-switch > span:last-child {
+  display: block;
+  position: relative;
+  width: 46px;
+  height: 26px;
+  flex-shrink: 0;
+  border-radius: 18px;
+  background: var(--input-edge);
+  transition: background 0.15s;
+}
+.wk-switch > span:last-child::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 3px #08265442;
+  transition: transform 0.15s;
+}
+.wk-switch svg {
+  display: none;
+}
+.wk-switch input:checked + span:last-child {
+  background: var(--accent);
+}
+.wk-switch input:checked + span:last-child svg {
+  display: block;
+  color: var(--on-accent);
+  margin: 7px;
+}
+.wk-switch input:checked + span:last-child::after {
+  transform: translateX(20px);
+}
+.wk-group input[type='range'] {
+  min-width: 0;
+  min-height: 44px;
+  flex: 1;
+  cursor: pointer;
+}
+.wk-note {
+  background: var(--soft);
+  border-radius: var(--inside);
+  padding: 14px;
+  font-size: 14px;
+  gap: 6px;
+}
+.wk-attributes {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--glass);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.wk-attributes span {
+  color: var(--muted);
+  gap: 8px;
+}
+.wk-attributes strong {
+  text-align: right;
+}
+.wk-deps {
+  gap: 6px;
+}
+.wk-deps button {
+  font-size: 14px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--inside);
+  min-height: 48px;
+  background: var(--glass);
+}
+.wk-deps strong {
+  flex: 1;
+  min-width: 0;
+}
+.wk-deps .badge {
+  flex-shrink: 0;
+}
+.wk-comment {
+  font-size: 14px;
+  align-items: flex-start;
+}
+.wk-comment p {
+  margin-top: 4px;
+}
+.wk-text,
+.wk-comment p,
+.wk-review p {
+  white-space: pre-wrap;
+}
+.wk-delete.btn.ghost {
+  color: var(--red);
+}
+@media (hover: hover) {
+  .wk-choices label:hover,
+  .wk-checklist label:hover,
+  .wk-deps button:hover {
+    background: var(--soft);
+  }
+}
+@media (max-width: 520px) {
+  .wk-choices {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .wk-choices-4 label {
+    justify-content: flex-start;
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .wk-choices-6 label {
+    min-height: 86px;
+    padding: 10px 6px;
+  }
+  .wk-attributes {
+    padding: 12px;
+    gap: 12px 8px;
+  }
+  .wk-milestones .row > .btn {
+    padding-inline: 10px;
+  }
+  .wk-checklist label {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+  .wk-deps button {
+    flex-wrap: wrap;
+    padding: 10px;
+  }
+  .wk-deps strong {
+    flex-basis: 100%;
+  }
+  .wk-deps svg:last-child {
+    margin-left: auto;
+  }
+  .wk-checklist label span:last-child:not(.avatar, .badge) {
+    max-width: 43%;
+  }
+  .wk-group .wk-between .btn,
+  .wk-group .wk-wrap .btn {
+    padding-inline: 10px;
+  }
+}
+.wk-jumps {
+  display: flex;
+  gap: 4px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  overflow: auto;
+}
+.wk-jumps button {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--primary);
+  font-size: 14px;
+  border-radius: var(--inside);
+}
+.wk-jumps button span {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  min-height: 22px;
+  background: var(--soft);
+  border-radius: 50%;
+}
+.wk-jumps button:focus-visible {
+  outline-offset: -3px;
+}
+.wk-jumps button:hover {
+  background: var(--soft);
+}
+.wk-extra,
+.wk-template {
+  border: 1px solid var(--line);
+  border-radius: var(--inside);
+  background: var(--glass);
+  padding-inline: 14px;
+}
+.wk-extra summary,
+.wk-template summary {
+  min-height: 46px;
+  padding-block: 11px;
+  color: var(--primary);
+  font-size: 15px;
+  font-weight: 650;
+}
+.wk-extra > label,
+.wk-extra > button,
+.wk-template > div,
+.wk-template > p {
+  margin-bottom: 14px;
+}
+.wk-template > p {
+  font-size: 14px;
+}
+.wk-draft {
+  font-size: 14px;
+  color: var(--primary);
+  background: var(--soft);
+  border-radius: var(--inside);
+  padding: 4px 12px;
+}
+.wk-draft .btn.ghost {
+  padding-inline: 4px;
+}
+.wk-draft div[role='alert'] {
+  padding-block: 8px;
+}
+.wk-draft div[role='alert'] p {
+  margin-block: 8px;
+}
+.wk-form .wk-draft {
+  margin-block: -12px;
+}
+.wk-preview {
+  display: grid;
+  gap: 12px;
+}
+.wk-preview img {
+  max-height: 420px;
+  max-width: 100%;
+  margin: auto;
+  object-fit: contain;
+  border-radius: var(--inside);
+}
+.wk-form input[type='file'] {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 14px;
+}
+.wk-form input[type='file']::file-selector-button {
+  margin-right: 8px;
+  border: none;
+  border-radius: 20px;
+  padding: 12px 15px;
+  min-height: 44px;
+  background: var(--soft);
+  color: var(--primary);
+  font-weight: 650;
+  cursor: pointer;
+}
+.wk-switch {
+  min-height: 44px;
+}
+.wk-switch:has(:disabled) {
+  cursor: default;
+}
+.wk-switch:has(:disabled) > span:last-child {
+  opacity: 0.7;
+}
+.wk-form [data-part] {
+  scroll-margin-top: 8px;
+}
+.wk-form [data-part]:focus {
+  outline: none;
+}
+@media (max-width: 440px) {
+  .wk-jumps button {
+    flex-direction: column;
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .wk-draft .wk-between {
+    gap: 3px;
+  }
+  .wk-draft {
+    padding: 8px 11px;
+  }
+}

@@ -1,0 +1,111 @@
+import { chromium } from '@playwright/test'
+import { writeFileSync, mkdirSync } from 'node:fs'
+mkdirSync('test-results', { recursive: true })
+const browser = await chromium.launch({ channel: 'chrome' })
+const root = process.env.TEST_URL || 'http://127.0.0.1:4173/'
+const all = []
+try {
+  const page = await browser.newPage({ reducedMotion: 'reduce' })
+  page.setDefaultTimeout(30000)
+  await page.goto(root)
+  await page.locator('.login-cta').waitFor()
+  for (const screen of ['login', 'dashboard']) {
+    if (screen === 'dashboard') {
+      await page.getByRole('radio', { name: 'Project Manager' }).check()
+      await page.locator('.login-cta').click()
+      await page.locator('.home').waitFor()
+    }
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme })
+      for (const [width, height] of [
+        [1440, 900],
+        [390, 844],
+        [320, 640],
+      ]) {
+        await page.setViewportSize({ width, height })
+        await page.evaluate(() => document.fonts.ready)
+        await page.waitForTimeout(250)
+        const style = await page.addStyleTag({
+          content:
+            '*{-webkit-text-fill-color:transparent!important;text-shadow:none!important;transition:none!important}',
+        })
+        const raw = await page.screenshot({ animations: 'disabled' })
+        const items = await page.evaluate(async (raw) => {
+          const image = new Image()
+          image.src = 'data:image/png;base64,' + raw
+          await image.decode()
+          const c = document.createElement('canvas')
+          c.width = innerWidth
+          c.height = innerHeight
+          const ctx = c.getContext('2d', { willReadFrequently: true })
+          ctx.drawImage(image, 0, 0)
+          const lum = (rgb) =>
+            Array.from(rgb)
+              .slice(0, 3)
+              .map((n) => n / 255)
+              .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
+              .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0)
+          const rows = []
+          for (const e of document.querySelectorAll('main *, .app-sidebar *, .mobile-nav *')) {
+            if (e.closest('svg,.sr-only,option,.rail-label,.avatar')) continue
+            for (const n of e.childNodes) {
+              if (n.nodeType !== 3 || !n.textContent.trim()) continue
+              const range = document.createRange()
+              range.selectNode(n)
+              const css = getComputedStyle(e)
+              const rgb = css.color.match(/\d+(?:\.\d+)?/g)?.map(Number)
+              if (!rgb || rgb.length < 3 || css.visibility !== 'visible') continue
+              for (const rect of range.getClientRects()) {
+                if (
+                  rect.height < 9 ||
+                  rect.width < 4 ||
+                  rect.left < 0 ||
+                  rect.right >= innerWidth ||
+                  rect.top < 0 ||
+                  rect.bottom >= innerHeight
+                )
+                  continue
+                const y = Math.floor(rect.top + rect.height / 2)
+                let ratio = 99
+                for (const offset of [0.18, 0.45, 0.72]) {
+                  const x = Math.floor(rect.left + rect.width * offset)
+                  const hit = document.elementFromPoint(x, y)
+                  if (!hit || (!e.contains(hit) && !hit.contains(e))) continue
+                  const a = lum(rgb),
+                    b = lum(ctx.getImageData(x, y, 1, 1).data)
+                  ratio = Math.min(ratio, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
+                }
+                if (ratio < 99)
+                  rows.push({
+                    text: n.textContent.trim().slice(0, 44),
+                    ratio: +ratio.toFixed(2),
+                    target:
+                      parseFloat(css.fontSize) >= 24 ||
+                      (parseFloat(css.fontSize) >= 18.67 && Number(css.fontWeight) >= 700)
+                        ? 3
+                        : 4.5,
+                  })
+              }
+            }
+          }
+          return rows
+        }, raw.toString('base64'))
+        await style.evaluate((e) => e.remove())
+        const misses = items.filter((r) => r.ratio < r.target)
+        if (misses.length || !items.length) process.exitCode = 1
+        console.log(
+          screen,
+          colorScheme,
+          width,
+          items.length,
+          Math.min(...items.map((r) => r.ratio)),
+          JSON.stringify(misses),
+        )
+        all.push({ screen, colorScheme, width, items })
+      }
+    }
+  }
+  writeFileSync('test-results/contrast.json', JSON.stringify(all))
+} finally {
+  await browser.close()
+}
