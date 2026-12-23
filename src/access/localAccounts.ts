@@ -1,6 +1,6 @@
-import { uid, type Space, type WorkspaceType } from './model'
-import { suggestedHours } from './community/requests'
-import { validateSpace } from './validation'
+import { uid, type Space, type WorkspaceType } from '../model'
+import { suggestedHours } from '../community/requests'
+import { validateSpace } from '../validation'
 
 const sessionKey = 'teamour.localAccount'
 const sessionVersion = 'teamour.localLogin'

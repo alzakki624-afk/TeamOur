@@ -27,8 +27,8 @@ import {
   ZapOff,
   type LucideIcon,
 } from 'lucide-react'
-import { fontNames, glassControls, menuLabels, type GlassControl } from './appearance'
-import { AppContext } from './app'
+import { fontNames, glassControls, menuLabels, type GlassControl } from '../appearance'
+import { AppContext } from '../app'
 import {
   isTemporary,
   parseAdaptive,
@@ -40,8 +40,8 @@ import {
   setAppearanceSync,
   type Adaptive,
 } from './adaptive'
-import { shared } from './shared'
-import './styles/adaptive.css'
+import { shared } from '../shared'
+import '../styles/adaptive.css'
 
 const sizes = {
   regular: 'Standar (80%)',

@@ -245,14 +245,7 @@
   transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
-:root[data-motion='reduced']
-  :is(
-    button:enabled:active,
-    button:hover,
-    .focus-card:hover,
-    .landing-features .card:hover,
-    .cover-image
-  ) {
+:root[data-motion='reduced'] :is(button:enabled:active, button:hover, .focus-card:hover) {
   transform: none !important;
 }
 .adaptive-options {
@@ -534,23 +527,8 @@
 .sheet-inner:has(.adaptive-options) > footer .btn {
   width: 100%;
 }
-.private-entry .private-mode {
-  padding: 8px 14px;
-}
 @media (pointer: coarse) {
   :root[data-text] :is(input:not([type='radio'], [type='checkbox']), textarea, select):focus {
     font-size: max(16px, 1rem);
-  }
-}
-
-.dock-note {
-  display: none;
-}
-@media (max-width: 767px), (max-width: 1023px) and (max-height: 510px) {
-  .reading-prefs .dock-note {
-    display: inline;
-  }
-  .reading-prefs .rail-note {
-    display: none;
   }
 }

@@ -1,4 +1,4 @@
-import { startPage } from './StartPreference'
+import { startPage } from './display/StartPreference'
 import { canSeeRequestEvent, suggestedHours } from './community/requests'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CircleCheck, CircleAlert, X } from 'lucide-react'
@@ -14,9 +14,9 @@ import {
   dataKey,
   type Data,
 } from './store'
-import { Splash } from './Welcome'
-import { LocalAccess } from './LocalAccess'
-import { lastSpaceKey, leaveAccount, localAccount, watchAccountSession } from './localAccounts'
+import { Splash } from './access/Welcome'
+import { LocalAccess } from './access/LocalAccess'
+import { lastSpaceKey, leaveAccount, localAccount, watchAccountSession } from './access/localAccounts'
 import { Shell } from './Shell'
 import { Sheet } from './ui'
 import { ModePicker } from './community'
@@ -26,8 +26,8 @@ import { isManifest, parts, validateSpace } from './validation'
 import { writeSnapshot } from './segments'
 import { afterSave, type SharedSession } from './shared'
 import { markNotices } from './community/inbox'
-import { ReadingPreferences } from './ReadingPreferences'
-import { appearanceScope, updateMode, useAppearanceMode } from './adaptive'
+import { ReadingPreferences } from './display/ReadingPreferences'
+import { appearanceScope, updateMode, useAppearanceMode } from './display/adaptive'
 
 const query = matchMedia('(prefers-color-scheme: dark)')
 const getRoute = () => location.hash.slice(1).replace(/^\//, '')

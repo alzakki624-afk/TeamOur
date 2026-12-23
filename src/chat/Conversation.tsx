@@ -15,10 +15,12 @@ import {
   ChevronLeft,
   MessageCircle,
   ShieldCheck,
+  BookOpen,
+  ScanLine,
+  ArrowRight,
 } from 'lucide-react'
-import { BookOpen, ScanLine, ArrowRight } from 'lucide-react'
-import { KnowledgePanel, type Focus } from './knowledge/KnowledgePanel'
-import { knowledgeAnswer, type KnowledgeAction } from './knowledge/answer'
+import { KnowledgePanel, type Focus } from '../knowledge/KnowledgePanel'
+import { knowledgeAnswer, type KnowledgeAction } from '../knowledge/answer'
 import { AssistantActions, localAction } from './AssistantActions'
 import { ChatHistoryPanel } from './ChatHistoryPanel'
 import {
@@ -31,14 +33,14 @@ import {
   type ChatTurn,
 } from './chatHistory'
 import { readChatFile, CHAT_ACCEPT, MAX_CHAT_FILES, formatFileSize, type ChatFile } from './chatFiles'
-import { scopedAnswer } from './knowledge/library'
-import { useLocalQuestions } from './chat/useLocalQuestions'
-import { ContextPanel, FilePreview } from './chat/ContextPanel'
-import { parsePriority } from './chat/priorities'
-import { useApp } from './app'
-import { api, shared } from './shared'
-import { counts, type ChatMessage } from './dattio.mjs'
-import { uid } from './model'
+import { scopedAnswer } from '../knowledge/library'
+import { useLocalQuestions } from './useLocalQuestions'
+import { ContextPanel, FilePreview } from './ContextPanel'
+import { parsePriority } from './priorities'
+import { useApp } from '../app'
+import { api, shared } from '../shared'
+import { counts, type ChatMessage } from '../dattio.mjs'
+import { uid } from '../model'
 import { chatRequest } from './chatRequest'
 
 function messagesFor(turns: ChatTurn[], question: string, projectId?: string) {

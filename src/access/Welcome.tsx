@@ -1,7 +1,7 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
-import { useDisplay } from './app'
-import type { Mode } from './model'
-import './styles/welcome.css'
+import { useDisplay } from '../app'
+import type { Mode } from '../model'
+import '../styles/welcome.css'
 
 export const spaceNameLimit = 60
 export const capacityLimits = { min: 0.1, max: 168, step: 0.1 }

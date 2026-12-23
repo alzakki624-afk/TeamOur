@@ -898,9 +898,7 @@ body:has(dialog[open]) {
   button:enabled:active,
   button:hover,
   .focus-card:hover,
-  .landing-features .card:hover,
-  .btn.primary:enabled:hover:not(:active),
-  .cover-image {
+  .btn.primary:enabled:hover:not(:active) {
     transform: none !important;
   }
   button:active {
@@ -1074,9 +1072,6 @@ body:has(dialog[open]) {
   ) {
   background: var(--surface);
   backdrop-filter: none;
-}
-:root[data-glass='solid'] .cover-links button {
-  background: #0d2c56;
 }
 @media (prefers-reduced-transparency: reduce) {
   :root {

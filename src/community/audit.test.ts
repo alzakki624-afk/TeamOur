@@ -4,7 +4,7 @@ import { readArchive } from '../validation'
 import { updateSpace } from '../store'
 import { today, type EventLog, type TeamRequest } from '../model'
 import { available, load } from '../insights/engine'
-import { chartMemory } from '../ActivityGraph'
+import { chartMemory } from '../home/ActivityGraph'
 import { activityContext, activityTarget, compareNotices, inboxItems, matchesNoticeDate } from './inbox'
 import {
   daysOf,

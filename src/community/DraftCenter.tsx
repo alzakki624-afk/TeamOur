@@ -2,9 +2,9 @@ import { useMemo } from 'react'
 import { FilePenLine, CloudOff } from 'lucide-react'
 import { useApp } from '../app'
 import { canManageProject, effectiveReviewer, type Session } from '../model'
-import { useSyncCenter } from '../SharedAccess'
+import { useSyncCenter } from '../access/SharedAccess'
 import { shared } from '../shared'
-import { localMemberLabel } from '../localAccounts'
+import { localMemberLabel } from '../access/localAccounts'
 import { draftsInTab, type LocalDraft } from './pending'
 
 const taskActions: Record<string, string> = {

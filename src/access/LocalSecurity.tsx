@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Copy, ShieldCheck } from 'lucide-react'
 import { AccessError, securityProfile, updateCredentials } from './localAccounts'
-import { Sheet } from './ui'
+import { Sheet } from '../ui'
 
 export function RecoverAccount() {
   const [login, setLogin] = useState<HTMLFormElement | null>(null)

@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
 import { seed } from '../testSupport/fixture'
-import type { Session, Space, Task } from '../model'
 import { updateSpace, visibleProjects } from '../store'
 import { occurrences, prepareTasks, scheduleOrder } from './templates'
 import {
@@ -16,7 +15,7 @@ import {
   validateTask,
 } from './workflow'
 import { beginSave, afterSave } from '../shared'
-import { effectiveReviewer, today } from '../model'
+import { effectiveReviewer, today, type Session, type Space, type Task } from '../model'
 import { correctApproval, correctionIssue } from './correction'
 import { postComment, commentThreads } from './comments'
 

@@ -1,5 +1,5 @@
-import { shared } from './shared'
-import { localMemberLabel } from './localAccounts'
+import { shared } from '../shared'
+import { localMemberLabel } from '../access/localAccounts'
 import { PriorityDetail } from './PriorityDetail'
 import { usePresets } from './presets'
 import {
@@ -9,7 +9,7 @@ import {
   resolveScope,
   reviewQueue,
 } from './dashboardActions'
-import { riskMatches } from './insights/riskSummary'
+import { riskMatches } from '../insights/riskSummary'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowRight,
@@ -32,14 +32,15 @@ import {
   SlidersHorizontal,
   UsersRound,
   X,
+  PanelsTopLeft,
+  Scan,
   type LucideIcon,
 } from 'lucide-react'
-import { roleLabel, displayName } from './labels'
+import { roleLabel, displayName } from '../labels'
 import { Briefing } from './Briefing'
-import { PanelsTopLeft, Scan } from 'lucide-react'
-import { useApp } from './app'
-import { Avatar, Empty, ProjectPicker, Search, Sheet } from './ui'
-import { ago, canManageProject, today, dateLabel, type Status, type Task } from './model'
+import { useApp } from '../app'
+import { Avatar, Empty, ProjectPicker, Search, Sheet } from '../ui'
+import { ago, canManageProject, today, dateLabel, type Status, type Task } from '../model'
 import {
   actionDue,
   load,
@@ -49,9 +50,9 @@ import {
   dueLabel,
   delaying,
   pendingRevision,
-} from './insights/engine'
-import { read, remember } from './store'
-import './styles/dashboard.css'
+} from '../insights/engine'
+import { read, remember } from '../store'
+import '../styles/dashboard.css'
 
 export function ActivityPanel({
   compact = false,

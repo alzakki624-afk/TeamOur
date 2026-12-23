@@ -2,9 +2,9 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { AssistantActions, localAction } from './AssistantActions'
-import { AppContext } from './app'
-import type { Session } from './model'
-import { seed } from './testSupport/fixture'
+import { AppContext } from '../app'
+import type { Session } from '../model'
+import { seed } from '../testSupport/fixture'
 
 describe('Perintah lokal asisten', () => {
   it.each([

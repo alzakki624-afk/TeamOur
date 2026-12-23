@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { read, remember } from './store'
+import { read, remember } from '../store'
 
 export type Preset = {
   label: string

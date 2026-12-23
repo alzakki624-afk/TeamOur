@@ -11,9 +11,9 @@ import {
   ShieldAlert,
   Users,
 } from 'lucide-react'
-import { useApp } from './app'
-import type { Page } from './model'
-import { menuLabels as names, normalizedLabels, type MenuTerms as Terms } from './appearance'
+import { useApp } from '../app'
+import type { Page } from '../model'
+import { menuLabels as names, normalizedLabels, type MenuTerms as Terms } from '../appearance'
 import { updateLabels, useMenuLabels } from './adaptive'
 
 export const menuIcons = {

@@ -27,7 +27,7 @@ import { useState } from 'react'
 import { useApp } from '../app'
 import { CapacityBadge } from '../community/CapacityBadge'
 import { afterSave, shared } from '../shared'
-import { localMemberLabel } from '../localAccounts'
+import { localMemberLabel } from '../access/localAccounts'
 import { roleLabel } from '../labels'
 import {
   canManageProject,

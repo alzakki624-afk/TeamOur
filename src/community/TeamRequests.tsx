@@ -10,7 +10,7 @@ import {
   type TeamRequest,
 } from '../model'
 import { afterSave } from '../shared'
-import { useSaving } from '../SharedAccess'
+import { useSaving } from '../access/SharedAccess'
 import { displayName as identify } from '../labels'
 import { useDraft } from './useDraft'
 import { useView } from './useView'

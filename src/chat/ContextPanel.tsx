@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import type { ChatThread } from '../chatHistory'
-import type { ChatFile } from '../chatFiles'
+import type { ChatThread } from './chatHistory'
+import type { ChatFile } from './chatFiles'
 export function ContextPanel({
   thread,
   access,

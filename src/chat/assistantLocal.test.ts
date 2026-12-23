@@ -3,7 +3,7 @@ import { seed } from '../testSupport/fixture'
 import { activeEntries, matchProjects, matchSop, type LibraryRecord } from '../knowledge/library'
 import { accessKey, parsePriority, priorityPreview, commitPriority } from './priorities'
 import { today, type Session, type Space } from '../model'
-import { upsertChat } from '../chatHistory'
+import { upsertChat } from './chatHistory'
 function state() {
   const db = seed()
   const me = db.users.find((u) => u.role === 'Owner')!

@@ -1,5 +1,5 @@
-import { effectiveReviewer, today, type Evidence, type Project, type Task, type User } from './model'
-import { actionDue, priority, type Risk } from './insights/engine'
+import { effectiveReviewer, today, type Evidence, type Project, type Task, type User } from '../model'
+import { actionDue, priority, type Risk } from '../insights/engine'
 
 export function pendingProofs(items: Evidence[]) {
   const pending = new Map<string, Evidence>()

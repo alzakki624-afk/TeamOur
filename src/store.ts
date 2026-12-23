@@ -7,7 +7,7 @@ import { validateSpace, readArchive } from './validation'
 import { unpack, writeSnapshot } from './segments'
 import { noteReadyTasks, recipientsFor } from './community/inbox'
 import { profileIssue, rosterFields } from './community/profileFields'
-import { emptyAccountSpace, localAccount, workspaceKey } from './localAccounts'
+import { emptyAccountSpace, localAccount, workspaceKey } from './access/localAccounts'
 
 export interface Data {
   revision: string

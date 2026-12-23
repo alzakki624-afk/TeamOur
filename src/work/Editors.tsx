@@ -4,10 +4,18 @@ import { afterSave } from '../shared'
 import { available as hoursAvailable, scheduledHours, load } from '../insights/engine'
 import { roleLabel } from '../labels'
 import { checkAllocation, personLabel, scheduleWarnings, shiftSeries } from './schedule'
-import { canManageProject } from '../model'
+import {
+  canManageProject,
+  today,
+  dateLabel,
+  uid,
+  formatHours,
+  type Space,
+  type Project,
+  type Task,
+} from '../model'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useApp } from '../app'
-import { today, dateLabel, uid, formatHours, type Space, type Project, type Task } from '../model'
 import { useDraft } from './Draft'
 import { occurrences, prepareTasks, scheduleOrder, templates, templateKeys } from './templates'
 import { Avatar, Empty, Sheet } from '../ui'

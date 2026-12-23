@@ -1,15 +1,29 @@
+# Dependensi, hasil build dan pengujian
 node_modules/
 dist/
-.env*
-!.env.example
+coverage/
+*.tsbuildinfo
 tmp/
 test-results/
 playwright-report/
+blob-report/
 *.log
-output/
+
+# Data privat dan konfigurasi mesin
+.env*
+!.env.example
 .teamour/
+.vercel/
 *.key
 *.pem
+workspace.json
+workspace.before-service-*.json
+
+# Panduan, arsip rilis dan referensi lomba lokal
+output/
+/Dokumen Pendukung/
+/*.zip
+/*.webm
 /*.jpeg
 /*.pdf
 /DESIGN.md

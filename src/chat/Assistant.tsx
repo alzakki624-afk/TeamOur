@@ -1,14 +1,14 @@
 import { ArrowUpRight, ListChecks } from 'lucide-react'
-import { priority } from './knowledge/answer'
-import { isWritable } from './work/workflow'
-import { useApp } from './app'
+import { priority } from '../knowledge/answer'
+import { isWritable } from '../work/workflow'
+import { useApp } from '../app'
 import { Conversation } from './Conversation'
 import { chatScope } from './chatHistory'
-import { counts } from './dattio.mjs'
-import { dateLabel } from './model'
-import { shared } from './shared'
-import { Sheet } from './ui'
-import './styles/conversation.css'
+import { counts } from '../dattio.mjs'
+import { dateLabel } from '../model'
+import { shared } from '../shared'
+import { Sheet } from '../ui'
+import '../styles/conversation.css'
 
 export function Assistant() {
   const { db, me, close } = useApp()

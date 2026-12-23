@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ChevronDown, ChevronLeft, ChevronRight, ArrowUpRight } from 'lucide-react'
-import { read, remember } from './store'
-import { today, type EventLog } from './model'
+import { read, remember } from '../store'
+import { today, type EventLog } from '../model'
 
 export function dailyActivity(events: EventLog[], days: number, now = today()) {
   const start = new Date(now + 'T12:00:00')

@@ -1,12 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import { AccessError, authenticate, enterAccount, type Registration } from './localAccounts'
-import { startPage } from './StartPreference'
+import { startPage } from '../display/StartPreference'
 import { spaceNameLimit, ThemeButton } from './Welcome'
-import { Brand } from './ui'
+import { Brand } from '../ui'
 import { AccessPreview } from './AccessPreview'
 import { RecoverAccount } from './LocalSecurity'
-import './styles/access.css'
+import '../styles/access.css'
 
 type Props = { register: boolean; navigate: (path: string) => void }
 type Problem = { field?: string; message: string }

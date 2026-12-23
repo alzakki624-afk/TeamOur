@@ -17,7 +17,7 @@ import {
 import { useApp } from '../app'
 import { dateLabel, today } from '../model'
 import { shared } from '../shared'
-import { AssistantActions } from '../AssistantActions'
+import { AssistantActions } from '../chat/AssistantActions'
 import {
   category,
   area,

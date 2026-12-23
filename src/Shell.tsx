@@ -1,7 +1,7 @@
 import './styles/workTools.css'
-import { useTerms } from './WorkspaceTerms'
+import { useTerms } from './display/WorkspaceTerms'
 import { createPortal } from 'react-dom'
-import { pendingProofs } from './dashboardActions'
+import { pendingProofs } from './home/dashboardActions'
 import {
   useEffect,
   useLayoutEffect,
@@ -41,24 +41,23 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { roleLabel, displayName } from './labels'
-import { effectiveReviewer } from './model'
+import { effectiveReviewer, type Page, type Space } from './model'
 import { useApp } from './app'
-import { useAdaptive, updateAdaptive } from './adaptive'
+import { useAdaptive, updateAdaptive } from './display/adaptive'
 import { Avatar, Brand, Empty, Sheet, ProjectPicker } from './ui'
-import { ThemeButton } from './Welcome'
-import { type Page, type Space } from './model'
+import { ThemeButton } from './access/Welcome'
 
 import { Settings, ProfilePage, Workspace, Team, Activity, Notifications } from './community'
 import { Projects, ProjectDetail, MyTasks, EvidenceCenter, WorkSheet } from './work'
 import { inboxFor } from './community/inbox'
 import { shared } from './shared'
-import { localAccount } from './localAccounts'
+import { localAccount } from './access/localAccounts'
 import { stats } from './insights/engine'
-import { Dashboard, GlobalSearch, ActivityPanel } from './Dashboard'
+import { Dashboard, GlobalSearch, ActivityPanel } from './home/Dashboard'
 import './styles/shell.css'
 import './styles/material.css'
 import './styles/island.css'
-import { useGlassSelection } from './useGlassSelection'
+import { useGlassSelection } from './display/useGlassSelection'
 import './styles/controls.css'
 import './styles/frame.css'
 
@@ -66,7 +65,7 @@ const Operations = lazy(() =>
   import('./operations/OperationsPanel').then((m) => ({ default: m.OperationsPanel })),
 )
 const Outcomes = lazy(() => import('./insights/Outcomes').then((m) => ({ default: m.Outcomes })))
-const Assistant = lazy(() => import('./Assistant').then((m) => ({ default: m.Assistant })))
+const Assistant = lazy(() => import('./chat/Assistant').then((m) => ({ default: m.Assistant })))
 const Intelligence = lazy(() => import('./insights').then((m) => ({ default: m.Intelligence })))
 const Risks = lazy(() => import('./insights').then((m) => ({ default: m.Risks })))
 const Reports = lazy(() => import('./insights').then((m) => ({ default: m.Reports })))

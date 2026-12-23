@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Headphones, RefreshCw, Server } from 'lucide-react'
 import { useApp } from '../app'
 import { roleLabel } from '../labels'
-import { useServiceAccount } from '../SharedAccess'
+import { useServiceAccount } from '../access/SharedAccess'
 import { api } from '../shared'
 import { Sheet } from '../ui'
 

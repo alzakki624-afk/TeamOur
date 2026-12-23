@@ -1,9 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useEffect, useRef, useState } from 'react'
 import { useApp } from '../app'
-import { workspaceSize, spaceLimit } from '../syncPreview'
+import { workspaceSize, spaceLimit } from '../access/syncPreview'
 import { shared } from '../shared'
 import { FileDown, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
 import type { Evidence } from '../model'
 type Attachment = NonNullable<Evidence['attachment']>
 import { localAttachmentLimit, privateAttachmentLimit } from '../limits'

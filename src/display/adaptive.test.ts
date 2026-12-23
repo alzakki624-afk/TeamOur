@@ -20,7 +20,7 @@ import {
   normalizedLabels,
   parseAppearance,
   savedLabels,
-} from './appearance'
+} from '../appearance'
 
 describe('Preferensi tampilan adaptif', () => {
   it('mempertahankan pilihan sebelumnya dan mengisi nilai awal untuk bidang baru', () => {
@@ -146,7 +146,12 @@ describe('Preferensi tampilan adaptif', () => {
     expect(savedLabels({ ...labels, team: 'Catatan', reports: 'catatan' })).toBeUndefined()
     expect(normalizedLabels(labels)).toBeUndefined()
     expect(
-      parseAppearance({ revision: 2, mode: 'clear', reading: encodeAdaptive(parseAdaptive('')), labels }),
+      parseAppearance({
+        revision: 2,
+        mode: 'clear',
+        reading: encodeAdaptive(parseAdaptive('')),
+        labels,
+      }),
     ).toBeUndefined()
   })
   it('mempertahankan nama lain jika nama bawaan yang dipulihkan sudah terpakai', () => {
@@ -168,7 +173,12 @@ describe('Preferensi tampilan adaptif', () => {
     const labels = { projects: 'Beranda', reports: 'Rekap' }
     try {
       activateAppearance(scope)
-      receiveAppearance({ revision: 1, mode: 'tinted', reading: encodeAdaptive(parseAdaptive('')), labels })
+      receiveAppearance({
+        revision: 1,
+        mode: 'tinted',
+        reading: encodeAdaptive(parseAdaptive('')),
+        labels,
+      })
       expect(data.get('teamour.terms.' + scope)).toBe('{"reports":"Rekap"}')
       expect(data.get('teamour.mode.' + scope)).toBe('tinted')
       expect(updateLabels(labels)).toBe(false)

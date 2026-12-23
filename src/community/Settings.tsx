@@ -1,7 +1,7 @@
 import { AdminPanel, SupportPanel } from '../admin/AdminPanel'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
-import { localAccount } from '../localAccounts'
-import { AccountSecurity } from '../LocalSecurity'
+import { localAccount } from '../access/localAccounts'
+import { AccountSecurity } from '../access/LocalSecurity'
 import { formatHours } from '../model'
 import { PrivateBackup } from './PrivateBackup'
 import { LogOut, SunMoon, Bell, Database, Monitor, Sun, Moon } from 'lucide-react'
@@ -9,9 +9,9 @@ import { useApp, useDisplay } from '../app'
 import { PageHeader, Sheet } from '../ui'
 import { BackupTools } from '../BackupTools'
 import { afterSave, shared } from '../shared'
-import { StartPreference } from '../StartPreference'
-import { ReadingPreferences } from '../ReadingPreferences'
-import { EmailVerification } from '../SharedAccess'
+import { StartPreference } from '../display/StartPreference'
+import { ReadingPreferences } from '../display/ReadingPreferences'
+import { EmailVerification } from '../access/SharedAccess'
 import { DraftCenter } from './DraftCenter'
 import { Profile } from './Profile'
 import { DeviceAlerts } from './DeviceAlerts'
@@ -227,7 +227,7 @@ export function ModePicker() {
     <fieldset className="cm-modes">
       <legend className="sr-only">Tema aplikasi</legend>
       {options.map(({ value, title }) => (
-        <label key={value} className={`cm-mode cm-mode-${value}`}>
+        <label key={value} className="cm-mode">
           <span className="row cm-mode-name">
             {value === 'system' ? (
               <Monitor size={17} />

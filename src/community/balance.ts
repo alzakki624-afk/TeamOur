@@ -1,5 +1,4 @@
-import type { Project, Space, Task, User } from '../model'
-import { canManageProject } from '../model'
+import { canManageProject, type Project, type Space, type Task, type User } from '../model'
 import { type load, workloadWeeks } from '../insights/engine'
 import { isLocked, validateTask } from '../work/workflow'
 

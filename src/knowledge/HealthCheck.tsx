@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { chatEndpoint } from '../chatRequest'
+import { chatEndpoint } from '../chat/chatRequest'
 import { shared } from '../shared'
 export function HealthCheck({ localOnly }: { localOnly: boolean }) {
   const [result, tell] = useState('')

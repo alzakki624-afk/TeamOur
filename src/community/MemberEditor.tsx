@@ -4,10 +4,10 @@ import { useApp } from '../app'
 import { dateLabel, today, uid, formatHours, type Role, type User } from '../model'
 import { readData } from '../store'
 import { afterSave, shared } from '../shared'
-import { localMemberLabel } from '../localAccounts'
+import { localMemberLabel } from '../access/localAccounts'
 import { suggestedHours } from './requests'
 import { roleLabel } from '../labels'
-import { usePending, useSaving } from '../SharedAccess'
+import { usePending, useSaving } from '../access/SharedAccess'
 import { Avatar, Sheet } from '../ui'
 import {
   accountLabel,

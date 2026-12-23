@@ -16,15 +16,15 @@ import {
   workspaceSize,
   type TaskSelection,
 } from './syncPreview'
-import { getMode } from './adaptive'
-import { ReadingPreferences } from './ReadingPreferences'
-import { api, beginSave, type SharedSession, type Snapshot as BaseSnapshot } from './shared'
-import { useApp } from './app'
-import { Brand, Sheet } from './ui'
+import { getMode } from '../display/adaptive'
+import { ReadingPreferences } from '../display/ReadingPreferences'
+import { api, beginSave, type SharedSession, type Snapshot as BaseSnapshot } from '../shared'
+import { useApp } from '../app'
+import { Brand, Sheet } from '../ui'
 import { AppearanceButton, capacityLimits, spaceNameLimit } from './Welcome'
-import { read, remember } from './store'
-import { suggestedHours } from './community/requests'
-import { personalUpdate } from './community/personal'
+import { read, remember } from '../store'
+import { suggestedHours } from '../community/requests'
+import { personalUpdate } from '../community/personal'
 import {
   enqueue,
   mayRetry,
@@ -33,7 +33,7 @@ import {
   saveUnsent,
   openUnsent,
   type Unsent,
-} from './community/pending'
+} from '../community/pending'
 
 export type { SharedSession }
 type Invitation = {

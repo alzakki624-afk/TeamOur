@@ -1,7 +1,7 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react'
-import { read, remember } from './store'
-import type { Mode } from './model'
-import { api } from './shared'
+import { read, remember } from '../store'
+import type { Mode } from '../model'
+import { api } from '../shared'
 import {
   encodeAdaptive,
   getMode,
@@ -14,8 +14,8 @@ import {
   type Appearance,
   type GlassControl,
   type MenuTerms,
-} from './appearance'
-export { encodeAdaptive, getMode, parseAdaptive, type Adaptive } from './appearance'
+} from '../appearance'
+export { encodeAdaptive, getMode, parseAdaptive, type Adaptive } from '../appearance'
 
 const readingKey = 'teamour.reading'
 const modeKey = 'teamour.mode'

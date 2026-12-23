@@ -812,98 +812,6 @@
 .cm-mode-name input[type='radio'] {
   margin-left: auto;
 }
-.cm-preview {
-  display: block;
-  position: relative;
-  overflow: hidden;
-  border-radius: 4px;
-  height: clamp(118px, 13vw, 180px);
-}
-.cm-frame {
-  --tile: rgb(255 255 255 / 0.82);
-  --ink: #233e7a;
-  --mark: #1f5fff;
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: 21% 1fr 23%;
-  gap: 5%;
-  padding: 5%;
-  background: #dce4ee;
-}
-.cm-frame-dark {
-  --tile: rgb(36 59 98 / 0.9);
-  --ink: #dfecff;
-  --mark: #8cbaff;
-  background: #202a38;
-}
-.cm-mode-system .cm-frame-dark {
-  clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%);
-}
-.cm-frame-nav,
-.cm-frame-feed {
-  display: flex;
-  flex-direction: column;
-  gap: 9%;
-  padding: 18%;
-  background: var(--tile);
-  border-radius: 5px;
-}
-.cm-frame i {
-  height: 5%;
-  background: var(--ink);
-  opacity: 0.4;
-  border-radius: 6px;
-}
-.cm-frame-nav i:first-child {
-  background: var(--mark);
-  opacity: 1;
-  height: 8%;
-}
-.cm-frame-nav i:last-child,
-.cm-frame-feed i:last-child {
-  margin-top: auto;
-  height: 11%;
-}
-.cm-frame-feed i:last-child {
-  background: var(--mark);
-  opacity: 1;
-}
-.cm-frame-main {
-  display: flex;
-  flex-direction: column;
-  gap: 8%;
-  align-items: center;
-  justify-content: center;
-}
-.cm-frame-main > span:first-child {
-  width: 23%;
-  aspect-ratio: 1;
-  transform: rotate(35deg);
-  background: linear-gradient(45deg, var(--mark), #9ce4ff);
-  border-radius: 34%;
-}
-.cm-frame-main > i {
-  width: 75%;
-  opacity: 0.85;
-}
-.cm-frame-main > i:nth-child(3) {
-  width: 48%;
-  opacity: 0.4;
-}
-.cm-frame-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 7%;
-  width: 100%;
-  height: 25%;
-}
-.cm-frame-tiles i {
-  height: 100%;
-  background: var(--tile);
-  opacity: 1;
-  border-radius: 3px;
-}
 @container community (max-width: 755px) {
   .cm-settings {
     grid-template-columns: 1fr;
@@ -923,10 +831,6 @@
     flex: 1;
     padding: 0;
   }
-  .cm-preview {
-    width: 25%;
-    height: 56px;
-  }
   .cm-mode-name svg {
     display: block;
   }
@@ -943,10 +847,6 @@
 .sheet-body .cm-mode-name {
   flex: 1;
   padding: 0;
-}
-.sheet-body .cm-preview {
-  width: 26%;
-  height: 68px;
 }
 @media (prefers-reduced-motion: reduce) {
   .cm-action,

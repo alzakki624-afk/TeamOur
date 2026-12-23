@@ -1,11 +1,11 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowUpRight, Plus, FolderKanban, Users, ShieldAlert, PanelsTopLeft } from 'lucide-react'
-import { useApp } from './app'
+import { useApp } from '../app'
 import { ActivityGraph, chartMemory } from './ActivityGraph'
-import { activityTarget } from './community/inbox'
-import { ProjectPicker } from './ui'
-import { useGlassSelection } from './useGlassSelection'
-import './styles/briefing.css'
+import { activityTarget } from '../community/inbox'
+import { ProjectPicker } from '../ui'
+import { useGlassSelection } from '../display/useGlassSelection'
+import '../styles/briefing.css'
 
 type View = 'work' | 'summary' | 'activity'
 export function Briefing({

@@ -14,10 +14,17 @@ import {
   LayoutGrid,
 } from 'lucide-react'
 import { useApp } from '../app'
-import { canManageProject, effectiveReviewer } from '../model'
+import {
+  canManageProject,
+  effectiveReviewer,
+  dateLabel,
+  today,
+  formatHours as number,
+  type User,
+  type Project,
+} from '../model'
 import { displayName, roleLabel } from '../labels'
 import { actionDue, dailyLoad, load, workloadWeeks } from '../insights/engine'
-import { dateLabel, today, formatHours as number, type User, type Project } from '../model'
 import { afterSave } from '../shared'
 import { Avatar, Empty, PageHeader, ProjectPicker, Sheet, Search } from '../ui'
 import { matchesMember } from './members'

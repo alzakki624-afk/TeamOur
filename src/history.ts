@@ -1,5 +1,4 @@
-import type { Space } from './model'
-import { uid } from './model'
+import { uid, type Space } from './model'
 import { parseBackup } from './validation'
 
 export type Version = { id: string; space: string; at: number; raw: string }

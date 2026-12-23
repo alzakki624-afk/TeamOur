@@ -1,8 +1,8 @@
-import { useApp } from './app'
-import { diagnose } from './knowledge/diagnostics'
-import type { KnowledgeAction } from './knowledge/answer'
-import { canManageProject, type Page, type Session } from './model'
-import { isWritable } from './work/workflow'
+import { useApp } from '../app'
+import { diagnose } from '../knowledge/diagnostics'
+import type { KnowledgeAction } from '../knowledge/answer'
+import { canManageProject, type Page, type Session } from '../model'
+import { isWritable } from '../work/workflow'
 
 const destinations = {
   dashboard: ['Beranda', 'dashboard', 'dasbor'],

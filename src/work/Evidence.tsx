@@ -2,7 +2,7 @@ import { Check, ChevronRight, Clock3, ExternalLink, FileText, RotateCcw } from '
 import { useEffect, useRef, useState } from 'react'
 import { afterSave } from '../shared'
 import { useApp } from '../app'
-import { useAdaptive } from '../adaptive'
+import { useAdaptive } from '../display/adaptive'
 import {
   ago,
   canManageProject,
@@ -18,9 +18,16 @@ import { Avatar, Empty, PageHeader, ProjectPicker } from '../ui'
 import { StatusBadge, Tabs, useFormErrors } from './Controls'
 import { AttachmentPreview } from './Attachment'
 import { useDraft } from './Draft'
-import { canSubmit, canReview, isWritable, review, evidenceQueue } from './workflow'
+import {
+  canSubmit,
+  canReview,
+  isWritable,
+  review,
+  evidenceQueue,
+  canWork,
+  validReviewer,
+} from './workflow'
 import { postComment } from './comments'
-import { canWork, validReviewer } from './workflow'
 import { TaskAction } from './TaskActions'
 import { decisionDay, matchesReviewDate } from './find'
 

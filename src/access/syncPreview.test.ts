@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest'
 import { workspaceSize, taskDifferences, prepareTaskMerge, type TaskSelection } from './syncPreview'
-import { seed } from './testSupport/fixture'
-import { rememberChange } from './community/pending'
-import { dailyActivity } from './ActivityGraph'
-import { type Snapshot } from './shared'
-import { today, type EventLog } from './model'
+import { seed } from '../testSupport/fixture'
+import { rememberChange } from '../community/pending'
+import { dailyActivity } from '../home/ActivityGraph'
+import { type Snapshot } from '../shared'
+import { today, type EventLog } from '../model'
 const data = () => ({ revision: 'v1', spaces: [seed()] })
 const session = (): Snapshot => ({ data: data(), userId: 'andi', pending: [] })
 function conflict() {

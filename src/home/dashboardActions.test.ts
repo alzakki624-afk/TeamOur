@@ -1,7 +1,13 @@
 import { expect, test } from 'vitest'
-import { today, type Evidence, type Task } from './model'
-import { seed } from './testSupport/fixture'
-import { compareActions, needsAttention, pendingProofs, resolveScope, reviewQueue } from './dashboardActions'
+import { today, type Evidence, type Task } from '../model'
+import { seed } from '../testSupport/fixture'
+import {
+  compareActions,
+  needsAttention,
+  pendingProofs,
+  resolveScope,
+  reviewQueue,
+} from './dashboardActions'
 
 test('Tugas yang belum dimulai masuk antrean pada hari tenggat', () => {
   const task: Task = { ...seed().tasks[0], status: 'Belum mulai', due: today(), priority: 'Kritis' }
@@ -25,8 +31,17 @@ test('Urutan kiriman tidak mengubah penerima delegasi atau waktu tinjauan', () =
   const task = db.tasks.find((t) => t.id === 'plan')!
   const latest = db.evidence.find((e) => e.taskId === task.id)!
   const old: Evidence = { ...latest, id: 'lama', status: 'Perlu revisi', at: latest.at - 2000 }
-  task.delegation = { by: task.reviewer, to: 'eka', evidenceId: latest.id, until: today(1), reason: 'Cuti' }
-  for (const items of [[latest, old], [old, latest]]) {
+  task.delegation = {
+    by: task.reviewer,
+    to: 'eka',
+    evidenceId: latest.id,
+    until: today(1),
+    reason: 'Cuti',
+  }
+  for (const items of [
+    [latest, old],
+    [old, latest],
+  ]) {
     const proofs = pendingProofs(items)
     expect(proofs.get(task.id)).toBe(latest)
     expect(reviewQueue([task], task.reviewer, proofs)).toEqual([])

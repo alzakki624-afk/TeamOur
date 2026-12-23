@@ -75,6 +75,24 @@ npm run preview
 
 Untuk memeriksa tata letak dan kontras, biarkan pratinjau aktif. Di terminal kedua jalankan `npm run test:layout` dan `npm run test:contrast`. Untuk memperbarui gambar pratinjau dari data pengujian di pratinjau lokal, gunakan `node scripts/capture-previews.mjs` lalu ulangi build.
 
+### Peta kode
+
+Mulai dari [main.tsx](src/main.tsx) untuk proses awal, [Application.tsx](src/Application.tsx) untuk sesi, dan [Shell.tsx](src/Shell.tsx) untuk navigasi. Tes unit berada di dekat modul yang diuji.
+
+| Area | Lokasi |
+| --- | --- |
+| Masuk, daftar, akses tim dan pemeriksaan sinkronisasi | [src/access](src/access) |
+| Beranda, grafik aktivitas dan prioritas | [src/home](src/home) |
+| Pengaturan tampilan, efek kaca dan halaman awal | [src/display](src/display) dan [src/styles](src/styles) |
+| Percakapan, berkas, riwayat dan pengetahuan lokal | [src/chat](src/chat) dan [src/knowledge](src/knowledge) |
+| Proyek, tugas, bukti dan alat kerja | [src/work](src/work) dan [src/operations](src/operations) |
+| Profil, anggota, pengaturan dan bantuan | [src/community](src/community) dan [src/admin](src/admin) |
+| Risiko, beban kerja dan laporan | [src/insights](src/insights) |
+| Server tim dan penghubung AI untuk situs statis | [server](server) dan [gateway](gateway) |
+| Aset, uji peramban dan alat pengemasan | [public](public), [tests](tests) dan [scripts](scripts) |
+
+Saat memperbarui aturan data, periksa juga [model](src/model.ts), [validasi](src/validation.ts) dan [preferensi tampilan](src/appearance.ts). Modul tersebut digunakan oleh peramban dan server. Jalankan `npm test` dan `npm run test:server` setelah perubahan.
+
 Pengujian interaksi memakai Google Chrome lokal dan profil peramban terpisah. Server uji dijalankan otomatis bila port pengembangan belum dipakai. Gunakan alamat HTTP yang tampil saat pratinjau, karena membuka berkas HTML langsung tidak menjalankan modul aplikasi.
 
 ## 7. Pengujian fungsional

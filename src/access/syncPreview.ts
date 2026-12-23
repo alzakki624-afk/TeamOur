@@ -1,9 +1,9 @@
-import { canManageProject, today, uid, type Task, type Space } from './model'
-import type { Snapshot } from './shared'
-import { sameSession, type Unsent } from './community/pending'
-import { updateSpace } from './store'
-import { checkAllocation, personLabel, scheduleWarnings } from './work/schedule'
-import { isLocked, isWritable, needsRevision, transitionError, validateTask } from './work/workflow'
+import { canManageProject, today, uid, type Task, type Space } from '../model'
+import type { Snapshot } from '../shared'
+import { sameSession, type Unsent } from '../community/pending'
+import { updateSpace } from '../store'
+import { checkAllocation, personLabel, scheduleWarnings } from '../work/schedule'
+import { isLocked, isWritable, needsRevision, transitionError, validateTask } from '../work/workflow'
 
 const fields = {
   title: 'Judul',

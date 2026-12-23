@@ -1,5 +1,5 @@
-import { useApp } from './app'
-import { dateLabel } from './model'
+import { useApp } from '../app'
+import { dateLabel } from '../model'
 import { ClipboardCheck } from 'lucide-react'
 
 export function PriorityDetail({

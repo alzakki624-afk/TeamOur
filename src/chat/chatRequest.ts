@@ -1,4 +1,4 @@
-import type { ChatMessage, counts } from './dattio.mjs'
+import type { ChatMessage, counts } from '../dattio.mjs'
 import type { ChatFile } from './chatFiles'
 
 export const chatEndpoint = 'https://teamour.baku-hisap-part94.chatgpt.site/api/chat'

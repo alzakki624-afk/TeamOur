@@ -1,7 +1,19 @@
 import { shared } from '../shared'
 import { encodedLimit, localAttachmentLimit, privateAttachmentLimit } from '../limits'
-import type { Evidence, Priority, Project, Session, Status, Task, User } from '../model'
-import { canManageProject, effectiveReviewer, formatHours, uid, today } from '../model'
+import {
+  canManageProject,
+  effectiveReviewer,
+  formatHours,
+  uid,
+  today,
+  type Evidence,
+  type Priority,
+  type Project,
+  type Session,
+  type Status,
+  type Task,
+  type User,
+} from '../model'
 import { needsRevision, validRevisionHours } from './revision'
 import { affected } from '../insights/engine'
 
