@@ -1,10 +1,9 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test } from '@playwright/test'
 
 test('Estimasi revisi tersimpan di ponsel tanpa mengubah progres atau jam awal', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pemilik' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, 'Pemilik')
   await expect(page.locator('.home')).toBeVisible()
   await page.goto('/#/app/my-tasks')
   const card = page.getByRole('article').filter({ hasText: 'Landing Copy' })

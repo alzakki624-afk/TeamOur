@@ -1,3 +1,4 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const project = 'Pameran Kampus'
@@ -66,9 +67,7 @@ for (const mobile of [false, true]) {
         await expect(main.getByText('Denah versi ' + round)).toBeVisible()
       }
 
-      await page.goto('/#/demo')
-      await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-      await button(page, 'Masuk').click()
+      await enterWorkspace(page)
       await expect(greeting('Andi')).toBeVisible()
       await button(nav, 'Proyek').click()
       await button(main, 'Buat proyek').click()

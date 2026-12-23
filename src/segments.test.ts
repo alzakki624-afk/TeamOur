@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { seed } from './testSupport/fixture'
 import { initialData, dataKey } from './store'
 import { unpack, writeSnapshot, recoveryFile } from './segments'
 import { copyWorkspace, parseBackup, readArchive } from './validation'
@@ -10,7 +11,7 @@ function setup() {
     setItem: (id: string, value: string) => files.set(id, value),
     removeItem: (id: string) => files.delete(id),
   } as unknown as Storage
-  const data = initialData()
+  const data = initialData(seed())
   const other = copyWorkspace(data.spaces[0], 'Salinan', 'aurora')
   other.id = 'extra'
   data.spaces.push(other)

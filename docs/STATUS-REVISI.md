@@ -13,7 +13,7 @@ Dokumen ini mendampingi audit awal. Nomor temuan tetap sama agar perubahan bisa 
 | A10, A12, A13, A22 | Pekerjaan selesai tetap memiliki riwayat saat keanggotaan berubah. Proyek kosong tidak bisa ditandai selesai. Pemulihan mengembalikan status sebelum arsip. Batalkan tugas dengan alasan lalu pulihkan dari riwayat. |
 | A16, A17, A18 | Panel utama terhubung dengan riwayat browser. Tautan langsung ke papan dapat dilanjutkan sesudah masuk. Pencarian menyimpan konteks per akun dan ruang. |
 | A19, A20, F06 | Kotak masuk menyaring aktivitas yang relevan. Penandaan dibaca menghormati daftar yang tampak. Periksa kontrol penundaan dan pembatalan tindakan. |
-| A23, F09, F10 | Hanya Owner di ruang demo dapat mengatur ulang contoh. Coba arsip, pemulihan dan alih kepemilikan. Pemulihan cadangan menghasilkan ruang baru untuk semua proyek atau satu proyek. |
+| A23, F09, F10 | Dari akun pemilik, coba arsip, pemulihan dan alih kepemilikan. Pemulihan cadangan menghasilkan ruang baru untuk semua proyek atau satu proyek. |
 | A25, A26, A27, A28, A29, A30, A31, A32, A33, F03 | Bandingkan opsi pemulihan menurut penyebab, tenggat, ketersediaan dan dampak. Dua risiko dengan penyebab sama tidak seharusnya membuat tugas ganda. Periksa riwayat keputusan saat pemicu masih aktif, muncul kembali, atau tindak lanjut dibatalkan. |
 | A34, A35, A36, A37, A38, F07 | Waktu verifikasi dipisahkan dari suntingan. Peta dan risiko memakai relasi tugas yang sama. Beban dihitung per tujuh hari dengan kapasitas dan hari tak tersedia. Target berasal dari tenggat tugas. Aktivitas mengecualikan pekerjaan yang belum dimulai di masa depan. |
 | A39, A40, A41, F08 | Laporan memuat perbandingan periode, keputusan, rincian dan unduhan CSV. Cetak memuat lampiran riwayat. Uji kembali ke periode dan proyek yang dipilih setelah melihat rincian. |
@@ -26,9 +26,9 @@ Dokumen ini mendampingi audit awal. Nomor temuan tetap sama agar perubahan bisa 
 | D07, D08, D09, D24, D30 | Judul tab mengikuti halaman. Fokus menuju konten utama setelah navigasi. Pencarian memiliki pintasan, label tindakan dan filter yang bisa diringkas. Menu ringkas mempertahankan tujuan menu lengkap. |
 | D10, D11, D12, D14, D31, D33, D34, F12 | Papan memiliki pilihan status, filter ringkas, nama pelaksana dan daftar bertahap. Definisi status diselaraskan dengan laporan. Periksa linimasa ponsel, tahapan formulir, templat sesuai jenis ruang, nama panjang dan penyimpanan filter. |
 | D13, D22, D23 | Metrik membuka rincian dan menjelaskan target atau status. Proyek kosong diberi langkah awal. Halaman keputusan dan laporan memiliki bagian yang dapat dibuka saat diperlukan. |
-| D15, D16, D17, D18, D19, F11 | Peran simulasi terlihat saat masuk. Sorotan dan tur menggunakan cuplikan aplikasi. Coba latihan peninjauan terpisah. Layar pembuka menunggu aset dan dilewati pada kunjungan ulang dalam sesi yang sama. |
-| D20, D21, F01 | Ringkasan menampilkan tindakan menurut peran, tugas yang bisa dikerjakan, hambatan, dan bukti yang perlu ditinjau. Masuk bergantian sebagai Andi dan Citra untuk membandingkan. |
-| D25, D29, F13 | Bukti contoh ditandai sebagai dokumen. Pilihan tema dokumen mengikuti preferensi pengguna. Unggah gambar atau PDF hingga 250 KB. Pratinjau langsung tersedia untuk gambar, berkas PDF dapat diunduh. |
+| D15, D16, D17, D18, D19, F11 | Periksa formulir Masuk dan Daftar pada layar sempit dan lebar. Setelah mendaftar, mulai dari ruang kosong. Tambahkan profil lokal untuk meninjau hasil kerja dengan dua peran. |
+| D20, D21, F01 | Ringkasan menampilkan tindakan menurut peran, tugas yang bisa dikerjakan, hambatan, dan bukti yang perlu ditinjau. Bandingkan tampilan pengelola dan anggota yang mempunyai tugas aktif. |
+| D25, D29, F13 | Batas gabungan gambar dan PDF per bukti adalah 250 KB untuk akun lokal dan 2 MB untuk tim privat. Pratinjau langsung tersedia untuk gambar, berkas PDF dapat diunduh. |
 | D26, D27, D28 | Permukaan dengan teks memakai latar lebih pekat, tepi luar dan dalam dibedakan, ukuran label dan jarak dibuat konsisten. Periksa kedua palet dengan tema perangkat. |
 
 ## Penyimpanan dan batas pengujian
@@ -37,9 +37,11 @@ Dokumen ini mendampingi audit awal. Nomor temuan tetap sama agar perubahan bisa 
 - **Q03 dan Q04**. Regresi mencakup perubahan dua tab, izin, bukti, risiko, navigasi keyboard, peran, dan pemulihan. Pemeriksaan otomatis dan contoh visual tidak menjamin seluruh kombinasi latar kaca, perangkat, zoom, dan alat bantu.
 - **Q05**. Masih perlu uji langsung di perangkat fisik, pembaca layar, dan sesi bersama pengguna nyata. Coba menyelesaikan satu siklus tugas tanpa bantuan. Catat waktu, langkah yang harus diulang, dan bagian layar yang tidak terbaca.
 - **F14**. Server privat opsional sudah diuji dengan dua sesi Chrome terpisah, satu pemilik dan satu anggota. Penyiapan, undangan sekali pakai, akses per peran dan pembaruan nama ruang diuji di satu komputer. Belum diuji sebagai layanan publik atau di dua perangkat fisik. Lihat [batasan mode tim](../server/README.md).
-- **L01, L02, L03, L04, L05**. [Demo statis](https://alzakki624-afk.github.io/TeamOur/) dan [kode sumber](https://github.com/alzakki624-afk/TeamOur) berada di akun pengembang. Identitas, ringkasan dan rekaman tetap terpisah dari repositori. Data anggota, tautan video, pengumpulan dan pernyataan orisinalitas belum diselesaikan. Periksa [daftar pengumpulan](CHECKLIST-PENGUMPULAN.md).
+- **L01, L02, L03, L04, L05**. [Situs statis](https://alzakki624-afk.github.io/TeamOur/) dan [kode sumber](https://github.com/alzakki624-afk/TeamOur) berada di akun pengembang. Identitas, ringkasan dan rekaman tetap terpisah dari repositori. Data anggota, tautan video, pengumpulan dan pernyataan orisinalitas belum diselesaikan. Periksa [daftar pengumpulan](CHECKLIST-PENGUMPULAN.md).
 
 ## Menjalankan pemeriksaan
+
+Hasil berikut dicatat pada versi terdahulu. Lakukan pengukuran ulang sebelum menggunakan angka ini untuk menilai versi terkini.
 
 Sebanyak 47 uji logika dan satu skenario integrasi server lulus. Pengujian tambahan di Firefox dan WebKit mencakup masuk, panel tugas pada lebar 390 piksel dan angka beranda pada lebar 1440 piksel. Angka uji perangkat seluler berasal dari simulasi ukuran layar.
 
@@ -61,4 +63,4 @@ npm run test:e2e
 
 Untuk mengulang pengukuran tata letak dan kontras, mulai pratinjau dengan `npm run preview`. Di terminal kedua, jalankan `npm run test:layout` lalu `npm run test:contrast`. Jika alamat pratinjau berbeda dari http://127.0.0.1:4173/, tetapkan `TEST_URL` ke alamat yang ditampilkan, termasuk garis miring terakhir. Hasil disimpan di folder `test-results`.
 
-Uji kontras mengambil sampel latar dari hasil render dengan teks disembunyikan, lalu membandingkan luminansinya dengan warna teks dari CSS. Pada 23 Desember 2026, pengukuran mencakup Masuk, Daftar, demo, beranda, proyek, beban tim, laporan, pengaturan dan profil. Pada lebar 320, 390 dan 1366 piksel dalam Clear dan Tinted, 1.876 sampel teks memenuhi ambang yang diuji. Rasio terendah pada titik sampel adalah 5,33 banding 1. Pengukuran tidak mencakup setiap kombinasi preferensi.
+Uji kontras mengambil sampel latar dari hasil render dengan teks disembunyikan, lalu membandingkan luminansinya dengan warna teks dari CSS. Pengukuran 23 Desember 2026 mencakup layar akses versi lama, Beranda, proyek, beban tim, laporan, pengaturan dan profil. Pada lebar 320, 390 dan 1366 piksel dalam Clear dan Tinted, 1.876 sampel teks memenuhi ambang yang diuji. Rasio terendah pada titik sampel adalah 5,33 banding 1. Pengukuran tidak mencakup setiap kombinasi preferensi.

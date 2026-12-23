@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { updateSpace, visibleProjects } from './store'
-import { seed } from './seed'
+import { seed } from './testSupport/fixture'
 import { rememberChange } from './community/pending'
 
 it.each(['Owner', 'Project Manager', 'Member'])(

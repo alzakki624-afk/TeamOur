@@ -6,10 +6,7 @@ import {
   type Project,
   type Evidence,
   type EventLog,
-} from './model'
-
-// The login form simulates access locally. It never transmits credentials.
-export const demoCode = 'Demo-' + crypto.getRandomValues(new Uint32Array(1))[0].toString(36)
+} from '../model'
 
 export function seed(): Space {
   const now = Date.now()
@@ -318,7 +315,7 @@ export function seed(): Space {
         status: waiting ? 'Menunggu' : revision ? 'Perlu revisi' : 'Diterima',
         url: new URL(
           'bukti/' + t.id + '.html',
-          typeof document === 'undefined' ? 'http://localhost/' : document.baseURI,
+          typeof document === 'undefined' ? 'https://example.org/' : document.baseURI,
         ).href,
         description:
           t.id === 'plan'

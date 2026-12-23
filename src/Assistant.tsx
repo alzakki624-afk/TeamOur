@@ -15,12 +15,16 @@ export function Assistant() {
   const scope = chatScope(me.id, db.id, shared)
   return (
     <Sheet title="Asisten TeamOur" onClose={close}>
-      <Conversation key={scope} scope={scope} renderProject={(ask) => <ProjectAdvice ask={ask} />} />
+      <Conversation
+        key={scope}
+        scope={scope}
+        renderProject={(ask, localOnly) => <ProjectAdvice ask={ask} localOnly={localOnly} />}
+      />
     </Sheet>
   )
 }
 
-function ProjectAdvice({ ask }: { ask: () => void }) {
+function ProjectAdvice({ ask, localOnly }: { ask: () => void; localOnly: boolean }) {
   const { go, tasks, project, open, db } = useApp()
   const summary = counts(tasks)
   const next = project && isWritable(project) && !db.archived ? priority(tasks)[0] : undefined
@@ -49,11 +53,12 @@ function ProjectAdvice({ ask }: { ask: () => void }) {
           {project && !db.archived && (
             <>
               <p className="small muted">
-                Kirim jumlah tugas per status ke Dattio untuk mendapatkan saran. Nama dan rincian tugas
-                tetap di sini.
+                {localOnly
+                  ? 'Mode lokal aktif. Tinjau hambatan dan prioritas melalui Smart Knowledge.'
+                  : 'Kirim jumlah tugas per status ke Dattio untuk mendapatkan saran. Nama dan rincian tugas tetap di sini.'}
               </p>
               <button className="btn primary" onClick={ask}>
-                Minta saran
+                {localOnly ? 'Periksa proyek' : 'Minta saran'}
               </button>
             </>
           )}

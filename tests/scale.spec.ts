@@ -1,10 +1,9 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test } from '@playwright/test'
 
 test('Skala desktop mengubah seluruh bingkai dan membiarkan dialog tetap di layar', async ({ page }) => {
   await page.setViewportSize({ width: 1536, height: 725 })
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await page.locator('.home').waitFor()
   const sidebar = page.locator('.app-sidebar')
   const bar = page.locator('.desk-bar')

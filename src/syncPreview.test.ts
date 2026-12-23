@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { workspaceSize, taskDifferences, prepareTaskMerge, type TaskSelection } from './syncPreview'
-import { seed } from './seed'
+import { seed } from './testSupport/fixture'
 import { rememberChange } from './community/pending'
 import { dailyActivity } from './ActivityGraph'
 import { type Snapshot } from './shared'

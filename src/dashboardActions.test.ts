@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { today, type Evidence, type Task } from './model'
-import { seed } from './seed'
+import { seed } from './testSupport/fixture'
 import { compareActions, needsAttention, pendingProofs, resolveScope, reviewQueue } from './dashboardActions'
 
 test('Tugas yang belum dimulai masuk antrean pada hari tenggat', () => {

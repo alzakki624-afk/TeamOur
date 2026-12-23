@@ -1,9 +1,8 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect, type Page } from '@playwright/test'
 
 async function start(page: Page, role: string) {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: new RegExp('^' + role) }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, role)
   await expect(page.locator('.home-brief')).toBeVisible()
 }
 
@@ -75,6 +74,6 @@ test('Fokus membuka bukti yang tepat dan menyimpan pilihan per akun', async ({ p
   await page.locator('.switch-brief').click()
   await expect(page.locator('.salutation')).toBeVisible()
   await page.locator('button.profile-name:visible').first().click()
-  await page.locator('dialog .demo-account').filter({ hasText: 'Citra' }).click()
+  await page.locator('dialog .member-account').filter({ hasText: 'Citra' }).click()
   await expect(page.locator('.home-brief')).toBeVisible()
 })

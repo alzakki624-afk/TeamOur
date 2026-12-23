@@ -407,3 +407,23 @@
     transition: none;
   }
 }
+
+.conversation .chat-compose-actions {
+  flex-wrap: wrap;
+}
+.conversation .chat-compose-actions .text-link {
+  min-width: 44px;
+  padding-inline: 8px;
+  gap: 5px;
+}
+.conversation .chat-compose-actions button:disabled:not(.chat-send) {
+  opacity: 0.55;
+}
+@container sheet (max-width: 410px) {
+  .conversation .chat-compose-actions .text-link:not(.chat-local) {
+    padding-inline: 4px;
+  }
+  .conversation .chat-compose-actions .text-link:not(.chat-local) span {
+    display: none;
+  }
+}

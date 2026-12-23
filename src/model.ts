@@ -297,9 +297,7 @@ export interface Session {
   setMode: (mode: Mode) => void
   theme: 'clear' | 'tinted'
   logout: () => void
-  reset: () => void
   restore?: (space: Space, open?: boolean) => boolean
-  startSpace?: (name: string, owner: string, type: WorkspaceType, capacity?: number) => boolean
   spaces: { name: string; id: string }[]
   switchSpace: (id: string) => void
   createSpace: (name: string, description: string, type?: WorkspaceType, capacity?: number) => boolean

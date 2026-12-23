@@ -51,7 +51,6 @@
   :is(.shell, .welcome, .private-entry, .team-sheet)
   :is(
     .btn:enabled:not(.danger, .ghost, .cm-settings-menu .btn),
-    .login-cta:enabled,
     .nav-item.current,
     .mobile-links button[aria-current],
     .cm-settings-menu .btn[aria-current]
@@ -98,8 +97,7 @@
     .login-method button,
     .group-toggle,
     .workspace-select,
-    .cm-kinds button,
-    .login-cta
+    .cm-kinds button
   ):enabled:active {
   background: #050608;
   box-shadow:
@@ -124,8 +122,7 @@
       .login-method button,
       .group-toggle,
       .workspace-select,
-      .cm-kinds button,
-      .login-cta
+      .cm-kinds button
     ):enabled:hover:not(:active) {
     background:
       radial-gradient(88% 58% at 22% -18%, var(--lens-glint, #ffffff25), transparent),
@@ -151,7 +148,7 @@
     color: inherit;
   }
 }
-:root[data-theme] :is(.btn, .nav-item, .mobile-links button, .login-cta):focus-visible {
+:root[data-theme] :is(.btn, .nav-item, .mobile-links button):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }

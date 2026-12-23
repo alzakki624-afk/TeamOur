@@ -1,16 +1,16 @@
 import { chromium } from '@playwright/test'
 import { writeFileSync, mkdirSync } from 'node:fs'
+import { openScreen } from './qa-workspace.mjs'
 mkdirSync('test-results', { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
 const root = process.env.TEST_URL || 'http://127.0.0.1:4173/'
 const all = []
 try {
-  const page = await browser.newPage({ reducedMotion: 'reduce' })
+  const page = await browser.newPage({ baseURL: root, reducedMotion: 'reduce' })
   page.setDefaultTimeout(30000)
-  await page.goto(root)
-  await page.getByRole('button', { name: 'Buka demo' }).waitFor()
   for (const screen of [
     'login',
+    'daftar',
     'dashboard',
     'projects',
     'board/aurora',
@@ -28,19 +28,9 @@ try {
     'settings',
     'workspace',
     'intelligence',
-    'beranda',
-    'panduan',
+    'profile',
   ]) {
-    if (screen === 'dashboard') {
-      await page.goto(root + '#/demo')
-      await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-      await page.locator('.login-cta').click()
-      await page.locator('.home').waitFor()
-    }
-    if (!['login', 'dashboard'].includes(screen)) {
-      await page.goto(root + '#/' + (['beranda', 'panduan'].includes(screen) ? '' : 'app/') + screen)
-      await page.locator('main').first().waitFor()
-    }
+    await openScreen(page, screen)
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme })
       await page.waitForFunction(

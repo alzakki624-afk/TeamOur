@@ -27,6 +27,7 @@ import { useState } from 'react'
 import { useApp } from '../app'
 import { CapacityBadge } from '../community/CapacityBadge'
 import { afterSave, shared } from '../shared'
+import { localMemberLabel } from '../localAccounts'
 import { roleLabel } from '../labels'
 import {
   canManageProject,
@@ -559,7 +560,7 @@ function Members({ project }: { project: Project }) {
         </button>
         {me.role === 'Owner' && !db.archived && (
           <button className="btn" onClick={() => go('workspace', '~invite')}>
-            {shared ? 'Tambah calon anggota' : 'Tambah akun demo'}
+            {shared ? 'Tambah calon anggota' : localMemberLabel}
           </button>
         )}
       </div>

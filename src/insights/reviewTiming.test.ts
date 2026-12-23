@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { type Evidence, type Task, today } from '../model'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { elapsed, reviewTiming } from './reviewTiming'
 
 const db = seed()

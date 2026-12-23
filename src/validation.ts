@@ -301,9 +301,10 @@ export function validateSpace(s: Space) {
   }
   for (const t of s.tasks) visit(t.id)
   for (const e of s.evidence) {
-    const localDoc = /^ev-(req|ui|db|copy|plan)$/.test(e.id) && e.id === 'ev-' + e.taskId
-    if (localDoc && typeof document !== 'undefined')
-      e.url = new URL('bukti/' + e.taskId + '.html', document.baseURI).href
+    const localDoc =
+      typeof document !== 'undefined' &&
+      /^[-\w]+$/.test(e.taskId) &&
+      e.url === new URL('bukti/' + e.taskId + '.html', document.baseURI).href
     if (!tasks.has(e.taskId) || !Number.isFinite(e.at) || !key(e.userId))
       throw Error('Data rujukan bukti tidak sesuai.')
     if (e.criteria != null && !listOf(e.criteria, text)) throw Error('Kriteria bukti tidak valid.')

@@ -15,7 +15,7 @@
     "id": "D012",
     "status": "Revisi",
     "change": "Nama prasyarat menjadi tombol yang membuka tugas asal. Nama aksesibel menyebut tugas yang menunggu dan prasyarat.",
-    "test": "Foto papan 390 x 844 menampilkan Menunggu Backend API sekali per kartu. Uji tiap tautan saat ada dua prasyarat."
+    "test": "Pemeriksaan papan pada 390 x 844 menunjukkan nama prasyarat hanya sekali per kartu. Uji tiap tautan saat ada dua prasyarat."
   },
   {
     "id": "D013",

@@ -17,17 +17,18 @@ const thread = (n: number): ChatThread => ({
 })
 
 describe('Riwayat percakapan', () => {
-  it('memisahkan akun, ruang, demo dan server meski ada pemisah dalam ID', () => {
+  it('memisahkan akun, ruang, profil lokal dan server meski ada pemisah dalam ID', () => {
     const keys = [
       chatScope('a/b', 'c', false),
       chatScope('b', 'c/a', false),
       chatScope('b', 'c', false),
-      chatScope('b', 'lab', false),
-      chatScope('b', 'lab', true),
+      chatScope('b', 'ruang', false),
+      chatScope('b', 'ruang', true),
     ]
     expect(new Set(keys).size).toBe(keys.length)
-    expect(keys.filter((key) => key.startsWith('demo/'))).toEqual(['demo/lab/b'])
-    expect(() => chatScope('', 'lab', false)).toThrow()
+    expect(keys.at(-2)).toBe('local/ruang/b')
+    expect(keys.at(-1)).toBe('shared/ruang/b')
+    expect(() => chatScope('', 'ruang', false)).toThrow()
     expect(() => chatScope('a', '', true)).toThrow()
   })
 
@@ -62,7 +63,7 @@ describe('Riwayat percakapan', () => {
     const base = thread(2)
     const turn = {
       ...base.turns[0],
-      projectId: 'lab',
+      projectId: 'ruang',
       grants: ['save'],
       uploads: [{ body: 'isi data pribadi' }],
       attachments: ['gambar.png', 'data:image/png;base64,bytes', 'blob:mock'],

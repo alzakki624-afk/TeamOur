@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Play } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from 'lucide-react'
 import { AccessError, authenticate, enterAccount, type Registration } from './localAccounts'
 import { startPage } from './StartPreference'
 import { spaceNameLimit, ThemeButton } from './Welcome'
@@ -37,6 +37,14 @@ export function LocalAccess({ register, navigate }: Props) {
     heading.current?.focus({ preventScroll: true })
   }, [register])
 
+  useLayoutEffect(() => {
+    if (error) document.getElementById('access-error')?.scrollIntoView({ block: 'nearest' })
+  }, [error])
+  const feedback = error && (
+    <p id="access-error" role="alert" className="error">
+      {error.message}
+    </p>
+  )
   const invalid = (field: string) =>
     error?.field === field ? ({ 'aria-invalid': true, 'aria-describedby': 'access-error' } as const) : {}
 
@@ -90,22 +98,10 @@ export function LocalAccess({ register, navigate }: Props) {
   }
   return (
     <main className="welcome access-screen" data-register={register}>
-      <AccessPreview
-        key={String(register)}
-        register={register}
-        disabled={busy}
-        onTour={() => navigate('panduan')}
-      />
+      <AccessPreview key={String(register)} register={register} />
       <section className="local-entry">
         <header>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => navigate('beranda')}
-            aria-label="Beranda TeamOur"
-          >
-            <Brand />
-          </button>
+          <Brand />
           <ThemeButton />
         </header>
         <form
@@ -121,8 +117,8 @@ export function LocalAccess({ register, navigate }: Props) {
             </h1>
             <p className="muted small">
               {register
-                ? 'Akun dan data hanya tersimpan di peramban ini. Gunakan kata sandi khusus.'
-                : 'Gunakan akun terdaftar di peramban ini.'}
+                ? 'Data tersimpan di peramban ini. Gunakan kata sandi khusus.'
+                : 'Gunakan akun yang Anda daftarkan di peramban ini.'}
             </p>
           </div>
           {register && (
@@ -139,6 +135,7 @@ export function LocalAccess({ register, navigate }: Props) {
               />
             </label>
           )}
+          {error?.field === 'name' && feedback}
           <label className="field">
             Email
             <span className="auth-control">
@@ -156,6 +153,7 @@ export function LocalAccess({ register, navigate }: Props) {
               />
             </span>
           </label>
+          {error?.field === 'email' && feedback}
           <div className="field">
             <div className="password-label">
               <label htmlFor="access-password">Kata sandi</label>
@@ -189,6 +187,7 @@ export function LocalAccess({ register, navigate }: Props) {
               </button>
             </div>
           </div>
+          {error?.field === 'password' && feedback}
           {register && (
             <>
               <label className="field">
@@ -212,11 +211,7 @@ export function LocalAccess({ register, navigate }: Props) {
               </label>
             </>
           )}
-          {error && (
-            <p id="access-error" role="alert" className="error">
-              {error.message}
-            </p>
-          )}
+          {!error?.field && feedback}
           <button type="submit" className="btn primary" disabled={busy}>
             {busy ? 'Memeriksa akun...' : register ? 'Buat akun dan masuk' : 'Masuk'}
             {!busy && <ArrowRight size={17} />}
@@ -232,11 +227,6 @@ export function LocalAccess({ register, navigate }: Props) {
                 {register ? 'Masuk' : 'Daftar'}
               </button>
             </p>
-            {!register && (
-              <button type="button" disabled={busy} onClick={() => navigate('demo')}>
-                <Play size={14} aria-hidden /> Buka demo
-              </button>
-            )}
           </div>
         </form>
       </section>

@@ -1,6 +1,5 @@
 import { type Change, type EventLog, type Space, type User, uid, canManageProject } from './model'
 import { describeChanges } from './community/changes'
-import { seed } from './seed'
 import { syncRisks } from './insights/engine'
 
 import { validateSpace, readArchive } from './validation'
@@ -16,8 +15,8 @@ export interface Data {
   recovery?: 'invalid' | 'quota'
 }
 export const dataKey = workspaceKey(localAccount)
-export function initialData() {
-  const db = emptyAccountSpace() ?? seed()
+export function initialData(db = emptyAccountSpace()): Data {
+  if (!db) return { revision: '', spaces: [] }
   syncRisks(db)
   return { revision: uid(), spaces: [db] }
 }
@@ -40,6 +39,7 @@ export function readData(): Data {
   const raw = read(dataKey)
   if (!raw) {
     const data: Data = initialData()
+    if (!data.spaces.length) return data
     if (!remember(dataKey, JSON.stringify(data))) data.recovery = 'quota'
     return data
   }

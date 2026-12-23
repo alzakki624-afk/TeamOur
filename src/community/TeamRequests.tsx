@@ -83,6 +83,7 @@ export function TeamRequests() {
     (p) => ['Aktif', 'Perencanaan'].includes(p.status) && (p.manager === me.id || me.role === 'Owner'),
   )
   const returnTo = param.startsWith('handover-') ? param.slice('handover-'.length) : ''
+  const canResume = !db.archived && owned.some((p) => p.id === returnTo)
   const [handover, rememberHandover] = useView('handover', { projectId: '', day: '' })
   const [projectId, pick] = useState(returnTo)
   const [to, select] = useState('')
@@ -147,7 +148,12 @@ export function TeamRequests() {
   const [feedback, notify] = useState('')
   const root = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
-    if (!returnTo || !owned.some((p) => p.id === returnTo) || db.archived) return
+    if (!returnTo) return
+    if (!canResume) {
+      if (root.current) root.current.open = true
+      show(undefined)
+      return
+    }
     pick(returnTo)
     show('Serah terima')
     if (root.current) root.current.open = true
@@ -156,7 +162,7 @@ export function TeamRequests() {
       root.current?.scrollIntoView({ block: 'start' })
     })
     return () => cancelAnimationFrame(frame)
-  }, [returnTo])
+  }, [returnTo, canResume])
   const overlap = active.find(
     (r) => r.type === 'Cuti' && r.by === me.id && count > 0 && overlapDays(r, proposed),
   )
@@ -268,6 +274,9 @@ export function TeamRequests() {
         {pending.length > 0 && ' · ' + pending.length + ' pengajuan saya'}
       </summary>
       <div className="stack">
+        {returnTo && !canResume && (
+          <p role="status">Serah terima tidak tersedia. Periksa status proyek dan hak kelola Anda.</p>
+        )}
         {id && !selected && <p role="status">Pengajuan ini tidak tersedia untuk akun Anda.</p>}
         {feedback && <p role="status">Berhasil {feedback}.</p>}
         {!db.archived && (

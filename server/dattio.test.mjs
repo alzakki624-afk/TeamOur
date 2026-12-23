@@ -38,7 +38,7 @@ test('Tidak ada model pengganti dan pemeriksaan katalog tidak membawa kunci', as
     return mocked({ data: [{ id: 'auto' }] })
   }
   assert.ok((await catalog(request)).models.every((m) => m.id === null))
-  await assert.rejects(() => requestAdvice('demo', { name, token, request }), /tidak tersedia/)
+  await assert.rejects(() => requestAdvice('contoh', { name, token, request }), /tidak tersedia/)
   assert.equal(calls, 2)
 })
 
@@ -95,7 +95,7 @@ test('Batal sebelum mengirim hitungan bila data atau sesi berubah saat membaca k
 
 test('Kunci kosong dan jawaban dari model berbeda dihentikan', async () => {
   await assert.rejects(
-    () => requestAdvice('demo', { name, token: '', request: () => assert.fail() }),
+    () => requestAdvice('contoh', { name, token: '', request: () => assert.fail() }),
     /belum diatur/,
   )
   for (const item of [
@@ -104,7 +104,7 @@ test('Kunci kosong dan jawaban dari model berbeda dihentikan', async () => {
     { ...response, choices: [{ message: { content: token } }] },
   ]) {
     const request = async (url) => mocked(url.endsWith('models') ? { data } : item)
-    await assert.rejects(() => requestAdvice('demo', { name, token, request }), /tidak sesuai/)
+    await assert.rejects(() => requestAdvice('contoh', { name, token, request }), /tidak sesuai/)
   }
 })
 test('Saran hanya memakai hitungan proyek yang dikelola dan dibatasi per menit', async () => {
@@ -332,7 +332,7 @@ test('Rute saran dan percakapan memeriksa akses, revisi, model dan kuota', async
   await send('chat', {}, 401)
   const owner = await send('register', {
     email: 'sari@example.org',
-    password: 'demo-account-local-only',
+    password: 'contoh-account-local-only',
     token: server.setup,
     name: 'Sari',
     workspace: 'Roti',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { readArchive } from '../validation'
 import { updateSpace } from '../store'
 import { today, type EventLog, type TeamRequest } from '../model'

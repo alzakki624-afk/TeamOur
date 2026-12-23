@@ -22,9 +22,7 @@ const message = 'Riwayat tidak dapat diakses di peramban ini.'
 
 export function chatScope(userId: string, spaceId: string, shared: boolean) {
   if (!userId || !spaceId) throw Error('Akun atau ruang kerja belum dipilih.')
-  return [shared ? 'shared' : spaceId === 'lab' ? 'demo' : 'local', spaceId, userId]
-    .map(encodeURIComponent)
-    .join('/')
+  return [shared ? 'shared' : 'local', spaceId, userId].map(encodeURIComponent).join('/')
 }
 
 function clean(text: string) {
@@ -122,9 +120,4 @@ export function deleteChat(scope: string, id: string) {
 
 export function clearChats(scope: string) {
   return transaction('readwrite', (store) => store.delete(range(scope)))
-}
-
-export function clearDemoChats() {
-  const demo = IDBKeyRange.bound(['demo/'], ['demo/\uffff'])
-  return transaction('readwrite', (store) => store.delete(demo))
 }

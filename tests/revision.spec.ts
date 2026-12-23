@@ -1,13 +1,6 @@
-import { test, expect, type Page } from '@playwright/test'
+import { enterWorkspace as enter, loginAccount, registerAccount } from './workspaceAccount'
+import { test, expect } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-
-async function enter(page: Page, role = 'Pengelola proyek', path = '/#/demo') {
-  await page.goto(path)
-  if (path.includes('/app/')) await page.getByRole('button', { name: 'Buka demo' }).click()
-  await page.getByRole('radio', { name: role }).check()
-  await page.locator('.login-cta').click()
-  await expect(page.locator('.app-main')).toBeVisible()
-}
 
 test('Draf bertahan saat tab lain membaca aktivitas, saat Kembali dan Escape', async ({
   page,
@@ -20,7 +13,13 @@ test('Draf bertahan saat tab lain membaca aktivitas, saat Kembali dan Escape', a
   await open.click()
   const field = page.getByLabel('Judul tugas')
   await field.fill('Siapkan pesanan distributor')
-  const rev = () => page.evaluate(() => JSON.parse(localStorage.getItem('teamour.data.1')!).revision)
+  const rev = () =>
+    page.evaluate(
+      () =>
+        JSON.parse(
+          localStorage.getItem('teamour.personal.' + sessionStorage.getItem('teamour.localAccount'))!,
+        ).revision,
+    )
   const previous = await rev()
   await secondary.locator('.brief-nav').getByText('Aktivitas').click()
   await secondary.locator('.feed-event').first().click()
@@ -41,13 +40,9 @@ test('Draf bertahan saat tab lain membaca aktivitas, saat Kembali dan Escape', a
 for (const type of ['Usaha', 'Organisasi']) {
   test(type + ' bisa langsung membuat dan memulihkan ruang kerja', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 })
-    await page.goto('/#/demo')
-    await page.getByRole('button', { name: /Buat ruang kerja sendiri/ }).click()
-    await expect(page.getByRole('dialog')).not.toContainText(/\bNIM\b|universitas|kampus/i)
-    await page.getByLabel('Jenis ruang kerja').selectOption(type)
-    await page.getByLabel('Nama ruang kerja').fill('Selaras')
-    await page.getByLabel('Nama Anda').fill('Ari')
-    await page.getByRole('button', { name: 'Buat ruang kerja', exact: true }).click()
+    await page.goto('/#/daftar')
+    await expect(page.locator('.access-form')).not.toContainText(/\bNIM\b|universitas|kampus/i)
+    await registerAccount(page, 'Ari', 'Selaras', type)
     await expect(page).toHaveURL(/app\/workspace$/)
     await page.reload()
     await expect(page.locator('body')).toContainText('Selaras')
@@ -66,16 +61,14 @@ for (const type of ['Usaha', 'Organisasi']) {
   })
 }
 
-test('Latihan tidak mengubah ruang asli dan tautan kembali ke papan setelah masuk', async ({ page }) => {
-  await page.goto('/#/panduan')
-  await page.getByRole('button', { name: 'Coba latihan interaktif' }).click()
-  await page.getByRole('button', { name: 'Tinjau bukti' }).click()
-  await page.getByRole('button', { name: 'Setujui bukti' }).click()
-  await expect(page.getByRole('dialog')).toContainText('25% menjadi 33%')
-  await page.getByRole('button', { name: 'Selesaikan hambatan', exact: true }).click()
-  await expect(page.getByRole('dialog')).toContainText('Backend API kembali dikerjakan')
-  await page.getByRole('button', { name: 'Selesai', exact: true }).click()
-  await enter(page, 'Pengelola proyek', '/#/app/board/aurora')
+test('Tautan proyek tertutup setelah keluar dan kembali ke papan setelah masuk', async ({ page }) => {
+  await enter(page, 'Pemilik')
+  await page.locator('.desk-bar .profile-name').click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Keluar' }).click()
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
+  await page.goto('/#/app/board/aurora')
+  await expect(page).toHaveURL(/#\/login$/)
+  await loginAccount(page)
   await expect(page).toHaveURL(/app\/board\/aurora$/)
   await page.goto('/#/app/dashboard')
   await page.locator('.brief-nav').getByText('Ringkasan').click()
@@ -109,9 +102,10 @@ test('Fokus tab di layar kecil terlihat di antara navigasi atas dan bawah', asyn
 })
 
 test('Isi lama yang tak terbaca bisa diunduh tanpa ditimpa', async ({ page }) => {
-  await page.goto('/#/demo')
-  await page.locator('.login-cta').waitFor()
-  await page.evaluate(() => localStorage.setItem('teamour.data.1', '{rusak'))
+  await enter(page, 'Pemilik')
+  await page.evaluate(() =>
+    localStorage.setItem('teamour.personal.' + sessionStorage.getItem('teamour.localAccount'), '{rusak'),
+  )
   await page.reload()
   const saved = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Unduh data lama' }).click()

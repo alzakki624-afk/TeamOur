@@ -2,50 +2,39 @@
 
 [Perubahan terbaru dan penggunaan Dattio](PERUBAHAN.md)
 
-Gunakan **Project Aurora** untuk mencoba alur kerja sampai hasil disetujui. Jika ingin memulai proyek baru, pilih **Buat ruang kerja sendiri**. Untuk bekerja bersama dari perangkat berbeda, gunakan [mode tim privat](../server/README.md).
+Pilih **Daftar** untuk memulai dengan ruang kerja kosong di peramban ini. Untuk bekerja bersama dari perangkat berbeda, gunakan [server tim privat](../server/README.md).
 
 | Pilihan | Cara masuk | Tempat penyimpanan |
 | --- | --- | --- |
 | Akun pribadi lokal | Pilih **Daftar**, isi nama, email dan kata sandi. Masuk kembali dengan email serta kata sandi di peramban yang sama | Penyimpanan lokal dengan ruang terpisah untuk setiap akun |
-| Demo | Pilih **Buka demo**, pilih nama atau peran, lalu tekan **Masuk** | Peramban, profil pengguna, dan alamat situs yang sama |
 | Tim privat | Aktifkan akun melalui undangan, lalu masuk dengan email dan kata sandi | Server tim |
 
-Gunakan data contoh di ruang lokal. Untuk mengakhiri sesi, pilih avatar lalu **Keluar**. **Profil saya** menyimpan nama, foto, deskripsi diri dan keterampilan. **Pengaturan** mengatur tampilan, notifikasi, dan data. Di **Profil saya**, buka **Keamanan akun** untuk membuat kode pemulihan sekali pakai saat masih bisa masuk. Pilih **Lupa kata sandi?** untuk memakai kode di peramban yang sama. Kode tidak dapat memulihkan data yang sudah dihapus. Akun lokal tidak memiliki pemulihan sandi melalui email. Simpan cadangan data sebelum menghapus penyimpanan situs. Siapa pun yang memakai profil peramban yang sama dapat berganti akun demo. Data lokal dan data server terpisah.
+**Profil saya** memuat nama, foto, deskripsi, keterampilan dan keamanan akun. **Pengaturan** mengatur tampilan, notifikasi dan data. Untuk mengakhiri sesi, pilih avatar atau **Profil saya**, lalu **Keluar**. Akun lokal dan akun server memiliki penyimpanan terpisah.
 
-Langsung ke [demo](#mencoba-project-aurora), [ruang kerja](#menyiapkan-ruang-kerja-dan-anggota), [proyek dan tugas](#membuat-proyek-dan-membagi-tugas), [bukti](#mengirim-dan-meninjau-bukti), [risiko](#menangani-beban-dan-risiko), [laporan](#membandingkan-rencana-dan-menutup-proyek), atau [pemulihan data](#menjaga-draf-dan-memulihkan-data).
+Langsung ke [pendaftaran](#membuat-akun-dan-masuk-kembali), [asisten](#menggunakan-asisten), [ruang kerja](#menyiapkan-ruang-kerja-dan-anggota), [proyek dan tugas](#membuat-proyek-dan-membagi-tugas), [bukti](#mengirim-dan-meninjau-bukti), [risiko](#menangani-beban-dan-risiko), [laporan](#membandingkan-rencana-dan-menutup-proyek), atau [pemulihan data](#menjaga-draf-dan-memulihkan-data).
 
-## Meneruskan pekerjaan ke giliran berikutnya
+## Membuat akun dan masuk kembali
 
-Masuk ke **Laporan** lalu buka **Evaluasi, ketepatan waktu dan rapat**, **Rapat tim**, dan **Ringkasan pergantian giliran**. Periksa lima agenda terdekat, tenggat dan penanggung jawab sebelum menyalin catatan. Keputusan terakhir mengikuti periode rapat yang sedang ditampilkan. Jika akses papan klip diblokir, gunakan teks yang sudah dipilih. Menyalin tidak mengubah penanda rapat atau mengirim pesan kepada orang lain.
+1. Pilih **Daftar**. Isi nama, email, kata sandi 12 sampai 256 karakter dan jenis ruang. Kosongkan nama ruang untuk memakai nama otomatis.
+2. Pilih **Buat akun dan masuk**. Anda menjadi pemilik ruang kerja baru. Akun lokal berlaku di alamat situs dan profil peramban tempat Anda mendaftar.
+3. Di **Profil saya**, buka **Keamanan akun** dan buat kode pemulihan sekali pakai. Simpan di luar peramban. Jika lupa kata sandi, gunakan **Lupa kata sandi?** dan masukkan kode tersebut pada peramban yang sama.
+4. Setelah keluar, pilih **Masuk** dengan email serta kata sandi yang telah didaftarkan. Jika data situs dihapus, kode pemulihan tidak dapat mengembalikannya. Simpan [cadangan ruang kerja](#cadangan-lokal) secara berkala.
 
-## Mencoba Project Aurora
+## Menggunakan asisten
 
-### Latihan tanpa mengubah proyek
+Pilih **AI** di bilah atas. Untuk membatasi percakapan pada data dan panduan yang ada di perangkat, aktifkan **Lokal** di bawah kolom pesan. Pengaturan ini tersimpan per profil dan ruang di peramban yang sama.
 
-1. Dari halaman masuk, pilih **Lihat semua akun** lalu **Lihat panduan demo**. Dari beranda, pilih **Cara kerja**.
-2. Gunakan **Lanjut** dan **Sebelumnya** untuk mempelajari contoh. Pilih **Perbesar contoh** untuk melihat gambar lebih dekat.
-3. Buka **Coba latihan interaktif**. Anda berperan sebagai Andi. Periksa pekerjaan yang menunggu Backend API, lalu pilih **Tinjau bukti**.
-4. Pilih **Baca dokumen Test Plan**. Jika hasil Deni sudah sesuai, pilih **Setujui bukti**. Pada data awal, progres naik dari 3 dari 12 menjadi 4 dari 12 tugas terverifikasi.
-5. Pilih **Selesaikan hambatan**. Backend API kembali dikerjakan. Tugas yang bergantung padanya masih menunggu verifikasi. Pilih **Ulangi** atau **Selesai**.
-
-### Mencoba peran yang berbeda
-
-Di halaman masuk, pilih **Aurora Digital Lab** jika ada beberapa ruang. Buka **Pilih peran**, pilih akun, lalu tekan **Masuk**. Gunakan **Lihat semua akun** jika nama yang dicari belum muncul. Untuk beralih peran, buka profil di kanan atas atau melalui **Lainnya** di ponsel, lalu pilih akun demo. Perubahan pada proyek tetap tersimpan.
-
-| Akun contoh | Peran | Langkah pertama |
-| --- | --- | --- |
-| Eka | Pemilik | Buka nama ruang kerja untuk mengatur anggota, peran, dan kapasitas. |
-| Andi | Pengelola proyek | Buka **Proyek**, pilih **Project Aurora**, lalu buat tugas untuk Citra dengan Andi sebagai peninjau. |
-| Citra | Anggota | Buka **Tugas saya**, pilih tugas baru, simpan progres, lalu kirim bukti. |
-
-Kembali sebagai Andi dan buka **Bukti** untuk meninjau kiriman Citra. Ikuti langkah di bagian [Mengirim dan meninjau bukti](#mengirim-dan-meninjau-bukti).
+- Ketik "Bagaimana cara memulai proyek pertama?" untuk melihat langkah sesuai hak akses Anda. Ketik "Cek semua proyek" untuk membandingkan proyek yang bisa Anda akses.
+- Buka **Smart Knowledge**. Pilih **Proyek** untuk menelusuri hambatan, beban dan ketepatan data, **Panduan** untuk mencari petunjuk atau **Sistem** untuk memeriksa kondisi aplikasi. Temuan menunjukkan data yang perlu ditinjau. Anda tetap perlu memeriksa mutu hasil kerja dan menyetujui setiap tindakan yang diusulkan.
+- Jika ingin bertanya tentang topik lain atau mengirim berkas, matikan **Lokal** dan periksa isi pesan. Di luar cakupan lokal, layanan meneruskan pertanyaan dan lampiran ke Dattio. Gunakan **Statistik proyek** hanya jika ingin menyertakan jumlah tugas per status. Hindari data rahasia.
+- Gunakan **Riwayat** untuk menemukan, melanjutkan atau menghapus obrolan pada perangkat ini. Lihat [ketentuan lampiran dan riwayat](PERUBAHAN.md#asisten-teamour).
 
 ## Menyiapkan ruang kerja dan anggota
 
-1. Di halaman masuk versi lokal, pilih **Buat ruang kerja sendiri**. Isi jenis ruang, nama ruang, nama Anda, dan jam tersedia per minggu. Tekan **Buat ruang kerja**.
-2. Pada panduan awal, pilih **Tambah akun demo** (atau **Tambah calon anggota** pada layanan privat) atau **Buat proyek sendiri**. Jika memilih **Lanjut nanti**, buka nama ruang kerja lalu pilih **Lanjutkan panduan awal**.
-3. Sebagai Pemilik, pilih **Atur anggota** untuk memperbarui peran, divisi, keterampilan, dan ketersediaan. Di ruang lokal, anggota baru dapat dipilih sebagai akun demo. Di server privat, lanjutkan dengan undangan akun.
-4. Tambahkan anggota ke proyek yang akan mereka kerjakan. Di **Beban tim**, buka profil anggota lalu pilih **Tambahkan ke proyek**. Gunakan **Proyek dan fungsi anggota** untuk mencatat tanggung jawabnya.
+1. Buka nama ruang kerja. Pilih **Atur ruang kerja** bila perlu menyesuaikan nama dan jenis ruang. Atur jam kerja dari daftar anggota.
+2. Untuk bekerja sendiri, pilih **Buat proyek sendiri**, buat tugas dan gunakan tinjauan mandiri tanpa bukti wajib. Untuk membagi pekerjaan, pilih **Tambah anggota lokal** atau **Tambah calon anggota** pada layanan privat. Setelah **Lanjut nanti**, buka kembali **Lanjutkan panduan awal** selama ruang belum memiliki proyek.
+3. Sebagai pemilik, pilih **Atur anggota** untuk memperbarui peran, divisi, keterampilan dan ketersediaan. Profil lokal bisa dipilih melalui avatar **Akun saya** setelah Anda masuk. Profil tersebut berbagi akses dengan akun lokal yang membuatnya. Untuk masuk secara terpisah di perangkat lain, gunakan [undangan tim privat](#mengaktifkan-akun-tim-privat).
+4. Tambahkan anggota ke proyek yang akan mereka kerjakan. Di **Beban tim**, buka profil anggota lalu pilih **Tambahkan ke proyek** bila tersedia. Gunakan **Proyek dan fungsi anggota** untuk mencatat tanggung jawabnya.
 
 | Jenis ruang | Contoh proyek | Informasi yang berguna |
 | --- | --- | --- |
@@ -60,7 +49,7 @@ Jenis ruang menyesuaikan contoh dan panduan awal. Ruang usaha dan organisasi tid
 
 - **Pemilik** membuka ruang kerja, menambahkan anggota, lalu memilih penerima di **Undangan akun**. Tekan **Buat tautan**, pilih **Salin tautan**, dan kirim sendiri secara pribadi. Tautan berlaku sekali selama 24 jam. Gunakan **Cabut tautan** atau **Terbitkan pengganti** untuk menonaktifkan tautan lama.
 - **Penerima** membuka tautan, memasukkan email yang didaftarkan pemilik, membuat kata sandi 12 sampai 256 karakter, lalu memilih **Aktifkan akun**. Jika perangkat sedang memakai akun lain, keluar dahulu.
-- Jika administrator sudah mengaktifkan layanan email, gunakan **Verifikasi email** di **Pengaturan** atau **Lupa kata sandi?** di halaman masuk. Tautan email berlaku 15 menit. Setelah mengganti kata sandi, masuk kembali di setiap perangkat.
+- Jika administrator sudah mengaktifkan layanan email, gunakan **Verifikasi email** di **Profil saya** atau **Lupa kata sandi?** di halaman masuk. Tautan email berlaku 15 menit. Setelah mengganti kata sandi, masuk kembali di setiap perangkat.
 
 ## Menemukan pekerjaan
 
@@ -68,7 +57,7 @@ Jenis ruang menyesuaikan contoh dan panduan awal. Ruang usaha dan organisasi tid
 
 Di **Tindakan**, cari judul, nama pelaksana atau status. Pilih **Semua proyek** untuk melihat pekerjaan lintas proyek. Pilih satu baris untuk membuka tugas atau kiriman bukti. Buka **Ringkasan** untuk memeriksa progres atau **Aktivitas** untuk melihat perubahan terbaru. Gunakan **Lengkap** untuk membuka semua panel sekaligus.
 
-Buka **Tampilan adaptif** melalui tombol tema di halaman masuk atau di dalam aplikasi. Pilih Clear, Tinted atau ikuti perangkat. **Keterbacaan dan jarak** menyediakan 16 pilihan huruf, empat ukuran teks, pilihan jarak ringkas, pengurangan transparansi dan animasi. Di **Menu samping**, pilih kiri atau kanan, lalu otomatis, ikon saja atau ikon dan label. Di ponsel, navigasi tetap di bawah. Pilih **Pulihkan tampilan awal** untuk membatalkan pengaturan tampilan.
+Buka **Tampilan adaptif** melalui tombol tema di halaman masuk atau di dalam aplikasi. Pilih Clear, Tinted atau ikuti perangkat. **Keterbacaan dan jarak** menyediakan jenis dan ukuran huruf, pilihan jarak ringkas, pengurangan transparansi dan animasi. Fon seperti Aptos dan Helvetica mengikuti ketersediaan di perangkat. Di **Menu samping**, pilih kiri atau kanan, lalu otomatis, ikon saja atau ikon dan label. Di ponsel, tiga pintasan dan tombol cari terpisah tetap di bawah. Gunakan **Menu ponsel** untuk memilih apakah daftar lengkap dibuka dari bawah, kiri atau kanan. Pilih **Pulihkan tampilan awal** untuk membatalkan pengaturan tampilan.
 
 Pengaturan tampilan tersimpan untuk akun dan ruang kerja aktif di peramban ini. Saat pertama masuk, akun mengikuti pilihan awal dari layar masuk. Anda dapat mengatur tiap akun secara terpisah. Tab lain dengan akun serta ruang yang sama mengikuti perubahan tampilan. Di layanan bersama, aktifkan **Sinkronkan tampilan antarperangkat** pada perangkat yang ingin Anda hubungkan. Nonaktifkan jika Anda memerlukan tampilan khusus di perangkat tersebut.
 
@@ -105,7 +94,7 @@ Di **Pengaturan**, bagian **Tampilan** menyediakan **Clear**, **Tinted**, dan **
 3. Buka proyek. Gunakan **Ringkasan** untuk melihat capaian, **Papan** untuk mengatur tugas, **Linimasa** untuk memeriksa jadwal, dan **Anggota** untuk melihat pembagian kerja.
 4. Pilih **Buat tugas**. Isi judul, penanggung jawab, prioritas, jadwal, dan estimasi jam. Pastikan tanggal mulai dan tenggat berada di dalam jadwal proyek.
 5. Jika mengaktifkan **Wajib bukti**, pilih peninjau yang berbeda dari pelaksana. Isi **Syarat penerimaan** bila perlu, satu syarat per baris hingga 12 syarat. Menambahkan syarat mengaktifkan kewajiban bukti.
-6. Periksa pengaturan tambahan di bawah, lalu pilih **Simpan tugas**. Untuk beberapa kejadian, tombol simpan menampilkan jumlah tugas yang akan dibuat.
+6. Periksa pengaturan tambahan di bawah, lalu pilih **Buat tugas**. Untuk beberapa kejadian, tombol simpan menampilkan jumlah tugas yang akan dibuat.
 
 | Kebutuhan | Pengaturan |
 | --- | --- |
@@ -125,8 +114,10 @@ Gunakan **Laporkan hambatan** untuk menjelaskan kendala. Untuk meminta jawaban t
 
 ## Mengirim dan meninjau bukti
 
+Untuk menyelesaikan satu siklus di satu perangkat, tambahkan profil anggota lokal ke proyek. Sebagai pemilik, buat tugas dengan anggota tersebut sebagai pelaksana dan diri Anda sebagai peninjau. Aktifkan **Wajib bukti**. Di **Akun saya**, pilih profil pelaksana untuk mengirim hasil, lalu kembali ke profil peninjau untuk memberi keputusan. Di server privat, setiap orang masuk dengan akunnya sendiri.
+
 1. **Pelaksana** membuka tugas dan memilih **Kirim bukti**. Periksa syarat penerimaan, pilih jenis bukti, dan jelaskan hasilnya. Sertakan tautan HTTPS, lampiran, atau keduanya.
-2. Lampirkan paling banyak **3 berkas**. Batas gabungan per bukti adalah **250 KB** untuk demo lokal dan **2 MB** untuk tim privat. Di server, keseluruhan permintaan tetap dibatasi 6 MB, termasuk isi ruang dan data berkas yang sudah dikodekan. Format yang didukung adalah PNG, JPG, WebP, dan PDF. Gunakan **Kompres gambar** jika tersedia. Untuk berkas yang lebih besar, gunakan tautan yang dapat dibuka peninjau. Tunggu hingga berkas selesai dibaca sebelum mengirim.
+2. Lampirkan paling banyak **3 berkas**. Batas gabungan per bukti adalah **250 KB** untuk akun lokal dan **2 MB** untuk tim privat. Di server, keseluruhan permintaan tetap dibatasi 6 MB, termasuk isi ruang dan data berkas yang sudah dikodekan. Format yang didukung adalah PNG, JPG, WebP, dan PDF. Gunakan **Kompres gambar** jika tersedia. Untuk berkas yang lebih besar, gunakan tautan yang dapat dibuka peninjau. Tunggu hingga berkas selesai dibaca sebelum mengirim.
 3. **Peninjau** membuka **Bukti** dan memilih **Menunggu**. Cocokkan proyek, nama tugas, pengirim, dan versi. Periksa setiap syarat. Pratinjau PDF bergantung pada dukungan peramban.
 4. Jika hasil sesuai, pilih **Setujui bukti** lalu **Konfirmasi persetujuan**. Jika perlu perbaikan, pilih **Minta revisi**, tulis alasan, lalu pilih **Kirim revisi**.
 5. **Pelaksana** membuka **Perlu revisi**, memperbaiki hasil, dan memilih **Kirim ulang bukti**. Peninjau dapat menggunakan **Bandingkan versi** sebelum mengambil keputusan.
@@ -157,11 +148,11 @@ Risiko selesai otomatis saat pemicunya hilang. Jika tindakan pertama sudah terve
 | Progres terverifikasi | Jumlah tugas utama terverifikasi dibagi semua tugas utama. Tugas mandiri dan induk masing-masing dihitung sekali. Subtugas ditampilkan terpisah. |
 | Estimasi kerja | Masukkan jam induk hanya untuk pekerjaan di luar subtugas. Contohnya, 4 jam koordinasi induk dan 2 jam subtugas menghasilkan 6 jam kerja. |
 | Target | Persentase tugas utama yang jatuh tempo hingga hari ini. **Pencapaian target** menilai berapa di antaranya yang sudah terverifikasi. **Waktu berlalu** dihitung dari kalender proyek. |
-| Beban 7 hari | Sisa jam kerja yang jatuh dalam periode dibagi kapasitas tersedia. Pada data awal, Budi memiliki 15 jam pekerjaan untuk kapasitas 12 jam, sehingga bebannya 125%. |
+| Beban 7 hari | Sisa jam kerja yang jatuh dalam periode dibagi kapasitas tersedia. Sisa 15 jam pekerjaan untuk kapasitas 12 jam menghasilkan beban 125%. |
 | Dampak | Tugas aktif yang menunggu langsung atau melalui beberapa prasyarat. Setiap tugas terdampak dihitung sekali. |
 | Kesehatan | Skor berbobot berdasarkan pencapaian target 30%, tenggat 25%, beban 20%, bukti 15%, dan aktivitas 10%. Faktor tanpa data dikeluarkan dari pembagi. |
 
-Pada data awal Project Aurora, 3 dari 12 tugas menghasilkan progres 25%. Persetujuan Test Plan menaikkannya menjadi 33%. Skor kesehatan awal 70 dari 100 masih berlabel **Perlu perhatian** karena ada risiko tinggi. Nilai dan tenggat contoh dapat berubah seiring waktu.
+Jika tiga dari dua belas tugas utama sudah terverifikasi, progresnya 25%. Setelah satu tugas utama lagi terverifikasi, progres menjadi 33% setelah pembulatan. Periksa juga risiko tinggi dan beban yang masih tersisa.
 
 ## Membandingkan rencana dan menutup proyek
 
@@ -171,6 +162,10 @@ Pada data awal Project Aurora, 3 dari 12 tugas menghasilkan progres 25%. Persetu
 - **Evaluasi proyek** merangkum hasil, tugas tersisa, dan keputusan. Catat pelajaran tim serta tindak lanjut. Jika struktur akan digunakan lagi, centang **Simpan struktur yang telah ditinjau sebagai templat** sebelum memilih **Simpan evaluasi**. Buka kembali evaluasi dan pilih **Buat proyek dari templat evaluasi** untuk memulai proyek tanpa menyalin progres, komentar, atau bukti lama.
 
 Untuk menjeda proyek, pilih **Ubah proyek** dan ubah status menjadi **Ditunda**. Tugas hanya dapat dibaca sampai status kembali **Aktif**. Untuk menutup pekerjaan, verifikasi semua tugas sebelum memilih **Selesai**. Di menu kartu proyek, buka **Lihat evaluasi** sebelum memilih **Arsipkan proyek**. Gunakan filter **Diarsipkan** dan **Pulihkan proyek** jika perlu membukanya kembali.
+
+## Meneruskan pekerjaan ke giliran berikutnya
+
+Masuk ke **Laporan** lalu buka **Evaluasi, ketepatan waktu dan rapat**, **Rapat tim**, dan **Ringkasan pergantian giliran**. Periksa lima agenda terdekat, tenggat dan penanggung jawab sebelum menyalin catatan. Keputusan terakhir mengikuti periode rapat yang sedang ditampilkan. Jika akses papan klip diblokir, gunakan teks yang sudah dipilih. Menyalin tidak mengubah penanda rapat atau mengirim pesan kepada orang lain.
 
 ## Menjaga draf dan memulihkan data
 
@@ -188,10 +183,7 @@ Di tim privat, aktifkan **Sinkronkan rencana pribadi** dan simpan untuk mengikut
 
 1. Sebagai Pemilik, buka **Pengaturan**, lalu **Cadangan ruang kerja** dan **Unduh cadangan**. Berkas JSON memuat anggota dan bukti. Simpan salinan di tempat pribadi di luar perangkat. **Riwayat cadangan** menyimpan hingga lima versi unduhan terakhir di perangkat jika penyimpanan tersedia.
 2. Pilih **Pulihkan salinan** dan buka berkas JSON. Pilih ruang bila berkas memuat beberapa ruang, lalu pilih **Semua proyek** atau satu proyek. Periksa jumlah tugas dan bukti, beri nama ruang baru, lalu pilih **Pulihkan**. Data yang sedang digunakan tetap tersimpan.
-3. Jika muncul **Data lokal belum bisa dibuka**, pilih **Unduh data lama** dahulu. Simpan pula ruang yang masih dapat dibuka. Melanjutkan hanya dengan ruang sehat akan mengganti isi penyimpanan lokal. **Mulai ulang** mengganti seluruh data aplikasi di peramban tersebut.
-
-Untuk mengulang Project Aurora saja, masuk sebagai Eka di Aurora Digital Lab dan pilih **Atur ulang data demo** di **Pengaturan**. Perubahan di ruang demo akan hilang. Ruang kerja lain tetap tersimpan.
-
+3. Jika muncul **Data lokal belum bisa dibuka**, pilih **Unduh data lama** dahulu. Simpan pula ruang yang masih dapat dibuka. Melanjutkan hanya dengan ruang sehat mengganti data akun aktif dengan ruang yang masih dapat dibuka. **Mulai ulang** meminta konfirmasi **Kosongkan ruang kerja akun ini**. Pilih hanya setelah menyimpan cadangan.
 
 ## Alur tambahan
 

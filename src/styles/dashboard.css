@@ -431,8 +431,7 @@
   .metrics button:hover {
     background: var(--soft);
   }
-  .focus-card:hover,
-  .hero-demo:hover {
+  .focus-card:hover {
     border-color: var(--accent);
     transform: translateY(-2px);
     box-shadow:

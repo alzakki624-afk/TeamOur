@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { today } from '../model'
 import { sameBoardView } from './find'
 import { personalGroup, personalHours } from './schedule'

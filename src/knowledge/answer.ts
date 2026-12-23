@@ -1,5 +1,5 @@
 import { dateLabel, effectiveReviewer, today, type Session, type Task } from '../model'
-import { localAccount } from '../localAccounts'
+import { reviewQueueCheck } from './reviewQueue'
 import { shared } from '../shared'
 import { diagnose, type Diagnosis, type Finding } from './diagnostics'
 import { answerGuide } from './guides'
@@ -141,7 +141,6 @@ export function checks(session: Session, isShared: boolean, online: boolean) {
   const members = db.users.filter((u) => !u.pending)
   const active = projects.filter((p) => p.status === 'Aktif')
   const role = me.role === 'Owner' ? 'Pemilik' : me.role === 'Member' ? 'Anggota' : 'Pengelola proyek'
-  const demo = !isShared && !localAccount
   const result = [
     {
       title: 'Akses ruang kerja',
@@ -179,11 +178,10 @@ export function checks(session: Session, isShared: boolean, online: boolean) {
       title: 'Penyimpanan',
       detail: isShared
         ? 'Ruang menggunakan server tim. Riwayat obrolan tersimpan di peramban.'
-        : (demo ? 'Data latihan dapat diatur ulang. ' : '') +
-          'Data ada di peramban ini. Simpan cadangan sebelum menghapus data situs.',
+        : 'Data ada di peramban ini. Simpan cadangan sebelum menghapus data situs.',
       next: 'Buka pengaturan',
       action: 'settings',
-      attention: !isShared && !demo,
+      attention: !isShared,
     },
     {
       title: 'Koneksi perangkat',
@@ -203,6 +201,7 @@ export function checks(session: Session, isShared: boolean, online: boolean) {
       action: 'notifications',
       attention: !!me.notifications?.muted?.length,
     },
+    reviewQueueCheck(session),
     {
       title: 'Jejak aktivitas',
       detail:
@@ -254,6 +253,19 @@ export function knowledgeAnswer(message: string, s: Session): LocalReply | undef
     }
   if (
     !how &&
+    /^(?:(?:tolong|coba) )?(?:(?:cek|periksa|analisis|bagaimana|siapa|berapa) )?(?:antrean (?:persetujuan|tinjauan|peninjau|bukti)|beban peninjau|bukti yang menunggu|peninjau tersibuk)(?: kita| tim| saat ini| di semua proyek)?$/.test(
+      q,
+    )
+  ) {
+    const row = reviewQueueCheck(s)
+    return {
+      text: row.detail,
+      action: { type: 'learn', tab: 'system' },
+      sources: s.projects.map((p) => p.id),
+    }
+  }
+  if (
+    !how &&
     evaluate &&
     /^(?:(?:tolong|coba|bantu) )?(?:periksa|cek|diagnosis|audit|analisis|deteksi|evaluasi|apa masalah|apa kekurangan|apa kelebihan|kondisi|kesehatan) (?:semua |seluruh )?(?:sistem|teamour|akses akun|fitur teamour)(?: ini| saya)?$/.test(
       q,
@@ -279,7 +291,7 @@ export function knowledgeAnswer(message: string, s: Session): LocalReply | undef
     /\b(cek|periksa|deteksi|evaluasi|analisis|bandingkan|ringkas|rangkum|tinjau|kelebihan beban|melebihi kapasitas)\b/.test(
       q,
     )
-  const guide = direct ? undefined : answerGuide(message, s, shared, !!localAccount)
+  const guide = direct ? undefined : answerGuide(message, s, shared)
   if (guide) return guide
   const visible = new Set(s.projects.map((p) => p.id))
   const named = s.projects.filter((p) => hasName(q, p.name))

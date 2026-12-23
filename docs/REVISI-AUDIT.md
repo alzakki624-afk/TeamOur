@@ -14,7 +14,7 @@ Nomor T mengacu pada 198 temuan audit kedua. Nomor F mengacu pada 22 usulan fitu
 
 | Bagian | Temuan | Perubahan |
 | --- | --- | --- |
-| Risiko berulang | T001 | ID dengan nomor kejadian diterima oleh penyimpanan, rute, impor dan server. Uji kasus Backend API sampai kejadian ketiga dan muat ulang. |
+| Risiko berulang | T001 | ID dengan nomor kejadian diterima oleh penyimpanan, rute, impor dan server. Uji satu hambatan sampai kejadian ketiga dan muat ulang. |
 | Pemulihan data | T002, T003, T078, T143, T161 | Unduhan darurat memuat indeks dan bagian data. Pemulihan memeriksa setiap ruang, memisahkan kesalahan, menghitung isi proyek yang dipilih dan menyalin pelaku riwayat yang terkait. Tanggal pemeriksaan dan peringatan penggantian ditampilkan. |
 | Kiriman dan rute | T004, T005, T018, T048, T129, T151 | Pusat bukti membedakan tugas dan versi kiriman. URL, pilihan proyek, riwayat dan pembaruan antrean mengacu pada ID yang sama. Tautan tak cocok menampilkan kondisi kosong. |
 | Riwayat risiko | T006, T032, T033, T034, T079, T080, T081, T162 | Kasus yang tidak ada ditolak. Arsip membekukan tindakan. Riwayat menyimpan penyebab, aktor, waktu pembukaan, tinjauan dan nomor kejadian. Penanganan lanjutan bisa dimulai sesudah verifikasi. |
@@ -39,8 +39,8 @@ Nomor T mengacu pada 198 temuan audit kedua. Nomor F mengacu pada 22 usulan fitu
 | Pesan simpan | T097, T098, T141, T142 | Pesan memakai ruang di atas konten. Penghitung waktu berhenti saat fokus. Galat penting menunggu pengguna menutupnya. |
 | Sistem visual | T099, T108, T169, T171, T178 | Ukuran dasar mengikuti peramban. Radius luar dan dalam berbeda. Status pasif, panah pemilih dan format jam desimal dibedakan. |
 | Panel pendek | T103, T139, T140, T144 | Navigasi formulir memakai nama bagian dan indikator aktif. Tinggi bilah dan ruang aman disesuaikan. Uji masukan judul dan kartu risiko pertama pada 667 × 375. |
-| Halaman masuk | T109, T110, T111, T115, T150, T182, T183, T184, T185 | Pilihan peran dan email demo punya validasi terpisah. Kartu menyebut nama dan fungsi. Sorotan beracuan Aurora, peran memakai akun lokal, dan kapasitas awal dapat diubah. |
-| Orientasi | T117, T118, T119, T120, T121, T167, T186, T187 | Panduan menyimpan posisi di rute, memeriksa nomor slide, menyediakan tombol kembali dan pembesaran gambar. Latihan meninjau bukti serta menyelesaikan hambatan di salinan data. |
+| Halaman masuk | T109, T110, T111, T115, T150, T182, T183, T184, T185 | Masuk memerlukan email dan kata sandi terdaftar. Pendaftaran membuat ruang kosong sesuai jenis yang dipilih. Ketersediaan dapat diatur di ruang kerja. |
+| Orientasi | T117, T118, T119, T120, T121, T167, T186, T187 | Pratinjau memperlihatkan Beranda, Papan proyek dan Risiko. Panduan awal di Ruang kerja memberi pilihan untuk menambah anggota atau membuat proyek sendiri. Panduan Smart Knowledge tersedia setelah masuk. |
 | Navigasi aplikasi | T122, T130, T131, T188, T189, T190, T191, T192 | Menu ponsel mengurangi duplikasi. Tablet menampilkan konteks ruang. Pilihan aktif dibedakan dari sorotan kursor, nama panjang ditangani, dan akun dibuka lewat satu kontrol. |
 | Pencarian | T127, T128, T133, T136, T137, T138, T193 | Aktivitas bisa diteruskan ke daftar lengkap. Pencarian global memprioritaskan kecocokan, menjaga kata kunci dan memisahkan filter dalam panel yang dapat dibuka. |
 | Pengujian antarmuka | T145, T194 | Skenario interaksi mencakup pergantian peran, fokus, riwayat dan muat ulang. Pengukuran kontras mencakup 20 halaman dan dua tema. |
@@ -75,7 +75,7 @@ Nomor T mengacu pada 198 temuan audit kedua. Nomor F mengacu pada 22 usulan fitu
 
 ## Hasil pengujian lokal
 
-Pemeriksaan 22 Desember 2026 menggunakan build produksi dan data contoh terpisah. Seluruh perintah mengacu pada isi proyek lokal.
+Pemeriksaan 22 Desember 2026 menggunakan build produksi dan data contoh terpisah. Angka di bawah berlaku untuk versi yang diuji pada tanggal tersebut. Ulangi pemeriksaan untuk versi baru.
 
 | Pemeriksaan | Hasil |
 | --- | --- |
@@ -85,7 +85,7 @@ Pemeriksaan 22 Desember 2026 menggunakan build produksi dan data contoh terpisah
 | Interaksi Chrome | 20 skenario utama dan 3 skenario lanjutan lulus. Termasuk pemeriksaan axe pada delapan halaman di kedua tema |
 | Tata letak | 504 kombinasi rute, ukuran dan tema tanpa luapan horizontal atau kegagalan pemeriksaan rute |
 | Sampel kontras | 4.592 sampel teks dari 120 kombinasi halaman, ukuran dan tema mencapai ambang yang diuji, 4,5 banding 1 untuk teks biasa dan 3 banding 1 untuk teks besar |
-| Cetak laporan | Pratinjau Project Aurora menghasilkan 2 halaman A4 berisi ringkasan proyek dan lampiran aktivitas tanpa menu navigasi |
+| Cetak laporan | Pratinjau proyek uji menghasilkan 2 halaman A4 berisi ringkasan proyek dan lampiran aktivitas tanpa menu navigasi |
 | Ponsel mendatar | Pada 667 × 375, kolom judul tugas dan kartu risiko pertama terlihat utuh tanpa terhalang navigasi |
 
 Alur prioritas yang diuji meliputi konfirmasi risiko berulang sampai kejadian ketiga, pemeriksaan versi bukti sesudah pergantian peninjau, pembuatan dan pemulihan ruang Usaha dan Organisasi, pengembalian fokus pencarian, serta pembukaan draf setelah berpindah tab.
@@ -97,15 +97,15 @@ Alur prioritas yang diuji meliputi konfirmasi risiko berulang sampai kejadian ke
 | `npm run build` | Pemeriksaan TypeScript dan produksi berkas statis dengan Vite |
 | `npm test -- --maxWorkers=1` | Aturan tugas dan risiko, peninjauan, alokasi, riwayat dan cadangan |
 | `npm run test:server` | Sesi, undangan, pemulihan akun, delegasi dan koreksi persetujuan |
-| `npm run test:e2e` | Alur beberapa peran, panel, pencarian, risiko berulang, latihan, cadangan, navigasi dan pemeriksaan axe |
-| `npm run test:layout` | Lebar dan keadaan halaman pada 21 rute, 12 ukuran, 2 tema |
-| `npm run test:contrast` | Sampel teks yang terlihat pada 20 halaman, 3 ukuran dan 2 tema |
+| `npm run test:e2e` | Alur beberapa peran, panel, pencarian, risiko berulang, panduan, cadangan, navigasi dan pemeriksaan axe |
+| `npm run test:layout` | Lebar dan keadaan halaman pada rute, ukuran dan tema yang ditentukan skrip |
+| `npm run test:contrast` | Sampel teks yang terlihat pada halaman, ukuran dan tema yang ditentukan skrip |
 
 Untuk pengujian tata letak dan kontras, jalankan `npm run preview` di terminal terpisah setelah build. Alamat bawaan adalah `http://127.0.0.1:4173/`. Beri nilai `TEST_URL` bila alamat berbeda. Uji peramban memerlukan Chrome.
 
 ## Batas dan pemeriksaan lanjutan
 
-- Demo statis menyimpan data di peramban. Gunakan nama dan berkas contoh. Mode server privat perlu diaktifkan terpisah untuk bekerja lintas perangkat.
+- Versi statis menyimpan akun dan data kerja di peramban. Buat cadangan sebelum menghapus penyimpanan situs. Mode server privat perlu diaktifkan terpisah untuk bekerja lintas perangkat.
 - Daftar penerima aktivitas lama memakai data yang masih tersedia. Notifikasi yang sudah berpindah sebelum pencatatan penerima dimulai tidak selalu bisa dipulihkan persis.
 - Tautan penyelesaian tugas terkunci dapat membuka daftar pengelolaan proyek. Pemulihan proyek dan pengalihan penanggung jawab tetap berupa dua keputusan terpisah.
 - Pengukuran kontras mengambil sampel teks tampak. Uji ini tidak mencakup setiap kombinasi latar, keadaan interaksi atau konten yang dibuat pengguna. Pemeriksaan aksesibilitas otomatis tidak menggantikan uji pembaca layar.

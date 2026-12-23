@@ -1,10 +1,9 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect } from '@playwright/test'
 
 test('Foto profil diperkecil, dapat diganti dan dihapus oleh anggota', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Anggota' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, 'Anggota')
   await expect(page.locator('.app-main')).toBeVisible()
   await page.goto('/#/app/settings/profile')
   const area = page.locator('#cm-settings-profile')
@@ -18,11 +17,11 @@ test('Foto profil diperkecil, dapat diganti dan dihapus oleh anggota', async ({ 
   await file.setInputFiles({ name: 'rusak.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('invalid') })
   await expect(dialog.getByRole('alert')).toContainText('tidak bisa dibuka')
   await expect(save).toBeDisabled()
-  await file.setInputFiles('public/aurora.webp')
+  await file.setInputFiles('public/preview-tinted.webp')
   await expect(dialog.locator('.cm-identity img')).toHaveJSProperty('naturalWidth', 144)
   await expect(dialog.getByRole('alert')).toHaveCount(0)
   const before = await dialog.locator('.cm-identity img').getAttribute('src')
-  await file.setInputFiles('public/demo-clear.webp')
+  await file.setInputFiles('public/preview-clear.webp')
   await expect(dialog.locator('.cm-identity img')).not.toHaveAttribute('src', before!)
   await save.click()
   await expect(dialog).toHaveCount(0)
@@ -48,9 +47,7 @@ for (const [role, width] of [
 ] as const) {
   test(role + ' dapat menyunting profil dan memuatnya ulang', async ({ page }) => {
     await page.setViewportSize({ width, height: 768 })
-    await page.goto('/#/demo')
-    await page.getByRole('radio', { name: new RegExp('^' + role) }).check()
-    await page.locator('.login-cta').click()
+    await enterWorkspace(page, role)
     await expect(page.locator('.app-main')).toBeVisible()
     await page.goto('/#/app/settings/profile')
     const area = page.locator('#cm-settings-profile')
@@ -97,9 +94,7 @@ for (const [role, width] of [
 
 test('Draf profil bisa dilanjutkan, dibuang, dan dikosongkan pada layar sempit', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 650 })
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Anggota' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, 'Anggota')
   await expect(page.locator('.app-main')).toBeVisible()
   await page.goto('/#/app/profile')
   const edit = page.getByRole('button', { name: 'Edit profil' })

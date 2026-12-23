@@ -4,7 +4,7 @@ Daftar ini memetakan 198 temuan audit lokal ke perubahan kode. Nomor dan priorit
 
 ## Batas penggunaan
 
-- Demo di peramban dan server tim privat memiliki cara penyimpanan yang berbeda. Gunakan identitas contoh untuk demo.
+- Akun lokal menyimpan data di peramban tempat Anda mendaftar. Untuk berbagi pekerjaan antarakun di perangkat berbeda, gunakan server tim privat.
 - Salinan yang ditolak server bersifat sementara. Untuk melanjutkan setelah tab ditutup, unduh perubahan lalu buka kembali berkas pada akun dan ruang yang sama. Hindari membagikan file tersebut.
 - Perubahan jadwal satu seri hanya berlaku untuk tugas yang memiliki ID seri. Data lama tidak dikelompokkan otomatis berdasarkan kemiripan judul.
 - Serah terima koordinator memerlukan penerimaan pada atau setelah tanggal efektif. Pemeriksaan cadangan privat menguji salinan data kerja di memori perangkat tanpa mengganti akun server.
@@ -39,10 +39,10 @@ Daftar ini memetakan 198 temuan audit lokal ke perubahan kode. Nomor dan priorit
 | K022 | P1 | Evaluasi proyek | Draf evaluasi lama dapat menimpa hasil pengelola lain | Evaluasi mempertemukan draf per kolom dengan catatan terbaru dan mempertahankan pilihan templat. Konflik pada kolom yang sama harus diselesaikan sebelum tombol simpan aktif. |
 | K023 | P1 | Konteks laporan | Buka laporan dari proyek arsip dapat mengarah ke proyek aktif lain | Rute laporan memuat ID proyek dan mempertahankan arsip terpilih ketika dimuat ulang. Tautan tanpa akses tidak membuka proyek pengganti. Laporan menerima proyek arsip dari rute ber-ID dan menampilkan tanggal acuan metrik arsip. Alat perubahan tetap terkunci. Tampilan dan pratinjau cetak mengikuti nama proyek terpilih. |
 | K024 | P2 | Masuk dan panduan | Menekan kembali cara masuk aktif membuang pilihan | Menekan kembali cara masuk yang sedang dipakai mempertahankan akun dan isian. |
-| K025 | P2 | Masuk dan panduan | Email demo memberi kesan kata sandi lama bisa dipakai | Form email menjelaskan kredensial simulasi dan menyediakan pengisian otomatis untuk akun contoh. |
-| K026 | P2 | Masuk dan panduan | Layar pertama mengutamakan sapaan dan nama proyek contoh | Halaman masuk menyebut TeamOur, tindakan dan lokasi penyimpanan. Di beranda, pekerjaan yang perlu keputusan menjadi judul utama. |
-| K027 | P2 | Masuk dan panduan | Pratinjau beranda mengecilkan seluruh beranda desktop | Pratinjau beranda memiliki gambar ponsel sendiri dan dapat dibuka untuk dilihat lebih dekat. |
-| K028 | P2 | Masuk dan panduan | Gambar panduan sulit dibaca sekaligus di ponsel | Tiga langkah panduan memakai tangkapan antarmuka ponsel dan desktop untuk Clear dan Tinted. |
+| K025 | P2 | Masuk dan panduan | Pengguna tidak tahu kredensial mana yang berlaku | Formulir Masuk meminta email dan kata sandi yang didaftarkan di peramban ini. Daftar membuat akun dan ruang baru. |
+| K026 | P2 | Masuk dan panduan | Layar pertama mengutamakan sapaan dan nama proyek | Halaman masuk menyebut TeamOur, tindakan dan lokasi penyimpanan. Di beranda, pekerjaan yang perlu keputusan menjadi judul utama. |
+| K027 | P2 | Masuk dan panduan | Pratinjau beranda mengecilkan seluruh beranda desktop | Pratinjau menggunakan gambar khusus untuk bingkai desktop dan ponsel. |
+| K028 | P2 | Masuk dan panduan | Gambar panduan sulit dibaca sekaligus di ponsel | Pratinjau visual mengikuti tema. Langkah kerja yang dapat dibaca sebagai teks tersedia melalui Panduan di Smart Knowledge. |
 | K029 | P2 | Pembuatan ruang | Mengubah jenis ruang menimpa jam yang diketik sendiri | Perubahan jenis ruang mempertahankan jam yang diisi sendiri. Saran bawaan hanya dipakai kembali atas pilihan pengguna. |
 | K030 | P2 | Beranda | Daftar keputusan harian sepenuhnya keluar dari layar pertama | Antrean diletakkan setelah tindakan utama dan sebelum ringkasan. Tiga keputusan muat sebelum navigasi pada layar 390 × 844 dengan ukuran teks standar. |
 | K031 | P2 | Beranda | Mode rapat hanya mengurangi sedikit tinggi halaman | Mode ringkas mengurangi tinggi panel, jarak, serta ruang dalam baris di beranda. Target interaktif tetap dapat dijangkau. |
@@ -57,7 +57,7 @@ Daftar ini memetakan 198 temuan audit lokal ke perubahan kode. Nomor dan priorit
 | K040 | P2 | Tipografi | Terlalu banyak variasi ukuran untuk teks pendek yang setara | Ukuran teks kecil memakai skala bersama untuk label, keterangan dan angka ringkasan. |
 | K041 | P2 | Tipografi | Angka ringkasan hampir sama dominan dengan tugas utama | Ukuran angka ringkasan dan ruang metrik dikurangi agar judul tugas dan tindakan lebih menonjol. |
 | K042 | P2 | Pembesaran teks | Logo dan pilihan tema masuk saling menutupi | Header masuk bisa menyusun logo dan kontrol tema bertingkat saat ukuran teks diperbesar. |
-| K043 | P2 | Pembesaran teks | Kata di sampul terputus di tengah suku kata | Sampul membungkus judul pada batas kata dan menyesuaikan susunan saat ruang sempit. |
+| K043 | P2 | Pembesaran teks | Kata pada pratinjau terputus di tengah suku kata | Pratinjau membungkus judul pada batas kata dan menyesuaikan susunan saat ruang sempit. |
 | K044 | P2 | Pembesaran teks | Lima label navigasi tetap dipaksa sejajar saat teks membesar | Label navigasi ponsel memakai ruang yang proporsional, ukuran yang dibatasi lebar bilah dan pembungkusan sesuai kata. |
 | K045 | P2 | Pembesaran teks | Identitas proyek aktif menyusut menjadi Pr... | Pemilih proyek memperoleh lebar lebih besar dan menyediakan judul lengkap pada kontrol. |
 | K046 | P2 | Warna dan bentuk | Panel analisis, pintasan dan data memakai kedalaman kaca yang terlalu mirip | Bidang tindakan, data, pintasan dan antrean dibedakan melalui latar, garis tepi dan kedalaman. |
@@ -168,9 +168,9 @@ Daftar ini memetakan 198 temuan audit lokal ke perubahan kode. Nomor dan priorit
 | K151 | P3 | Masuk dan panduan | Pengaturan tampilkan sandi bertahan saat akun berubah | Pilihan menampilkan sandi direset ketika mengganti identitas atau metode masuk. |
 | K152 | P3 | Masuk dan panduan | Konteks penyimpanan mudah terlewat di layar pendek | Penjelasan penyimpanan berada di dekat pilihan cara masuk termasuk ketika tinggi layar terbatas. |
 | K153 | P3 | Masuk dan panduan | Peran pengguna berganti bahasa tanpa kebutuhan | Peran di antarmuka menggunakan istilah Pemilik, Pengelola proyek dan Anggota. |
-| K154 | P3 | Masuk dan panduan | Sampul ponsel memakan ruang tanpa memberi contoh pekerjaan | Sampul ponsel menyajikan contoh progres Citra, dampak Backend API dan tindakan pengalihan. |
-| K155 | P3 | Masuk dan panduan | Dua ajakan di panduan belum membedakan tujuan | Label langkah berikut menyebut tujuan berikutnya dan tindakan akhir mengarah ke latihan. |
-| K156 | P3 | Pembuatan ruang | Petunjuk penggunaan nama contoh muncul sesudah kolom nama | Petunjuk penggunaan nama contoh ditempatkan sebelum kolom pengisian. |
+| K154 | P3 | Masuk dan panduan | Pratinjau ponsel memakan ruang tanpa memberi contoh pekerjaan | Ruang pratinjau menyesuaikan ukuran layar agar formulir tetap dapat digunakan. |
+| K155 | P3 | Masuk dan panduan | Dua ajakan di panduan belum membedakan tujuan | Panduan ruang kosong membedakan tindakan menambah anggota dan membuat proyek sendiri. |
+| K156 | P3 | Pembuatan ruang | Kewajiban mengisi nama ruang kurang jelas | Saat pendaftaran, label menyebut nama ruang opsional. Jika kosong, aplikasi menamainya berdasarkan nama pengguna. |
 | K157 | P3 | Pembuatan ruang | Buang draf menjadi alternatif utama sejak awal | Buang draf muncul setelah ada perubahan dan dapat diurungkan. Melanjutkan atau menyimpan lebih utama. |
 | K158 | P3 | Beranda | Latar bergambar berakhir dengan garis lurus di tengah panel | Ilustrasi panel utama memakai mask gradasi agar pertemuan latar dan foto halus pada berbagai rasio layar. |
 | K159 | P3 | Beranda per peran | Angka total dan sisa kerja belum dibedakan di kartu pribadi | Kartu pribadi membedakan estimasi awal dengan perkiraan sisa jam berdasarkan progres dan menjelaskan perhitungannya. |
@@ -205,7 +205,7 @@ Daftar ini memetakan 198 temuan audit lokal ke perubahan kode. Nomor dan priorit
 | K188 | P3 | Kapasitas tim | Jam kalender mudah terbaca sebagai sisa waktu setelah penugasan | Kalender profil menampilkan kapasitas dasar, jam teralokasi dan sisa per tanggal. |
 | K189 | P3 | Pengelolaan anggota | Nama identik sulit dibedakan saat mengalihkan pekerjaan | Nama yang sama dibedakan dengan alamat email pada pilihan pelaksana dan daftar terkait. Pemilih pengalihan menampilkan alamat untuk nama yang sama dan menandai akun tertunda. |
 | K190 | P3 | Pengaturan | Kontrol keterbacaan tertinggal ketika tab lain mengubah tampilan | Perubahan ukuran teks, kepadatan dan transparansi disinkronkan antartab. |
-| K191 | P3 | Pengaturan | Atur ulang demo menyisakan filter aktivitas dan periode laporan | Atur ulang demo membersihkan kunci riwayat, periode, pencarian, proyek, preferensi tampilan daftar dan draf khusus ruang contoh. |
+| K191 | P3 | Pengaturan | Tindakan pengosongan data bercampur dengan pengaturan umum | Pengosongan data akun muncul di alur pemulihan jika data lokal tidak dapat dibuka. Pengguna perlu mengunduh data lama sebelum mengonfirmasi. |
 | K192 | P3 | Akun privat | Perlu menguji pencegahan salah ketik saat aktivasi | Pendaftaran pemilik dan aktivasi undangan memeriksa dua masukan kata sandi sebelum mengirim formulir. |
 | K193 | P3 | Cadangan dan pemulihan | Nama unduhan tidak membedakan ruang atau waktu pengambilan | Nama file cadangan mencantumkan ruang serta tanggal dan waktu pengunduhan. |
 | K194 | P3 | Cadangan dan pemulihan | Riwayat satu ruang membaca semua salinan beserta lampiran | IndexedDB versi 2 memakai indeks ruang untuk membaca hanya salinan ruang aktif. |

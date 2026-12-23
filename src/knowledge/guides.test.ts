@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Session } from '../model'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { answerGuide, featureGuides, findGuides } from './guides'
 
 function session(userId = 'andi'): Session {
@@ -67,6 +67,7 @@ describe('Panduan Smart Knowledge', () => {
     ['Lupa kata sandi', 'password'],
     ['Bagaimana cara menangani resiko?', 'risk'],
     ['Bagaimana cara melihat Beranda?', 'start'],
+    ['Bagaimana cara memulai proyek pertama?', 'first-task'],
     ['Bagaimana cara melihat Dashboard?', 'start'],
   ])('menemukan panduan lokal untuk %s', (question, id) => {
     const state = session()
@@ -95,11 +96,10 @@ describe('Panduan Smart Knowledge', () => {
     expect(create(empty)?.text).toContain('Pilih proyek')
   })
 
-  it('membedakan undangan dan batas lampiran di akun demo, pribadi dan server', () => {
+  it('membedakan undangan dan batas lampiran di akun pribadi dan server', () => {
     const s = session('eka')
     const question = 'Cara menambahkan anggota'
-    expect(answerGuide(question, s, false, false)?.text).toContain('Tambah akun demo')
-    expect(answerGuide(question, s, false, true)?.text).toContain('Tambah anggota lokal')
+    expect(answerGuide(question, s, false)?.text).toContain('Tambah anggota lokal')
     expect(answerGuide(question, s, true)?.text).toContain('Undangan akun')
     expect(answerGuide('Cara unggah bukti', s, false)?.text).toContain('250 KB')
     expect(answerGuide('Cara unggah bukti', s, true)?.text).toContain('2 MB')

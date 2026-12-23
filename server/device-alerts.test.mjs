@@ -10,7 +10,7 @@ const config = {
   TEAMOUR_PUSH_CONTACT: 'mailto:test@example.org',
 }
 const subscription = {
-  endpoint: 'https://fcm.googleapis.com/fcm/send/demo',
+  endpoint: 'https://fcm.googleapis.com/fcm/send/contoh',
   keys: { auth: 'a'.repeat(22), p256dh: 'b'.repeat(87) },
 }
 const registration = { subscription, zone: 'Asia/Jakarta', userId: 'ri' }

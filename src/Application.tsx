@@ -1,9 +1,8 @@
-import { clearDemoChats } from './chatHistory'
 import { startPage } from './StartPreference'
 import { canSeeRequestEvent, suggestedHours } from './community/requests'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CircleCheck, CircleAlert, X } from 'lucide-react'
-import { AppContext } from './app'
+import { AppContext, DisplayContext, useDisplay } from './app'
 import { uid, type Session, type Page, type Space } from './model'
 import {
   initialData,
@@ -15,7 +14,7 @@ import {
   dataKey,
   type Data,
 } from './store'
-import { Login, Landing, Onboarding, Splash } from './Welcome'
+import { Splash } from './Welcome'
 import { LocalAccess } from './LocalAccess'
 import { lastSpaceKey, leaveAccount, localAccount, watchAccountSession } from './localAccounts'
 import { Shell } from './Shell'
@@ -33,23 +32,153 @@ import { appearanceScope, updateMode, useAppearanceMode } from './adaptive'
 const query = matchMedia('(prefers-color-scheme: dark)')
 const getRoute = () => location.hash.slice(1).replace(/^\//, '')
 const details = ['project', 'board', 'timeline', 'members']
+
+function useTheme(scope: string, remote?: SharedSession) {
+  const mode = useAppearanceMode(scope, remote?.appearance)
+  const [dark, setDark] = useState(query.matches)
+  const theme: Session['theme'] = mode === 'system' ? (dark ? 'tinted' : 'clear') : mode
+  useLayoutEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
+  useEffect(() => {
+    const sync = () => setDark(query.matches)
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
+  return { mode, theme }
+}
+
+function ThemeSheet({ close }: { close: () => void }) {
+  const { setMode } = useDisplay()
+  return (
+    <Sheet
+      title="Tampilan adaptif"
+      onClose={close}
+      footer={
+        <button type="button" className="btn primary" onClick={close}>
+          Selesai
+        </button>
+      }
+    >
+      <ModePicker />
+      <ReadingPreferences onResetMode={() => setMode('system')} />
+    </Sheet>
+  )
+}
+
+// A signed-out tab can set its appearance but has no workspace context.
+function Access({ splash }: { splash: boolean }) {
+  const { mode, theme } = useTheme('')
+  const [register, showRegistration] = useState(getRoute() === 'daftar')
+  const [settings, showSettings] = useState(false)
+  const [temporary, warn] = useState(false)
+  useLayoutEffect(() => {
+    function sync() {
+      const path = getRoute()
+      if (path.startsWith('app/')) remember('teamour.destination', path, true)
+      if (path !== 'daftar' && path !== 'login') history.replaceState(null, '', '#/login')
+      showRegistration(path === 'daftar')
+    }
+    sync()
+    addEventListener('popstate', sync)
+    return () => removeEventListener('popstate', sync)
+  }, [])
+  function navigate(path: string) {
+    const target = path === 'daftar' ? 'daftar' : 'login'
+    if (getRoute() !== target) history.pushState(null, '', '#/' + target)
+    showRegistration(target === 'daftar')
+  }
+  return (
+    <DisplayContext.Provider
+      value={{
+        mode,
+        theme,
+        setMode: (value) => warn(!updateMode(value)),
+        open: (type) => {
+          if (type === 'theme') showSettings(true)
+        },
+      }}
+    >
+      {splash ? (
+        <Splash />
+      ) : (
+        <LocalAccess key={String(register)} register={register} navigate={navigate} />
+      )}
+      {settings && <ThemeSheet close={() => showSettings(false)} />}
+      {temporary && (
+        <p role="alert" className="storage-warning">
+          Tema hanya berlaku sampai halaman dimuat ulang.
+        </p>
+      )}
+    </DisplayContext.Provider>
+  )
+}
+
 export function Application({ remote }: { remote?: SharedSession }) {
+  const [splash, setSplash] = useState(() => !read('teamour.ready', true))
+  useLayoutEffect(() => {
+    if (history.state?.panel || history.state?.localSheet) history.replaceState(null, '', location.href)
+  }, [])
+  useEffect(() => {
+    if (!splash) return
+    let mounted = true
+    const asset = new Image()
+    asset.src = './mark.svg'
+    const ready = () => {
+      if (!mounted) return
+      mounted = false
+      clearTimeout(timeout)
+      remember('teamour.ready', '1', true)
+      setSplash(false)
+    }
+    Promise.allSettled([asset.decode(), document.fonts.ready]).then(() => requestAnimationFrame(ready))
+    const timeout = window.setTimeout(ready, 1200)
+    return () => {
+      mounted = false
+      clearTimeout(timeout)
+    }
+  }, [splash])
+  if (!remote && !localAccount) return <Access splash={splash} />
+  return <AccountWorkspace remote={remote} splash={splash} />
+}
+
+function AccountWorkspace({ remote, splash }: { remote?: SharedSession; splash: boolean }) {
   useEffect(() => {
     if (!remote) return watchAccountSession()
   }, [remote])
   const [local, setData] = useState(() => remote?.data ?? readData())
   const data = remote?.data ?? local
+  if (!data.spaces.length) {
+    return (
+      <main className="splash">
+        <button className="btn primary" onClick={() => (remote ? remote.logout() : leaveAccount())}>
+          Sesi berakhir. Masuk kembali
+        </button>
+      </main>
+    )
+  }
+  return <Workspace remote={remote} splash={splash} data={data} setData={setData} />
+}
+
+function Workspace({
+  remote,
+  splash,
+  data,
+  setData,
+}: {
+  remote?: SharedSession
+  splash: boolean
+  data: Data
+  setData: (data: Data) => void
+}) {
   const [userId, setUser] = useState(() => remote?.userId ?? read('teamour.user', true))
   const [spaceId, setSpace] = useState(() => read('teamour.space', true))
   const [selection, setSelected] = useState<{ key: string; value: string }>()
   const [route, setRoute] = useState(getRoute)
-  const [splash, setSplash] = useState(() => !read('teamour.ready', true))
-  const destination = useRef(read('teamour.destination', true))
   const [, setMinute] = useState(0)
   const [sheet, setSheet] = useState<Session['sheet']>(null)
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null)
   const timer = useRef(0)
-  const [dark, setDark] = useState(query.matches)
   const linkedSpace = route.startsWith('app/board/')
     ? new URLSearchParams(route.split('?')[1]).get('space')
     : null
@@ -58,14 +187,10 @@ export function Application({ remote }: { remote?: SharedSession }) {
     data.spaces.find((s) => s.id === spaceId && s.users.some((u) => u.id === userId)) ??
     data.spaces.find((s) => s.users.some((u) => u.id === userId)) ??
     data.spaces[0]
-  const user = db.users.find((u) => u.id === userId)
+  const user = db.users.find((u) => u.id === userId && !u.pending)
   const me = user ?? db.users[0]
-  const scope =
-    user && (remote || !route || route.startsWith('app/'))
-      ? appearanceScope(db.id, user.id, !!remote)
-      : ''
-  const mode = useAppearanceMode(scope, remote?.appearance)
-  const theme = mode === 'system' ? (dark ? 'tinted' : 'clear') : mode
+  const scope = user ? appearanceScope(db.id, user.id, !!remote) : ''
+  const { mode, theme } = useTheme(scope, remote)
   const selectionKey = ['teamour.project', db.id, me.id].join('.')
   const selected = selection?.key === selectionKey ? selection.value : read(selectionKey, true)
   function select(id: string) {
@@ -149,33 +274,18 @@ export function Application({ remote }: { remote?: SharedSession }) {
     navigate('app/' + next + (id ? '/' + id : ''), replace)
   }
   const signIn = (id: string, ws: string) => {
-    if (remote) return
+    if (remote || !user) return
     const next = data.spaces.find((s) => s.id === ws)?.users.find((u) => u.id === id)
-    if (!next) return
+    if (!next || next.pending) return
     remember('teamour.user', id, true)
     remember(lastSpaceKey, ws)
     remember('teamour.space', ws, true)
     dismiss()
     setUser(id)
     setSpace(ws)
-    const target = destination.current
-    destination.current = ''
-    remember('teamour.destination', '', true)
-    navigate(target.startsWith('app/') ? target : 'app/' + startPage(ws, id, next.role), true)
+    navigate('app/' + startPage(ws, id, next.role), true)
   }
-  const logout = () => {
-    if (remote) {
-      remote.logout()
-      return
-    }
-    if (localAccount) return leaveAccount()
-    remember('teamour.user', '', true)
-    setUser('')
-    destination.current = ''
-    remember('teamour.destination', '', true)
-    dismiss()
-    navigate('login', true)
-  }
+  const logout = () => (remote ? remote.logout() : leaveAccount())
   const readTime = (text: string) =>
     Math.min(14000, Math.max(3500, 1700 + text.split(/\s+/).length * 440))
   function dismiss() {
@@ -189,23 +299,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
     document.dispatchEvent(new CustomEvent('teamour-notice', { detail: text }))
     if (!error) timer.current = window.setTimeout(dismiss, readTime(text))
   }
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
   useEffect(() => {
-    let mounted = true
-    const asset = new Image()
-    asset.src = './mark.svg'
-    const ready = () => {
-      if (!mounted) return
-      mounted = false
-      window.clearTimeout(timeout)
-      remember('teamour.ready', '1', true)
-      setSplash(false)
-    }
-    Promise.allSettled([asset.decode(), document.fonts.ready]).then(() => requestAnimationFrame(ready))
-    const timeout = window.setTimeout(ready, 1200)
-    if (history.state?.panel || history.state?.localSheet) history.replaceState(null, '', location.href)
     const pop = () => {
       if (!window.dispatchEvent(new Event('teamour-before-back', { cancelable: true }))) return
       setRoute(getRoute())
@@ -226,7 +320,6 @@ export function Application({ remote }: { remote?: SharedSession }) {
       setSheet(null)
       if (history.state?.panel) history.replaceState(null, '', location.href)
     }
-    const system = () => setDark(query.matches)
     const synced = (e: StorageEvent) => {
       if (!remote && e.key === dataKey) {
         setData(readData())
@@ -244,15 +337,11 @@ export function Application({ remote }: { remote?: SharedSession }) {
     addEventListener('focus', refresh)
     addEventListener('popstate', pop)
     addEventListener('storage', synced)
-    query.addEventListener('change', system)
     return () => {
-      mounted = false
       clearInterval(daily)
       removeEventListener('focus', refresh)
-      clearTimeout(timeout)
       removeEventListener('popstate', pop)
       removeEventListener('storage', synced)
-      query.removeEventListener('change', system)
     }
   }, [])
   useEffect(() => {
@@ -260,14 +349,10 @@ export function Application({ remote }: { remote?: SharedSession }) {
       setRoute(getRoute())
       return
     }
-    if ((remote && !route.startsWith('app/')) || (user && ['login', 'daftar', 'demo'].includes(route))) {
+    if (!route.startsWith('app/') && user) {
       navigate('app/' + startPage(db.id, me.id, me.role), true)
-    } else if (!user && !remote && route.startsWith('app/')) {
-      destination.current = route
-      remember('teamour.destination', route, true)
-      navigate('login', true)
-    } else if (!route) navigate(user ? 'app/' + startPage(db.id, me.id, me.role) : 'login', true)
-    else if (page === 'notifications' && user && !splash) {
+      return
+    } else if (page === 'notifications' && user && !splash) {
       const target = 'app/dashboard'
       history.replaceState(null, '', '#/' + target)
       setRoute(target)
@@ -288,8 +373,6 @@ export function Application({ remote }: { remote?: SharedSession }) {
       const target = page === 'profile' ? document.getElementById('cm-settings-profile') : null
       ;(target ?? main).focus({ preventScroll: true })
     }
-    if (route === 'beranda' || route.startsWith('panduan'))
-      document.title = (route === 'beranda' ? 'Beranda' : 'Panduan demo') + ' | TeamOur'
   }, [route, userId, splash])
   useEffect(() => {
     remember('teamour.searchOwner', user ? selectionKey : '', true)
@@ -367,7 +450,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
   }
   const switchSpace = (id: string) => {
     remember('teamour.space', id, true)
-    remember(lastSpaceKey, id)
+    if (!remote) remember(lastSpaceKey, id)
     setSpace(id)
     go('workspace', undefined, param === '~create')
   }
@@ -391,8 +474,6 @@ export function Application({ remote }: { remote?: SharedSession }) {
     }
     remember('teamour.user', account, true)
     setUser(account)
-    destination.current = ''
-    remember('teamour.destination', '', true)
     switchSpace(space.id)
     toast('Ruang kerja siap digunakan.')
     return true
@@ -434,33 +515,6 @@ export function Application({ remote }: { remote?: SharedSession }) {
       if (!owner) return false
       return addSpace({ ...space, id: uid() }, owner.id, enter)
     },
-    startSpace: (name, owner, type, capacity = suggestedHours(type)) => {
-      if (!name.trim() || !owner.trim()) return false
-      const id = uid()
-      return addSpace(
-        {
-          id: uid(),
-          name: name.trim(),
-          description: '',
-          type,
-          users: [
-            {
-              id,
-              name: owner.trim(),
-              email: 'owner-' + id.slice(0, 8) + '@demo.invalid',
-              capacity,
-              role: 'Owner',
-            },
-          ],
-          tasks: [],
-          projects: [],
-          events: [],
-          risks: {},
-          evidence: [],
-        },
-        id,
-      )
-    },
     createSpace: (name, description, type = 'Umum', capacity = suggestedHours(type)) => {
       if (me.role !== 'Owner' || !name.trim()) return false
       const space: Space = {
@@ -484,32 +538,6 @@ export function Application({ remote }: { remote?: SharedSession }) {
         risks: {},
       }
       return addSpace(space, me.id)
-    },
-    reset: () => {
-      if (remote || db.id !== 'lab' || me.role !== 'Owner') return
-      const next = initialData()
-      if (!persist({ ...next, spaces: data.spaces.map((s) => (s.id === 'lab' ? next.spaces[0] : s)) }))
-        return
-      try {
-        for (const storage of [localStorage, sessionStorage]) {
-          for (const key of Object.keys(storage))
-            if (
-              /^teamour\.(draft|view|search|history|period|project|lastVisit|chart|terms|scope|patterns)\.lab\./.test(
-                key,
-              )
-            )
-              storage.removeItem(key)
-        }
-      } catch {}
-      void clearDemoChats().catch(() => toast('Riwayat demo belum berhasil dihapus.'))
-      const account = next.spaces[0].users.find((u) => u.id === me.id)
-      if (!account) {
-        logout()
-        return
-      }
-      selectProject('aurora')
-      go('dashboard')
-      toast('Data demo kembali ke kondisi awal.')
     },
     showEvent: (event) => {
       if (!event.readBy.includes(me.id))
@@ -550,7 +578,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
       else go('activity')
     },
   }
-  if ((data.recovery === 'invalid' || data.isolated) && (localAccount || user || route === 'demo'))
+  if (!remote && (data.recovery === 'invalid' || data.isolated))
     return (
       <Recovery
         healthy={data.isolated ? data.spaces : []}
@@ -572,6 +600,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
         retry={() => setData(readData())}
         clean={() => {
           const next = initialData()
+          if (!next.spaces.length) return leaveAccount()
           let retired: string[] = []
           try {
             const old = JSON.parse(read(dataKey))
@@ -611,11 +640,6 @@ export function Application({ remote }: { remote?: SharedSession }) {
       </button>
     </div>
   )
-  const inApp =
-    !!user &&
-    !splash &&
-    (!!remote || !(route === 'login' || route === 'beranda' || route.startsWith('panduan')))
-  const auth = { navigate, signIn, spaces: data.spaces }
   return (
     <AppContext.Provider value={session}>
       {data.recovery === 'quota' && (
@@ -625,40 +649,15 @@ export function Application({ remote }: { remote?: SharedSession }) {
       )}
       {splash ? (
         <Splash />
-      ) : remote ? (
-        user ? (
-          <Shell signIn={signIn} allSpaces={data.spaces} notification={notification} />
-        ) : (
-          <button className="btn primary" onClick={logout}>
-            Sesi berakhir. Masuk kembali
-          </button>
-        )
-      ) : route === 'beranda' ? (
-        <Landing navigate={navigate} />
-      ) : route.startsWith('panduan') ? (
-        <Onboarding navigate={navigate} />
-      ) : !user && !localAccount && route === 'demo' ? (
-        <Login {...auth} />
-      ) : !user ? (
-        <LocalAccess key={route} navigate={navigate} register={route === 'daftar'} />
-      ) : (
+      ) : user ? (
         <Shell signIn={signIn} allSpaces={data.spaces} notification={notification} />
+      ) : (
+        <button className="btn primary" onClick={logout}>
+          Sesi berakhir. Masuk kembali
+        </button>
       )}
-      {sheet?.type === 'theme' && (
-        <Sheet
-          title="Tampilan adaptif"
-          onClose={close}
-          footer={
-            <button type="button" className="btn primary" onClick={close}>
-              Selesai
-            </button>
-          }
-        >
-          <ModePicker />
-          <ReadingPreferences />
-        </Sheet>
-      )}
-      {!inApp && notification}
+      {user && sheet?.type === 'theme' && <ThemeSheet close={close} />}
+      {(!user || splash) && notification}
     </AppContext.Provider>
   )
 }

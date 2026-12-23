@@ -1,9 +1,8 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test, type Page } from '@playwright/test'
 import { strToU8, zipSync } from 'fflate'
 async function open(page: Page) {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await page.locator('.home').waitFor()
   await page.locator('.island-assistant:visible').click()
   const d = page.getByRole('dialog', { name: 'Asisten TeamOur' })

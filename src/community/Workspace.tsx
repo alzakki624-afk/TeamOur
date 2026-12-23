@@ -15,7 +15,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../app'
 import { afterSave, shared } from '../shared'
-import { localAccount, localMemberLabel } from '../localAccounts'
+import { localMemberLabel } from '../localAccounts'
 import { roleLabel } from '../labels'
 import { suggestedHours } from './requests'
 import { TeamRequests } from './TeamRequests'
@@ -322,7 +322,7 @@ export function Workspace() {
     .sort((a, b) => a.name.localeCompare(b.name, 'id'))
   const type = db.type ?? 'Umum'
   const Icon = contexts[type]?.icon ?? Building2
-  const pending = usePending()
+  const pending = usePending().filter((id) => shared && db.users.some((user) => user.id === id))
   const first = allowed && !db.projects.length
   const guide = first && !skipped
   const alone = db.users.length === 1
@@ -419,7 +419,9 @@ export function Workspace() {
           )}
         </div>
       </section>
-      {(!db.archived || db.requests?.length !== undefined) && <TeamRequests />}
+      {(!db.archived || db.requests?.length !== undefined || param.startsWith('handover-')) && (
+        <TeamRequests />
+      )}
       {guide && (
         <section className="card stack cm-guide">
           <div className="cm-between">
@@ -510,8 +512,7 @@ export function Workspace() {
                       user.role !== 'Owner' &&
                       !projectMembers.has(user.id) && (
                         <div className="small muted">
-                          {shared ? 'Akun aktif' : localAccount ? 'Profil lokal' : 'Akun demo'} · Belum
-                          masuk proyek aktif
+                          {shared ? 'Akun aktif' : 'Profil lokal'} · Belum masuk proyek aktif
                           {project && ['Aktif', 'Perencanaan'].includes(project.status) && (
                             <button className="text-link" onClick={() => go('members', project.id)}>
                               Atur akses ke {project.name}
@@ -593,6 +594,7 @@ export function Workspace() {
       )}
       {param &&
         !param.startsWith('req-') &&
+        !param.startsWith('handover-') &&
         !sheet &&
         (panel
           ? !owner || (panel === 'invite' && !allowed) || (panel === 'create' && shared)

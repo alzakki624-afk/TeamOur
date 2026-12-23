@@ -1,10 +1,9 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect } from '@playwright/test'
 
 test('Tiga pintasan dan pencarian terpisah muat di ponsel, Lainnya tetap di atas', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await expect(page.locator('.home')).toBeVisible()
   const dock = page.getByRole('navigation', { name: 'Menu ponsel' })
   const more = page.locator('.mobile-header').getByRole('button', { name: 'Lainnya' })
@@ -51,9 +50,7 @@ test('Tiga pintasan dan pencarian terpisah muat di ponsel, Lainnya tetap di atas
 test('Tombol navigasi mempertahankan ukuran saat hover dan membedakan pilihan aktif', async ({
   page,
 }) => {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   const nav = page.locator('.app-sidebar .nav-list')
   const projects = nav.getByRole('button', { name: 'Proyek', exact: true })
   await expect(projects).toBeVisible()

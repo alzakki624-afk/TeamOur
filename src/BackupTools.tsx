@@ -6,7 +6,6 @@ import { copyWorkspace, readArchive } from './validation'
 import { Sheet } from './ui'
 import { today, type Space } from './model'
 import { read, remember, dataKey } from './store'
-import { localAccount } from './localAccounts'
 import { recoveryFile } from './segments'
 
 function download(raw: string, name: string) {
@@ -296,10 +295,10 @@ export function Recovery({
         ) : confirm ? (
           <>
             <p role="alert">
-              {localAccount ? 'Data akun ini akan diganti dengan ruang kerja kosong.' : 'Data demo akan dikembalikan ke kondisi awal.'} Pastikan salinan sudah tersimpan.
+              Data akun ini akan diganti dengan ruang kerja kosong. Pastikan salinan sudah tersimpan.
             </p>
             <button className="btn danger" onClick={clean}>
-              {localAccount ? 'Kosongkan ruang kerja akun ini' : 'Ganti dengan data demo'}
+              Kosongkan ruang kerja akun ini
             </button>
             <button className="btn" onClick={() => ask(false)}>
               Batal

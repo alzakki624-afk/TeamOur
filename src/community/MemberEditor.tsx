@@ -4,7 +4,7 @@ import { useApp } from '../app'
 import { dateLabel, today, uid, formatHours, type Role, type User } from '../model'
 import { readData } from '../store'
 import { afterSave, shared } from '../shared'
-import { localAccount, localMemberLabel } from '../localAccounts'
+import { localMemberLabel } from '../localAccounts'
 import { suggestedHours } from './requests'
 import { roleLabel } from '../labels'
 import { usePending, useSaving } from '../SharedAccess'
@@ -412,9 +412,7 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
           <p className="cm-inset small">
             {shared
               ? 'Setelah menyimpan, buat tautan di Undangan akun dan bagikan secara pribadi.'
-              : localAccount
-                ? 'Profil ini hanya tersedia di akun Anda melalui menu Akun saya. Tidak ada undangan email.'
-                : 'Akun demo langsung aktif di peramban ini. Tidak ada email yang dikirim.'}
+              : 'Profil hanya tersedia di akun ini melalui Akun saya. Tidak ada undangan email.'}
           </p>
         )}
         <label className="field">

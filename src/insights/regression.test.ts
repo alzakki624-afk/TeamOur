@@ -1,5 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { today, type Task } from '../model'
+import { seed } from '../testSupport/fixture'
 import { initialData, readData, dataKey, updateSpace } from '../store'
 import { parseBackup, validateSpace } from '../validation'
 import { load, risksFor, stats, syncRisks, workloadWeeks } from './engine'
@@ -9,7 +10,7 @@ import { savePlan, snapshot, difference, repeatProject, portfolioCSV } from './p
 import { validPlanning } from './planValidation'
 
 function incident() {
-  const db = initialData().spaces[0]
+  const db = initialData(seed()).spaces[0]
   const manager = db.users[0],
     project = db.projects[0]
   const source = db.tasks.find((t) => t.id === 'api')!

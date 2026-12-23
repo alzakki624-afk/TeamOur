@@ -22,13 +22,8 @@ function guide(
   return { id, action, title, purpose, steps, note, keywords: phrases.split('|') }
 }
 
-export function featureGuides(
-  { me, db, canManage, project }: Session,
-  shared: boolean,
-  localAccount = db.id !== 'lab',
-): Guide[] {
+export function featureGuides({ me, db, canManage, project }: Session, shared: boolean): Guide[] {
   const owner = me.role === 'Owner'
-  const demo = !shared && !localAccount
   const manages = canManage && canManageProject(me, project)
   const archived = 'Ruang ini diarsipkan. Pemilik perlu memulihkannya dari Ruang kerja.'
   const access = db.archived
@@ -54,7 +49,7 @@ export function featureGuides(
     : owner
       ? ''
       : 'Hanya pemilik ruang yang dapat mengubahnya. Hubungi pemilik ruang.'
-  const addMember = shared ? 'Tambah calon anggota' : demo ? 'Tambah akun demo' : 'Tambah anggota lokal'
+  const addMember = shared ? 'Tambah calon anggota' : 'Tambah anggota lokal'
   const fileLimit = shared ? '2 MB' : '250 KB'
 
   return [
@@ -79,7 +74,7 @@ export function featureGuides(
         'Selesaikan atau simpan draf. Dari avatar atau Profil saya, pilih Keluar.',
         shared
           ? 'Untuk akun baru, buka undangan pribadi dan aktifkan akun dengan email yang didaftarkan pemilik.'
-          : 'Pilih Daftar untuk akun pribadi atau Buka demo untuk mencoba data contoh.',
+          : 'Pilih Daftar. Isi nama, email, kata sandi, dan jenis ruang kerja. Simpan kode pemulihan di tempat aman.',
         'Untuk akun terdaftar, masukkan email dan kata sandi lalu pilih Masuk.',
       ],
       shared
@@ -88,29 +83,34 @@ export function featureGuides(
       'daftar akun|buat akun|masuk akun|keluar akun|login|logout|ganti akun|registrasi akun|masuk teamour|keluar teamour|buat ruang kerja|masuk kembali',
     ),
     guide(
-      'demo',
-      demo ? 'profile' : undefined,
-      'Mencoba peran dan latihan',
-      'Coba alur dua peran dengan data contoh.',
+      'first-task',
+      !project ? 'projects' : !access && !readOnly ? 'create-task' : 'projects',
+      'Dari ruang kosong ke tugas pertama',
+      'Mulai sendiri atau bagi pekerjaan dengan tim.',
       [
-        shared
-          ? 'Gunakan situs demo publik yang terpisah dari server tim.'
-          : 'Dari halaman masuk, pilih Buka demo dan pilih peran di Aurora Digital Lab.',
-        'Sebagai pengelola, buat tugas untuk anggota. Gunakan akun pelaksana untuk mengirim bukti, lalu akun peninjau untuk memeriksanya.',
+        canManage
+          ? 'Di Proyek, pilih Buat proyek. Tentukan hasil, tenggat dan anggota yang terlibat.'
+          : 'Minta pengelola memberi akses ke proyek dan menugaskan pekerjaan kepada Anda.',
+        canManage
+          ? 'Buka proyek, pilih Buat tugas lalu tetapkan pelaksana dan tenggat. Jika bekerja sendiri, gunakan tinjauan mandiri tanpa bukti wajib.'
+          : 'Buka Tugas saya dan pilih pekerjaan yang ditugaskan.',
+        'Untuk tinjauan terpisah, pilih pelaksana dan peninjau yang berbeda. Kirim bukti lalu minta peninjau memutuskan hasilnya.',
       ],
-      demo
-        ? 'Ganti akun melalui avatar. Perubahan tersimpan di peramban. Latihan interaktif di panduan memakai contoh terpisah.'
-        : 'Perpindahan peran demo tidak mengubah izin akun pribadi atau tim.',
-      'buka demo|akun demo|ganti peran demo|coba peran|latihan interaktif|panduan demo|project aurora',
+      access ||
+        readOnly ||
+        (shared
+          ? 'Periksa aktivasi anggota sebelum penugasan.'
+          : 'Pilih profil dari Akun saya untuk bekerja atas nama anggota lokal yang Anda buat.'),
+      'memulai proyek pertama|tugas pertama|proyek pertama|mulai sendiri|bekerja sendiri|mulai ruang kosong|penugasan pertama|alur dua peran',
     ),
     guide(
       'password',
-      demo ? undefined : 'profile',
+      'profile',
       'Kata sandi dan pemulihan',
       'Siapkan cara kembali ke akun Anda.',
       shared
         ? [
-            'Periksa Verifikasi email di Pengaturan saat layanan email tersedia.',
+            'Periksa Verifikasi email di Profil saya saat layanan email tersedia.',
             'Jika terkunci, gunakan Lupa kata sandi? di halaman masuk dan ikuti tautan pada email terbaru.',
           ]
         : [
@@ -119,9 +119,7 @@ export function featureGuides(
           ],
       shared
         ? 'Jika layanan email belum aktif, hubungi pengelola server.'
-        : demo
-          ? 'Peran demo tidak memakai kata sandi akun pribadi.'
-          : 'Kode berlaku sekali. Data situs yang sudah dihapus tidak dapat dikembalikan dengan kode.',
+        : 'Kode berlaku sekali. Data situs yang sudah dihapus tidak dapat dikembalikan dengan kode.',
       'lupa sandi|pemulihan akun|ubah kata sandi|ganti sandi|reset password|kode pemulihan|keamanan akun|verifikasi email',
     ),
     guide(
@@ -226,7 +224,7 @@ export function featureGuides(
         (shared
           ? 'Tautan berlaku sekali selama 24 jam. Periksa juga keanggotaan proyek setelah aktivasi.'
           : 'Anggota lokal tidak menerima undangan email. Kerja lintas perangkat memerlukan server tim.'),
-      'tambah anggota|undang anggota|tambah teman|undangan akun|tautan undangan|anggota belum aktif|aktifkan akun|tambah akun demo|kolaborasi perangkat',
+      'tambah anggota|undang anggota|tambah teman|undangan akun|tautan undangan|anggota belum aktif|aktifkan akun|tambah anggota lokal|kolaborasi perangkat',
     ),
     guide(
       'membership',
@@ -658,11 +656,12 @@ export function featureGuides(
       'Gunakan Smart Knowledge untuk memeriksa data di perangkat atau tanyakan topik umum ke Dattio.',
       [
         'Buka AI di bilah atas. Pilih ikon buku untuk analisis proyek, panduan atau pemeriksaan sistem.',
+        'Aktifkan Lokal di bawah kolom pesan untuk membatasi jawaban pada data dan panduan di perangkat ini. Matikan Lokal untuk mengirim pertanyaan umum atau berkas ke Dattio.',
         'Untuk percakapan, tulis pesan. Gunakan Shift+Enter untuk baris baru atau tombol panah untuk mengirim.',
         'Di Riwayat, cari judul, isi pesan atau nama berkas. Pilih obrolan untuk melanjutkan. Tinjau permintaan membuka halaman sebelum memberi izin.',
       ],
-      'Riwayat tersimpan di peramban ini. Orang yang memakai profil dan akun demo yang sama dapat membacanya. Jangan kirim kunci atau data pribadi.',
-      'asisten teamour|smart knowledge|riwayat chat|hapus chat|obrolan baru|ganti judul|riwayat obrolan|pakai ai|jalankan ai|izin asisten',
+      'Riwayat tersimpan di peramban ini. Siapa pun yang menggunakan profil yang sama di peramban ini dapat membacanya. Jangan kirim kunci atau data pribadi.',
+      'asisten teamour|smart knowledge|mode lokal|hanya lokal|privasi chat|riwayat chat|hapus chat|obrolan baru|ganti judul|riwayat obrolan|pakai ai|jalankan ai|izin asisten',
     ),
     guide(
       'attachment',
@@ -804,13 +803,8 @@ function rank(query: string, guides: Guide[]): Match[] {
   return matches.sort((a, b) => b.score - a.score)
 }
 
-export function findGuides(
-  query: string,
-  session: Session,
-  shared: boolean,
-  localAccount?: boolean,
-): Guide[] {
-  const guides = featureGuides(session, shared, localAccount)
+export function findGuides(query: string, session: Session, shared: boolean): Guide[] {
+  const guides = featureGuides(session, shared)
   if (!query.trim()) return guides
   return rank(query, guides)
     .slice(0, 5)
@@ -821,7 +815,6 @@ export function answerGuide(
   query: string,
   session: Session,
   shared: boolean,
-  localAccount?: boolean,
 ): { text: string; action?: string } | undefined {
   const message = query.trim().toLowerCase()
   if (message.length > 320 || !question.test(message)) return
@@ -831,7 +824,7 @@ export function answerGuide(
   )
     return
   const terms = words(message)
-  const [result] = rank(message, featureGuides(session, shared, localAccount))
+  const [result] = rank(message, featureGuides(session, shared))
   // A weak topic overlap is useful in the guide search but must not hijack free chat.
   if (!result?.complete || terms.some((word) => !result.covered.has(word) && !context.has(word))) return
   const { title, purpose, steps, note, action } = result.guide

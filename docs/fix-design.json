@@ -14,7 +14,7 @@
   {
     "id": "D003",
     "change": "Pesan Antrean Anda kosong menyebut cakupan pribadi sehingga tidak menyatakan seluruh tim bebas hambatan.",
-    "test": "Uji briefing untuk Citra yang memiliki tugas aktif dan antrean kosong.",
+    "test": "Verifikasi ringkasan untuk anggota yang memiliki tugas aktif dan antrean kosong.",
     "status": "Revisi"
   },
   {
@@ -37,7 +37,7 @@
   },
   {
     "id": "D007",
-    "change": "Biru kuat diarahkan ke menu terpilih, aksi utama dan tautan. Hitungan biasa diberi warna teks yang lebih netral dan peringatan tetap diberi kata serta ikon.",
+    "change": "Menu terpilih dan tombol tindakan menggunakan warna netral gelap. Warna, kata dan ikon membantu membedakan status.",
     "test": "Uji aksesibilitas dan pemeriksaan manual Clear serta Tinted. Preferensi estetika tetap perlu diuji.",
     "status": "Revisi"
   },
@@ -49,8 +49,8 @@
   },
   {
     "id": "D009",
-    "change": "Ilustrasi vektor toko, tenda acara dan observatorium menggantikan planet untuk konteks khusus. Contoh kegiatan dapat dipilih saat latihan.",
-    "test": "Gunakan ruang non-demo tiap jenis dan periksa gambar serta contoh yang tampil.",
+    "change": "Jenis ruang menyesuaikan panduan awal dan konteks tugas. Halaman akses menampilkan pratinjau Beranda, Papan proyek dan Risiko.",
+    "test": "Daftarkan setiap jenis ruang. Periksa teks panduan dan tampilan pratinjau pada kedua tema.",
     "status": "Revisi"
   },
   {
@@ -97,44 +97,44 @@
   },
   {
     "id": "D034",
-    "change": "Instruksi pilih peran tampil sebelum aksi. Tombol Masuk belum aktif jika akun belum dipilih. Nama serta peran dikonfirmasi setelah pilihan.",
-    "test": "Uji decision dan navigasi keyboard dengan Spasi, Tab dan Enter.",
+    "change": "Masuk memerlukan email dan kata sandi akun terdaftar di profil peramban yang sama. Penggantian profil lokal berada di Akun saya setelah masuk.",
+    "test": "Periksa validasi dan urutan fokus dengan Tab, lalu tekan Enter untuk masuk.",
     "status": "Revisi"
   },
   {
     "id": "D035",
-    "change": "Pada ponsel logo dan pemilih tema muncul dahulu. Panduan dipadatkan menjadi satu tautan di atas ilustrasi pendek.",
+    "change": "Pada ponsel logo, pemilih tema dan formulir menyesuaikan ruang bersama pratinjau.",
     "test": "Periksa masuk pada 320, 390, 768 px serta layar mendatar.",
     "status": "Revisi"
   },
   {
     "id": "D036",
-    "change": "Jalur manual menyebut kapan kode berubah dan tindakan Isi otomatis. Pemilih peran tetap jalur utama.",
-    "test": "Uji galat email kosong dan pengisian otomatis sesudah memilih akun.",
+    "change": "Daftar memerlukan nama, email dan kata sandi. Pengguna dapat mengatur jenis dan nama ruang. Kode pemulihan dibuat di Profil saya setelah masuk.",
+    "test": "Uji email kosong, kata sandi kurang dari 12 karakter, akun yang sudah ada dan kode pemulihan sekali pakai.",
     "status": "Revisi"
   },
   {
     "id": "D037",
-    "change": "Kontrol Perbesar contoh berada di baris tersendiri sesudah gambar.",
-    "test": "Periksa beranda dan panduan dengan kedua tema.",
+    "change": "Panah dan gestur pada pratinjau mengubah tampilan tanpa mengganti isian akun.",
+    "test": "Isi formulir sebagian, lalu pindah pratinjau di kedua tema. Pastikan isian tetap ada.",
     "status": "Revisi"
   },
   {
     "id": "D038",
-    "change": "Pratinjau besar memakai sumber yang sesuai lebar layar asal. Pada desktop gambar dapat digulir dalam panel lebar.",
-    "test": "Uji polish membandingkan sumber pada 1366 dan 390 px.",
+    "change": "Pratinjau memakai gambar tersendiri untuk bingkai desktop dan ponsel. Tema mengikuti pilihan pengguna.",
+    "test": "Periksa Beranda, Papan proyek dan Risiko pada layar lebar dan sempit. Pastikan pratinjau tidak menghalangi formulir.",
     "status": "Revisi"
   },
   {
     "id": "D039",
-    "change": "Navigasi dan tombol utama beranda menggunakan label Masuk demo yang sama.",
-    "test": "Periksa bahwa keduanya membuka pemilih peran.",
+    "change": "Halaman Masuk dan Daftar saling terhubung. Tombol Buat akun dan masuk menyatakan hasil pendaftaran.",
+    "test": "Daftar, periksa ruang baru, keluar dan masuk lagi dengan kredensial yang sama.",
     "status": "Revisi"
   },
   {
     "id": "D040",
     "change": "Pencarian global mengenali sebutan peran Indonesia dan memperhitungkan pembatasan peran per proyek.",
-    "test": "Uji pencarian Pemilik menemukan Eka.",
+    "test": "Gunakan kata Pemilik untuk mencari profil pemilik ruang yang dapat diakses.",
     "status": "Revisi"
   },
   {
@@ -235,8 +235,8 @@
   },
   {
     "id": "D057",
-    "change": "Latihan kegiatan pesanan usaha, festival dan riset memakai salinan data terisolasi yang dibuang saat keluar.",
-    "test": "Uji polish memeriksa tiga skenario dan kesamaan data ruang sebelum dan sesudah.",
+    "change": "Panduan awal dan Smart Knowledge menjelaskan cara memulai dari ruang kosong. Pemilik dapat membuat proyek sendiri atau membagi tugas dengan anggota.",
+    "test": "Uji satu proyek per jenis ruang. Untuk alur dua peran, gunakan dua profil aktif yang berbeda untuk pengiriman bukti dan peninjauan.",
     "status": "Revisi"
   },
   {
@@ -247,8 +247,8 @@
   },
   {
     "id": "D059",
-    "change": "Ringkasan menyediakan Alasan prioritas, penjelasan dasar keputusan, perubahan terakhir jika tercatat dan akses tugas. Asisten proyek di bilah atas memeriksa ketersediaan DeepSeek V4 Pro, GLM 5.3 dan Kimi K2.8 di Dattio. Saran memakai hitungan tugas setelah konfirmasi.",
-    "test": "Uji ringkasan Andi serta unit layanan data agregat. Inferensi akun langsung belum diuji.",
+    "change": "Ringkasan menampilkan Alasan prioritas dan akses tugas. Smart Knowledge menyediakan pemeriksaan lokal. Minta saran menggunakan jumlah tugas per status saat layanan daring tersedia.",
+    "test": "Uji ringkasan pengelola proyek dan cakupan statistik. Saat Lokal aktif, periksa bahwa panduan bekerja dan pertanyaan umum tidak diteruskan ke server.",
     "status": "Revisi"
   },
   {

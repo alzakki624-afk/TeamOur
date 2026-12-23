@@ -1,9 +1,8 @@
+import { enterWorkspace, loginAccount } from './workspaceAccount'
 import { test, expect, type Page } from '@playwright/test'
 
 async function enter(page: Page) {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await expect(page.locator('.home-brief')).toBeVisible()
 }
 test('Pilihan halaman awal, alasan prioritas, dan tautan langsung', async ({ page }) => {
@@ -12,15 +11,17 @@ test('Pilihan halaman awal, alasan prioritas, dan tautan langsung', async ({ pag
   await page.getByText('Alasan prioritas').click()
   await expect(page.locator('.why-priority')).toContainText('4 tugas berikutnya')
   await expect(page.locator('.advice')).toHaveCount(0)
+  await page.locator('.desk-bar .profile-name').click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Eka/ }).click()
+  await expect(page.locator('.desk-bar .profile-name')).toContainText('Eka')
   await page.goto('/#/app/settings')
   await page.getByLabel(/Halaman setelah masuk/).selectOption('my-tasks')
   await page.getByText('Keterbacaan dan jarak').click()
   await page.getByLabel('Kurangi transparansi').check()
   await page.locator('.desk-bar .profile-name').click()
   await page.getByRole('dialog').getByRole('button', { name: 'Keluar' }).click()
-  await page.getByRole('button', { name: 'Buka demo' }).click()
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await expect(page.getByLabel('Email', { exact: true })).toBeVisible()
+  await loginAccount(page)
   await expect(page).toHaveURL(/my-tasks$/)
   await expect(page.locator('html')).toHaveAttribute('data-glass', 'solid')
   await page.goto('/#/app/project/aurora')
@@ -40,7 +41,7 @@ test('Pencarian peran dan pengurungan tampilan dua tab', async ({ page, context 
   await page.keyboard.press('Control+k')
   await other.keyboard.press('Control+k')
   await page.locator('.finder').getByRole('searchbox').fill('pemilik')
-  await expect(page.locator('.finder [data-result="eka"]')).toBeVisible()
+  await expect(page.locator('.finder [data-result]').filter({ hasText: 'Eka' }).first()).toBeVisible()
   await save(page, 'Satu')
   await save(other, 'Dua')
   await page.getByRole('button', { name: 'Hapus tampilan Satu' }).click()
@@ -54,7 +55,7 @@ test('Pencarian peran dan pengurungan tampilan dua tab', async ({ page, context 
 test('Temukan komentar tepat dan kembali ke pencarian', async ({ page }) => {
   await enter(page)
   await page.evaluate(() => {
-    const key = 'teamour.data.1'
+    const key = 'teamour.personal.' + sessionStorage.getItem('teamour.localAccount')
     const data = JSON.parse(localStorage.getItem(key)!)
     const task = data.spaces[0].tasks.find((t: { id: string }) => t.id === 'api')
     task.comments.push({
@@ -75,30 +76,35 @@ test('Temukan komentar tepat dan kembali ke pencarian', async ({ page }) => {
   if ((await page.locator('.finder').count()) === 0) await page.goBack()
   await expect(page.locator('.finder').getByRole('searchbox')).toHaveValue('penerimaan kemasan')
 })
-test('Tiga latihan tidak mengubah data asli dan gambar demo sesuai layar', async ({ page }) => {
-  await page.goto('/#/panduan')
-  const raw = () => page.evaluate(() => localStorage.getItem('teamour.data.1'))
-  const base = await raw()
-  for (const [value, title] of [
-    ['Usaha', 'Daftar pesanan'],
-    ['Organisasi', 'Jadwal relawan'],
-    ['Pendidikan', 'Daftar pertanyaan'],
-  ]) {
-    await page.getByText('Coba latihan interaktif').click()
-    await page.getByLabel('Pilih contoh kegiatan').selectOption(value)
-    await page.getByRole('button', { name: 'Tinjau bukti' }).click()
-    await page.getByRole('button', { name: 'Setujui bukti' }).click()
-    await expect(page.getByRole('dialog')).toContainText(title + ' terverifikasi')
-    await page.getByRole('button', { name: 'Selesai', exact: true }).click()
-    expect(await raw()).toEqual(base)
+test('Pratinjau menghormati pilihan jenis ruang dan ukuran layar tanpa membuat data', async ({
+  page,
+}) => {
+  await page.goto('/#/daftar')
+  const field = page.getByLabel('Jenis ruang kerja')
+  for (const value of ['Usaha', 'Organisasi', 'Pendidikan']) {
+    await field.selectOption(value)
+    await page.getByRole('button', { name: 'Contoh berikutnya' }).first().click()
+    await expect(field).toHaveValue(value)
+    expect(
+      await page.evaluate(() =>
+        Object.keys(localStorage).filter((k) => k.startsWith('teamour.personal.')),
+      ),
+    ).toEqual([])
   }
   for (const width of [1366, 390]) {
     await page.setViewportSize({ width, height: 800 })
-    await page.getByRole('button', { name: 'Perbesar contoh' }).click()
-    const source = await page
-      .locator('.preview-scroll img')
-      .evaluate((e: HTMLImageElement) => e.currentSrc)
-    expect(source.includes('-phone.')).toBe(width === 390)
-    await page.keyboard.press('Escape')
+    const preview = page.locator('.preview-devices')
+    await expect(preview).toBeVisible()
+    await expect
+      .poll(() =>
+        preview
+          .locator('img')
+          .evaluateAll((images) =>
+            images.every((image) => (image as HTMLImageElement).naturalWidth > 0),
+          ),
+      )
+      .toBe(true)
+    const bounds = await preview.boundingBox()
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1)
   }
 })

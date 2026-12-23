@@ -99,7 +99,7 @@ export default {
           Date.now(),
         ))
       )
-        return reply({ error: 'Batas percakapan demo tercapai. Coba lagi nanti.' }, 429)
+        return reply({ error: 'Batas percakapan tercapai. Coba lagi nanti.' }, 429)
       return reply(
         await requestChat(messages, {
           request,

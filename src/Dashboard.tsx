@@ -1,4 +1,5 @@
 import { shared } from './shared'
+import { localMemberLabel } from './localAccounts'
 import { PriorityDetail } from './PriorityDetail'
 import { usePresets } from './presets'
 import {
@@ -979,7 +980,7 @@ export function GlobalSearch() {
         </div>
         {results.slice(0, limit).map(({ id, title, icon: Icon, meta, snippet, action }) => (
           <button
-            className="demo-account"
+            className="member-account"
             key={id}
             data-result={id}
             onClick={(event) => {
@@ -1301,15 +1302,17 @@ export function Dashboard() {
           <span className="muted">{db.name}</span>
           <h1>{first ? 'Belum ada proyek' : 'Semua proyek diarsipkan'}</h1>
           <p>
-            {!first
-              ? 'Buka daftar proyek untuk melihat arsip.'
-              : canManage
-                ? db.type === 'Organisasi'
-                  ? 'Buat kegiatan, tentukan divisi, lalu bagi tugas sesuai jadwal relawan.'
-                  : db.type === 'Usaha'
-                    ? 'Tentukan hasil yang perlu diserahkan kepada pelanggan, jadwal dan penanggung jawabnya.'
-                    : 'Tentukan hasil yang ingin dicapai tim dan pilih tenggat pertamanya.'
-                : 'Minta pengelola menambahkan Anda ke proyek untuk mulai bekerja.'}
+            {db.archived
+              ? 'Ruang kerja diarsipkan. Pemilik dapat memulihkannya di Ruang kerja.'
+              : !first
+                ? 'Buka daftar proyek untuk melihat arsip.'
+                : canManage
+                  ? db.type === 'Organisasi'
+                    ? 'Buat kegiatan, tentukan divisi, lalu bagi tugas sesuai jadwal relawan.'
+                    : db.type === 'Usaha'
+                      ? 'Tentukan hasil yang perlu diserahkan kepada pelanggan, jadwal dan penanggung jawabnya.'
+                      : 'Tentukan hasil yang ingin dicapai tim dan pilih tenggat pertamanya.'
+                  : 'Minta pengelola menambahkan Anda ke proyek untuk mulai bekerja.'}
           </p>
           <div className="daily-actions">
             {first && canManage ? (
@@ -1325,7 +1328,7 @@ export function Dashboard() {
             {first && me.role === 'Owner' && canManage && (
               <button className="btn" onClick={() => go('workspace', '~invite')}>
                 <UsersRound />
-                {shared ? 'Tambah calon anggota' : 'Tambah akun demo'}
+                {shared ? 'Tambah calon anggota' : localMemberLabel}
               </button>
             )}
           </div>
@@ -1334,10 +1337,7 @@ export function Dashboard() {
     )
   }
   return (
-    <div
-      className={focused ? 'home home-brief' : 'home'}
-      data-kind={db.id === 'lab' ? 'Aurora' : db.type}
-    >
+    <div className={focused ? 'home home-brief' : 'home'} data-kind={db.type}>
       <div className="home-body">
         {!focused && (
           <header className="home-bar">

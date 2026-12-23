@@ -1,3 +1,4 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test } from '@playwright/test'
 
 test('Pratinjau akun bisa diganti tanpa menghapus formulir dan tetap muat di layar', async ({
@@ -7,17 +8,14 @@ test('Pratinjau akun bisa diganti tanpa menghapus formulir dan tetap muat di lay
   const preview = page.locator('.access-preview')
   const email = page.getByLabel('Email', { exact: true })
   const next = preview.getByRole('button', { name: 'Contoh berikutnya' })
-  await expect(preview.locator('.preview-screen img')).toHaveAttribute('src', './demo-clear.webp')
+  await expect(preview.locator('.preview-screen img')).toHaveAttribute('src', './preview-clear.webp')
   await email.fill('nina@example.org')
   await next.focus()
   await page.keyboard.press('Enter')
   await expect(preview).toContainText('Papan proyek')
   await expect(email).toHaveValue('nina@example.org')
   await page.emulateMedia({ colorScheme: 'dark' })
-  await expect(preview.locator('.preview-phone img')).toHaveAttribute(
-    'src',
-    './tour-0-tinted-phone.webp',
-  )
+  await expect(preview.locator('.preview-phone img')).toHaveAttribute('src', './board-tinted-phone.webp')
   await page.setViewportSize({ width: 360, height: 680 })
   await next.click()
   await expect(preview).toContainText('Risiko')
@@ -39,9 +37,7 @@ test('Pratinjau akun bisa diganti tanpa menghapus formulir dan tetap muat di lay
 })
 
 test('Ukuran awal dan tinta hover konsisten pada kedua tema', async ({ page }) => {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await expect(page.locator('.home')).toBeVisible()
   await expect(page.locator('html')).toHaveCSS('font-size', '12.8px')
   for (const colorScheme of ['light', 'dark'] as const) {
@@ -55,6 +51,40 @@ test('Ukuran awal dan tinta hover konsisten pada kedua tema', async ({ page }) =
       await control.hover()
       await expect(control).toHaveCSS('color', 'rgb(255, 255, 255)')
       await expect(control).toHaveCSS('background-color', 'rgb(5, 6, 8)')
+    }
+  }
+})
+
+test('Masuk dan daftar memakai skala desktop 80% dan formulir tetap terjangkau di ponsel', async ({
+  page,
+}) => {
+  for (const path of ['login', 'daftar']) {
+    await page.goto('/#/' + path)
+    const access = page.locator('.access-screen')
+    await expect(access).toHaveAttribute('data-register', String(path === 'daftar'))
+    await page.evaluate(() => document.fonts.ready)
+    for (const [width, height] of [
+      [1536, 725],
+      [768, 1024],
+      [320, 590],
+      [390, 844],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height })
+      const desktop = width === 1536
+      await expect(access).toHaveCSS('zoom', desktop ? '0.8' : '1')
+      const form = access.locator('form')
+      const submit = form.locator('button[type="submit"]')
+      const email = form.locator('input[type=email]')
+      for (const control of [email, form.locator('input[name=password]'), submit]) {
+        await control.scrollIntoViewIfNeeded()
+        await expect(control).toBeInViewport({ ratio: 0.99 })
+        const bounds = (await control.boundingBox())!
+        expect(bounds.x).toBeGreaterThanOrEqual(0)
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1)
+        if (!desktop) expect(bounds.height).toBeGreaterThanOrEqual(44)
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
     }
   }
 })

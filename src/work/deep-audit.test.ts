@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { today, formatHours, type Session, type Task } from '../model'
 import { readArchive, validateSpace } from '../validation'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { scheduledHours } from '../insights/engine'
 import { evidenceQueue, move, validateTask } from './workflow'
 import {

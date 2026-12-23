@@ -100,7 +100,8 @@ function VersionNotes({ task, item, version }: { task: Task; item: Evidence; ver
 function FileLink({ item }: { item: Evidence }) {
   const file = item.attachment
   const { mode } = useApp()
-  const { face, size, solid, compact, reduced, glassTone, blur, light, contrast, opacity } = useAdaptive()
+  const { face, size, solid, compact, reduced, glassTone, blur, light, contrast, opacity } =
+    useAdaptive()
   let url: URL | undefined
   try {
     const address = new URL(item.url)
@@ -112,8 +113,7 @@ function FileLink({ item }: { item: Evidence }) {
   } catch {}
   if (
     url &&
-    /^ev-(req|ui|db|copy|plan)$/.test(item.id) &&
-    item.id === 'ev-' + item.taskId &&
+    /^[-\w]+$/.test(item.taskId) &&
     url.href === new URL('bukti/' + item.taskId + '.html', document.baseURI).href
   ) {
     url.hash = new URLSearchParams({

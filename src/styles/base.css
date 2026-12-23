@@ -898,7 +898,6 @@ body:has(dialog[open]) {
   button:enabled:active,
   button:hover,
   .focus-card:hover,
-  .hero-demo:hover,
   .landing-features .card:hover,
   .btn.primary:enabled:hover:not(:active),
   .cover-image {

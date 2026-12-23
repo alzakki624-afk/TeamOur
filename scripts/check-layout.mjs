@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test'
 import { writeFileSync, mkdirSync } from 'node:fs'
+import { openScreen } from './qa-workspace.mjs'
 const base = process.env.TEST_URL || 'http://127.0.0.1:4173/'
 mkdirSync('test-results', { recursive: true })
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -19,8 +20,7 @@ const screens = [
 ]
 const paths = [
   'login',
-  'beranda',
-  'panduan',
+  'daftar',
   'dashboard',
   'projects',
   'project/aurora',
@@ -38,28 +38,18 @@ const paths = [
   'reports',
   'activity',
   'notifications',
+  'profile',
   'settings',
 ]
 const failures = [],
   results = []
 try {
   for (const mode of ['light', 'dark']) {
-    const page = await browser.newPage({ colorScheme: mode, reducedMotion: 'reduce' })
+    const page = await browser.newPage({ baseURL: base, colorScheme: mode, reducedMotion: 'reduce' })
     page.setDefaultTimeout(15000)
     page.on('pageerror', (e) => failures.push(e.message))
-    await page.goto(base)
-    await page.getByRole('button', { name: 'Buka demo' }).waitFor()
-    for (const [idx, route] of paths.entries()) {
-      if (idx === 3) {
-        await page.goto(base + '#/demo')
-        await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-        await page.locator('.login-cta').click()
-        await page.locator('.home').waitFor()
-      }
-      const path = '#/' + (idx < 3 ? '' : 'app/') + route
-      await page.goto(base + path)
-      await page.waitForURL(base + path)
-      await page.locator('main').first().waitFor()
+    for (const route of paths) {
+      await openScreen(page, route)
       await page.waitForTimeout(120)
       await page.evaluate(() => document.fonts.ready)
       for (const [width, height] of screens) {

@@ -1,19 +1,16 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect, type Page } from '@playwright/test'
 import type { Space } from '../src/model'
 
 async function start(page: Page, role = 'Pengelola proyek') {
-  await page.goto('/#/demo')
-  const choice = page.getByRole('radio', { name: role })
-  await choice.check()
-  await page.getByRole('button', { name: 'Pilih peran', exact: true }).click()
-  await expect(choice).toBeChecked()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, role)
   await expect(page.locator('.home')).toBeVisible()
 }
 
 test('Jenis kegiatan tidak mengganti jam kerja yang ditulis pemilik', async ({ page }) => {
-  await page.goto('/#/demo')
-  await page.getByRole('button', { name: /Buat ruang kerja sendiri/ }).click()
+  await enterWorkspace(page, 'Pemilik')
+  await page.locator('.workspace-select:visible').click()
+  await page.getByRole('button', { name: 'Buat ruang kerja' }).click()
   const hours = page.getByLabel(/Jam tersedia per minggu/)
   await hours.fill('26')
   for (const kind of ['Organisasi', 'Usaha']) {
@@ -61,7 +58,7 @@ test('Bukti, profil dan tugas terhambat bisa kembali ke kueri sebelumnya', async
 test('Tautan laporan dari arsip tetap pada proyek yang dipilih setelah muat ulang', async ({ page }) => {
   await start(page, 'Pemilik')
   const name = await page.evaluate(() => {
-    const key = 'teamour.data.1',
+    const key = 'teamour.personal.' + sessionStorage.getItem('teamour.localAccount'),
       data = JSON.parse(localStorage.getItem(key)!),
       s: Space = data.spaces[0]
     const r = s.projects.find((x) => x.id === 'riset')!
@@ -104,7 +101,7 @@ test('Tiga keputusan terlihat di ponsel dan anggota membuka kiriman sendiri', as
   }
   await page.getByRole('button', { name: 'Lainnya', exact: true }).click()
   await page.locator('button.profile-name:visible').click()
-  await page.locator('dialog .demo-account').filter({ hasText: 'Citra' }).click()
+  await page.locator('dialog .member-account').filter({ hasText: 'Citra' }).click()
   await page.locator('.brief-nav').getByText('Ringkasan').click()
   await page.locator('.focus-card').filter({ hasText: 'Hasil kerja' }).click()
   await expect(page.locator('main')).toContainText('Kiriman saya · Citra')

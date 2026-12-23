@@ -22,9 +22,11 @@ type Identity = Registration & {
 function currentAccount() {
   try {
     const id = sessionStorage.getItem(sessionKey) ?? ''
-    if (!/^[0-9a-f]{64}$/.test(id)) return ''
+    if (!/^[0-9a-f]{64}$/.test(id) || !sessionStorage.getItem('teamour.user')) return ''
     const identity: Identity | null = JSON.parse(localStorage.getItem(identityKey(id)) ?? 'null')
-    return identity && (identity.version ?? '') === (sessionStorage.getItem(sessionVersion) ?? '')
+    return identity?.owner &&
+      identity.space &&
+      (identity.version ?? '') === sessionStorage.getItem(sessionVersion)
       ? id
       : ''
   } catch {
@@ -34,9 +36,9 @@ function currentAccount() {
 
 // A tab has a single storage scope. Sign-in and logout reload before opening the next scope.
 export const localAccount = currentAccount()
-export const localMemberLabel = localAccount ? 'Tambah anggota lokal' : 'Tambah akun demo'
-export const lastSpaceKey = localAccount ? spaceKey(localAccount) : 'teamour.lastSpace'
-export const workspaceKey = (id: string) => (id ? 'teamour.personal.' + id : 'teamour.data.1')
+export const localMemberLabel = 'Tambah anggota lokal'
+export const lastSpaceKey = spaceKey(localAccount)
+export const workspaceKey = (id: string) => 'teamour.personal.' + id
 
 function initialSpace({ workspace, type, owner, space, name, email }: Identity): Space {
   const db: Space = {
@@ -120,7 +122,19 @@ export async function authenticate(
     signal.throwIfAborted()
     if (localStorage.getItem(key))
       throw new AccessError('Email ini sudah terdaftar di peramban ini. Silakan masuk.')
-    const account = { ...registration, email, owner: uid(), space: uid(), salt, verifier: proof }
+    if (localStorage.getItem(workspaceKey(id)) !== null)
+      throw new AccessError(
+        'Data lama masih ada, tetapi identitas akun tidak ditemukan. Daftar dengan email lain dan pulihkan salinan dari Pengaturan.',
+      )
+    const account = {
+      ...registration,
+      email,
+      owner: uid(),
+      space: uid(),
+      version: uid(),
+      salt,
+      verifier: proof,
+    }
     const data = { revision: uid(), spaces: [initialSpace(account)] }
     localStorage.setItem(workspaceKey(id), JSON.stringify(data))
     try {

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { today, type Space, type Session, type Task } from '../model'
 import { updateSpace, visibleProjects } from '../store'
 import { reconcile } from './Draft'

@@ -27,13 +27,13 @@
     "id": "D018",
     "status": "Revisi",
     "change": "Nama ringkas seperti Uji dengan data contoh mendahului istilah teknis di rincian dan catatan keputusan.",
-    "test": "Pilihan kedua Aurora menampilkan Uji dengan data contoh. Saat dibuka, Chrome memperlihatkan Pakai mock API sementara, pelaksana dan konsekuensi. Persetujuan desktop berhasil membuat tindakan."
+    "test": "Pada data uji, periksa pilihan kedua, pelaksana dan konsekuensinya. Persetujuan melalui desktop menghasilkan tindakan pemulihan."
   },
   {
     "id": "D028",
     "status": "Revisi",
     "change": "Bagan menampilkan sumber dan penerus aktif. Prasyarat serta cabang selesai ada di bagian yang bisa dibuka. Tautan rincian mencakup seluruh penerus.",
-    "test": "Pada jalur API, simpul pertama Backend API, empat penerus aktif dan satu prasyarat terlipat. Chrome 390 dan 1366 piksel."
+    "test": "Pengujian Chrome pada 390 dan 1366 piksel memuat satu sumber, empat penerus aktif dan satu prasyarat terlipat."
   },
   {
     "id": "D029",
@@ -111,7 +111,7 @@
     "id": "D137",
     "status": "Revisi",
     "change": "Daftar risiko dikelompokkan per sumber aktif dengan satu aksi terdekat dan tombol keputusan terpisah untuk setiap dampak. ID kejadian lama dipertahankan.",
-    "test": "Tangkapan Chrome Aurora 390 dan 1366 piksel menampilkan satu kelompok Backend API dengan tiga dampak."
+    "test": "Pengujian Chrome pada 390 dan 1366 piksel menampilkan satu kelompok hambatan dengan tiga dampak."
   },
   {
     "id": "D138",
@@ -159,13 +159,13 @@
     "id": "D145",
     "status": "Revisi",
     "change": "Opsi rencana awal dinonaktifkan ketika acuan belum tersedia. Pengelola proyek yang dapat diedit bisa langsung membuka pencatatan versi awal.",
-    "test": "Pada Aurora tanpa versi, Chrome menampilkan alasan dan Catat rencana awal untuk pengelola. Pemeriksaan kode memastikan anggota tidak mendapat tombol pencatatan."
+    "test": "Pada proyek tanpa versi, Chrome menampilkan alasan dan Catat rencana awal untuk pengelola. Pemeriksaan kode memastikan anggota tidak mendapat tombol pencatatan."
   },
   {
     "id": "D146",
     "status": "Revisi",
     "change": "Pratinjau terisolasi dan unduhan memakai pembentuk HTML yang sama. Pengiriman manual dan penerimaan dicatat per versi, waktu dan pelaku dengan catatan opsional.",
-    "test": "deepAudit.test.ts D146 memisahkan pembuatan HTML, pengiriman dan penerimaan serta menguji izin dan validasi versi. Chrome menampilkan Project Aurora dalam pratinjau pilihan. Tidak ada pengiriman otomatis."
+    "test": "deepAudit.test.ts D146 memisahkan pembuatan HTML, pengiriman dan penerimaan serta menguji izin dan validasi versi. Chrome menampilkan nama proyek yang dipilih pada pratinjau. Tidak ada pengiriman otomatis."
   },
   {
     "id": "D147",

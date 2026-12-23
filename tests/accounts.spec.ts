@@ -50,8 +50,8 @@ test('Pendaftaran, keluar, masuk kembali dan pemisahan akun lokal', async ({ pag
   await expect(page.locator('.workspace-select:visible')).toContainText('Studio Adi')
   await expect(page.getByText('Studio Nina')).toHaveCount(0)
   await logout(page)
-  await page.getByRole('button', { name: 'Buka demo' }).click()
-  await expect(page.getByRole('radio', { name: 'Pemilik' })).toBeVisible()
+  await expect(page.getByRole('button', { name: /demo/i })).toHaveCount(0)
+  await expect(page.getByRole('radio')).toHaveCount(0)
   await expect(page.locator('main')).not.toContainText(/Studio (Adi|Nina)/)
 })
 
@@ -83,17 +83,39 @@ test('Tautan proyek lama tidak mengalihkan akun baru dari ruang kerjanya', async
   await expect(page.getByText('Halaman tidak ditemukan')).toHaveCount(0)
 })
 
-test('Pilih peran demo dan masuk dengan papan ketik', async ({ page }) => {
+test('Tautan lama dan pilihan profil terdahulu tidak dapat membuka ruang pribadi', async ({ page }) => {
   await page.goto('/#/login')
-  await page.getByRole('button', { name: 'Buka demo' }).click()
-  await expect(page.getByRole('heading', { name: 'Masuk ke demo' })).toBeFocused()
-  const owner = page.getByRole('radio', { name: 'Pemilik' })
-  await owner.press('Enter')
-  await expect(owner).toBeChecked()
+  await register(page)
+  await expect(page.locator('.workspace-select:visible')).toContainText('Studio Nina')
+  const legacy = await page.evaluate(() => ({
+    user: sessionStorage.getItem('teamour.user')!,
+    space: sessionStorage.getItem('teamour.space')!,
+  }))
+  await logout(page)
+  for (const [path, selected] of [
+    ['demo', { user: 'andi', space: 'lab' }],
+    ['app/dashboard', legacy],
+    ['panduan', legacy],
+  ] as const) {
+    await page.evaluate(({ user, space }) => {
+      sessionStorage.setItem('teamour.user', user)
+      sessionStorage.setItem('teamour.space', space)
+    }, selected)
+    await page.goto('/?legacy=' + path + '#/' + path)
+    await expect(page.getByRole('heading', { name: 'Masuk ke TeamOur' })).toBeVisible()
+    await expect(page).toHaveURL(/#\/login$/)
+    await expect(page.locator('.app-main')).toHaveCount(0)
+    await expect(page.locator('main')).not.toContainText(/Studio Nina|Aurora Digital Lab|demo/i)
+  }
+  const input = page.getByLabel('Email', { exact: true })
+  await input.focus()
+  await page.keyboard.type(email)
   await page.keyboard.press('Tab')
-  await expect(page.locator('.login-cta')).toBeFocused()
-  await page.keyboard.press('Enter')
-  await expect(page.locator('.workspace-select:visible')).toBeVisible()
+  const pw = page.getByLabel('Kata sandi', { exact: true })
+  await pw.focus()
+  await page.keyboard.type(pass)
+  await pw.press('Enter')
+  await expect(page.locator('.workspace-select:visible')).toContainText('Studio Nina')
 })
 
 test('Kembali saat pendaftaran tertunda membatalkan pembuatan akun', async ({ page }) => {

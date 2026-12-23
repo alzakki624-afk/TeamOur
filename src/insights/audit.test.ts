@@ -1,6 +1,6 @@
 import { afterEach, describe, it, expect, vi } from 'vitest'
 import { today, type Task, type Space, type Evidence } from '../model'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { validateSpace } from '../validation'
 import {
   affected,

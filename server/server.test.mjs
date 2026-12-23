@@ -487,7 +487,7 @@ function reviewFixture() {
     status: 'Menunggu',
   }
   return {
-    id: 'demo',
+    id: 'contoh',
     type: 'Usaha',
     name: 'Contoh',
     description: '',

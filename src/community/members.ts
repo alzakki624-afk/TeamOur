@@ -14,7 +14,7 @@ export function spreadHours(hours: number) {
 }
 
 export function accountLabel(user: Pick<User, 'email'>) {
-  return user.email.toLowerCase().endsWith('@demo.invalid') ? 'Akun lokal' : user.email
+  return user.email.toLowerCase().endsWith('.invalid') ? 'Akun lokal' : user.email
 }
 
 export function matchesMember(user: User, query: string, projectFunction?: string) {

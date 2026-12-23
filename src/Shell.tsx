@@ -304,7 +304,7 @@ function Profile() {
       <Avatar user={me} size={32} />
       <span>{me.name}</span>
       <ChevronDown size={16} />
-      <span className="sr-only">{shared || localAccount ? 'Akun saya' : 'Ganti akun demo'}</span>
+      <span className="sr-only">Akun saya</span>
     </button>
   )
 }
@@ -532,7 +532,7 @@ function Account({ signIn, allSpaces }: ShellProps) {
     </div>
   )
   const [id, select] = useState(db.id)
-  if (shared || (localAccount && allSpaces.length === 1 && db.users.length === 1))
+  if (shared || !localAccount || (allSpaces.length === 1 && db.users.length === 1))
     return (
       <Sheet title="Akun saya" onClose={close}>
         <h3>{me.name}</h3>
@@ -548,7 +548,7 @@ function Account({ signIn, allSpaces }: ShellProps) {
   const space = allSpaces.find((s) => s.id === id) ?? db
   return (
     <Sheet
-      title={localAccount ? 'Akun saya' : 'Ganti akun demo'}
+      title="Akun saya"
       onClose={close}
       footer={
         <button className="btn ghost" onClick={logout}>
@@ -570,17 +570,24 @@ function Account({ signIn, allSpaces }: ShellProps) {
         </label>
       )}
       {personal}
-      <h3>{localAccount ? 'Pilih profil lokal' : 'Pilih akun demo'}</h3>
-      {space.users.map((u) => (
-        <button key={u.id} className="demo-account" onClick={() => signIn(u.id, space.id)}>
-          <Avatar user={u} />
-          <span>
-            {displayName(u, space.users)}
-            <small>{roleLabel(u.role)}</small>
-          </span>
-          {me.id === u.id && id === db.id && <Check aria-label="Akun aktif" />}
-        </button>
-      ))}
+      <h3>Pilih profil lokal</h3>
+      {space.users
+        .filter((u) => !u.pending)
+        .map((u) => (
+          <button
+            key={u.id}
+            className="member-account"
+            aria-current={me.id === u.id && db.id === space.id ? 'true' : undefined}
+            onClick={() => signIn(u.id, space.id)}
+          >
+            <Avatar user={u} />
+            <span>
+              {displayName(u, space.users)}
+              <small>{roleLabel(u.role)}</small>
+            </span>
+            {me.id === u.id && id === db.id && <Check aria-label="Akun aktif" />}
+          </button>
+        ))}
     </Sheet>
   )
 }

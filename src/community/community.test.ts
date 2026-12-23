@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { today } from '../model'
 import {
   inboxItems,
@@ -30,7 +30,7 @@ import { draftsInTab, enqueue, mayRetry, rememberChange, sameSession } from './p
 
 describe('Pusat perubahan', () => {
   it('menyamarkan alamat teknis ruang lokal, mempertahankan alamat biasa', () => {
-    expect(accountLabel({ email: 'owner-123@demo.invalid' })).toBe('Akun lokal')
+    expect(accountLabel({ email: 'owner-123@local.invalid' })).toBe('Akun lokal')
     expect(accountLabel({ email: 'dina@example.com' })).toBe('dina@example.com')
   })
   it('mengisolasi salinan dan menolak percobaan ulang jika versi berubah', () => {
@@ -53,9 +53,9 @@ describe('Pusat perubahan', () => {
   })
   it('membaca draf kerja dan tim hanya untuk akun serta ruang saat ini', () => {
     const keys = [
-      'lab.andi.task.api',
-      'lab.andi.member.new',
-      'lab.andix.space.edit',
+      'satu.andi.task.api',
+      'satu.andi.member.new',
+      'satu.andix.space.edit',
       'lain.andi.space.edit',
     ]
     const storage = {
@@ -68,7 +68,10 @@ describe('Pusat perubahan', () => {
           ...(key.endsWith('new') ? { updated: 2 } : { savedAt: 1 }),
         }),
     }
-    expect(draftsInTab(storage, 'lab', 'andi').map((d) => d.purpose)).toEqual(['member.new', 'task.api'])
+    expect(draftsInTab(storage, 'satu', 'andi').map((d) => d.purpose)).toEqual([
+      'member.new',
+      'task.api',
+    ])
   })
 })
 

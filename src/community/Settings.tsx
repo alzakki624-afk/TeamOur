@@ -3,18 +3,8 @@ import { localAccount } from '../localAccounts'
 import { AccountSecurity } from '../LocalSecurity'
 import { formatHours } from '../model'
 import { PrivateBackup } from './PrivateBackup'
-import {
-  ArrowLeftRight,
-  LogOut,
-  RotateCcw,
-  SunMoon,
-  Bell,
-  Database,
-  Monitor,
-  Sun,
-  Moon,
-} from 'lucide-react'
-import { useApp } from '../app'
+import { LogOut, SunMoon, Bell, Database, Monitor, Sun, Moon } from 'lucide-react'
+import { useApp, useDisplay } from '../app'
 import { PageHeader, Sheet } from '../ui'
 import { BackupTools } from '../BackupTools'
 import { afterSave, shared } from '../shared'
@@ -229,7 +219,7 @@ const options = [
 ] as const
 
 export function ModePicker() {
-  const { mode, setMode } = useApp()
+  const { mode, setMode } = useDisplay()
   const group = useId()
   return (
     <fieldset className="cm-modes">
@@ -312,10 +302,8 @@ function useSettingsSection(param: string) {
 }
 
 export function Settings() {
-  const { db, me, reset, mode, theme, param } = useApp()
-  const [confirm, setConfirm] = useState(false)
+  const { db, me, mode, theme, param } = useApp()
   const owner = me.role === 'Owner'
-  const canReset = !shared && db.id === 'lab' && owner
   const { panel, jumpTo } = useSettingsSection(param)
   const options = [
     [
@@ -394,58 +382,13 @@ export function Settings() {
           </section>
         )}
         <DraftCenter />
-        {canReset && (
-          <section className="card cm-reset">
-            <div>
-              <h2>Data contoh</h2>
-              <p className="muted">
-                Kembalikan {db.name} ke kondisi awal. Ruang kerja lain tetap tersimpan.
-              </p>
-            </div>
-            <button className="btn cm-danger" onClick={() => setConfirm(true)}>
-              <RotateCcw size={18} />
-              Atur ulang data demo
-            </button>
-          </section>
-        )}
       </section>
-      {confirm && canReset && (
-        <Sheet
-          title="Atur ulang data demo?"
-          onClose={() => setConfirm(false)}
-          footer={
-            <>
-              <button className="btn" onClick={() => setConfirm(false)}>
-                Jangan atur ulang
-              </button>
-              <button
-                className="btn danger"
-                onClick={() => {
-                  setConfirm(false)
-                  reset()
-                }}
-              >
-                Ya, atur ulang
-              </button>
-            </>
-          }
-        >
-          <p>
-            Seluruh perubahan di {db.name}, termasuk proyek, tugas, anggota dan bukti yang Anda
-            tambahkan, akan diganti dengan data contoh Aurora. Ruang kerja lain tidak berubah.
-          </p>
-          <p className="muted">
-            Tindakan ini tidak bisa dibatalkan. Unduh cadangan lebih dulu bila Anda ingin menyimpan data
-            saat ini.
-          </p>
-        </Sheet>
-      )}
     </div>
   )
 }
 
 export function ProfilePage() {
-  const { me, db, logout, open, projects, go } = useApp()
+  const { me, db, logout, projects, go } = useApp()
   const assigned = new Set(
     projects.filter((p) => p.members.includes(me.id) && p.status !== 'Diarsipkan').map((p) => p.id),
   )
@@ -460,12 +403,6 @@ export function ProfilePage() {
           <Profile />
           <div className="cm-session">
             {!shared && localAccount && <AccountSecurity actor={me.id} />}
-            {!shared && !localAccount && (
-              <button className="btn" onClick={() => open('account')}>
-                <ArrowLeftRight size={18} />
-                Ganti akun demo
-              </button>
-            )}
             <button className="btn ghost" onClick={logout}>
               <LogOut size={18} />
               Keluar
@@ -502,9 +439,7 @@ export function ProfilePage() {
             </section>
           ) : (
             <p className="small muted">
-              {localAccount
-                ? 'Akun dan data tersimpan di peramban ini. Simpan cadangan sebelum menghapus data situs.'
-                : 'Anda menggunakan data contoh di peramban ini.'}
+              Akun dan data tersimpan di peramban ini. Simpan cadangan sebelum menghapus data situs.
             </p>
           )}
         </section>

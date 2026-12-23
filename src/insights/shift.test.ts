@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { agenda, shiftNote } from './reporting'
 
 it('ringkasan giliran membatasi agenda, mengisolasi proyek dan menjaga nama pemilik keputusan', () => {

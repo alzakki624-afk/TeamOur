@@ -1,10 +1,11 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect } from '@playwright/test'
 
 test('Panel adaptif menampilkan bentuk dan pratinjau kaca, lalu memulihkan pilihan perangkat', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/#/demo')
+  await page.goto('/#/login')
   await page.getByRole('button', { name: /Ubah tema/ }).click()
   const root = page.locator('html')
   const panel = page.getByRole('dialog')
@@ -65,9 +66,7 @@ test('Panel adaptif menampilkan bentuk dan pratinjau kaca, lalu memulihkan pilih
 
 test('Warna kaca mengikuti pilihan pengguna tanpa mengubah latar konten', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   const panel = page.getByRole('dialog')
   const main = page.getByRole('main')
   const card = page.locator('.brief-lead')
@@ -97,9 +96,7 @@ test('Warna kaca mengikuti pilihan pengguna tanpa mengubah latar konten', async 
 })
 
 test('Sembilan nama menu khusus tetap lengkap saat pintasan ponsel diringkas', async ({ page }) => {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await page
     .locator('.desk-bar')
     .getByRole('button', { name: /Ubah tema/ })
@@ -167,7 +164,7 @@ test('Sembilan nama menu khusus tetap lengkap saat pintasan ponsel diringkas', a
 test('Preferensi adaptif bertahan dari layar masuk, dapat dibalik dan diatur ulang', async ({
   page,
 }) => {
-  await page.goto('/#/demo')
+  await page.goto('/#/login')
   await page.getByRole('button', { name: /Ubah tema/ }).click()
   const panel = page.getByRole('dialog')
   await panel.getByText('Keterbacaan dan jarak').click()
@@ -179,8 +176,7 @@ test('Preferensi adaptif bertahan dari layar masuk, dapat dibalik dan diatur ula
   await panel.getByRole('radio', { name: 'Ikon saja', exact: true }).check()
   await page.keyboard.press('Escape')
   await page.reload()
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, 'Pemilik')
   const root = page.locator('html')
   for (const [key, value] of Object.entries({
     sidebar: 'right',
@@ -205,9 +201,7 @@ test('Preferensi adaptif bertahan dari layar masuk, dapat dibalik dan diatur ula
 })
 
 test('Riwayat aktivitas bisa dijelajahi dengan keyboard dan antrean dapat dicari', async ({ page }) => {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await page.getByLabel('Periode aktivitas tim').selectOption('30')
   const slider = page.getByRole('slider', { name: 'Aktivitas per hari' })
   await slider.press('Home')
@@ -233,9 +227,7 @@ test('Tampilan disinkronkan hanya antartab milik akun dan ruang yang sama', asyn
   const other = await context.newPage()
   for (const tab of [page, other]) {
     await tab.emulateMedia({ colorScheme: 'light' })
-    await tab.goto('/#/demo')
-    await tab.getByRole('radio', { name: 'Pengelola proyek' }).check()
-    await tab.locator('.login-cta').click()
+    await enterWorkspace(tab)
     await expect(tab.locator('.desk-bar .profile-name')).toContainText('Andi')
   }
   const account = page.locator('.desk-bar .profile-name')
@@ -283,9 +275,7 @@ test('Tampilan disinkronkan hanya antartab milik akun dan ruang yang sama', asyn
 })
 
 test('Pratinjau bukti mengikuti tampilan dan tetap terpisah dari pengaturan akun', async ({ page }) => {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await page
     .locator('.desk-bar')
     .getByRole('button', { name: /Ubah tema/ })
@@ -298,6 +288,11 @@ test('Pratinjau bukti mengikuti tampilan dan tetap terpisah dari pengaturan akun
   await panel.getByLabel('Kurangi transparansi').check()
   await page.keyboard.press('Escape')
   await page.goto('/#/app/evidence/plan')
+  await page.context().route('**/bukti/*', (route) => {
+    const file = new URL(route.request().url()).pathname.split('/').pop()!
+    if (!/^[\w-]+\.(?:html|css|js|woff2)$/.test(file)) return route.abort()
+    return route.fulfill({ path: 'tests/bukti/' + file })
+  })
   const link = page.locator('.wk-proof a.wk-file').first()
   await expect(link).toHaveAttribute('href', /\/bukti\/plan\.html#mode=tinted/)
   const preview = await Promise.all([page.waitForEvent('popup'), link.click()]).then(([tab]) => tab)

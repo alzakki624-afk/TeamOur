@@ -4,21 +4,21 @@ Revisi 23 Desember 2026
 
 ## Beranda dan Smart Knowledge
 
-- Menu utama bernama **Beranda**. Tautan `#/app/dashboard` dan pengaturan label kustom tetap berfungsi.
+- Menu utama bernama **Beranda**. Label pribadi dapat diubah di **Nama menu ruang kerja**.
 - Buka **AI** dari kapsul atas. Pilih **Smart Knowledge** atau ketik "Cek semua proyek". Gunakan **Proyek** untuk memilih cakupan, mencari temuan dan memeriksa tindakan. Pilih **Panduan** untuk 45 topik penggunaan sesuai hak akses. Pilih **Sistem** untuk melihat status akses, proyek, penyimpanan, koneksi perangkat, notifikasi dan riwayat aktivitas.
 - Untuk melihat sumber, buka temuan dan tinjau tindakan. Persetujuan membuka halaman, rincian atau formulir yang tersedia bagi akun tersebut. Simpan perubahan sendiri dan ulangi pemeriksaan untuk melihat hasil terkini. Jawaban lama di riwayat mencerminkan waktu pemeriksaan.
 - Progres utama dihitung dari jumlah tugas utama terverifikasi dibagi jumlah tugas utama dalam cakupan. Pemeriksaan waktu dan hambatan juga menilai subtugas. Perkiraan beban memperhitungkan tugas aktif lintas proyek yang terlihat. Kehadiran bukti dan kesesuaian statusnya belum menjamin mutu pekerjaan.
-- Pemeriksaan lokal berjalan tanpa kuota percakapan. Riwayat mencatat hasil lokal di perangkat, terpisah dari konteks yang dikirim ke Dattio. Pertanyaan umum, permintaan yang tidak dikenali dan lampiran memakai layanan daring. Di **Susun rencana**, baca angka ringkasan sebelum membuat draf. Draf tersebut dikirim hanya jika pengguna menekan Kirim.
+- Pemeriksaan lokal berjalan tanpa kuota percakapan. Riwayat mencatat hasil lokal di perangkat, terpisah dari konteks yang dikirim ke Dattio. Aktifkan **Lokal** di bawah kolom pesan untuk menahan pertanyaan di perangkat. Saat pilihan ini aktif, lampiran dan layanan daring dinonaktifkan. Pesan yang belum dikenali tetap berada di kolom penulisan. Jika **Lokal** mati, pertanyaan umum, permintaan yang tidak dikenali dan lampiran memakai layanan daring. Di **Susun rencana**, baca angka ringkasan sebelum membuat draf. Draf tersebut dikirim hanya jika pengguna menekan Kirim.
 
 ## Akses akun dan tata letak
 
-- Masuk dengan email dan kata sandi yang terdaftar di peramban ini. Buka **Daftar** untuk ruang baru atau **Buka demo** untuk data contoh. Menu avatar dan **Profil saya** menyediakan tombol **Keluar**.
+- Masuk dengan email dan kata sandi yang terdaftar di peramban ini. Pilih **Daftar**, tentukan jenis ruang dan tekan **Buat akun dan masuk** untuk membuka ruang kosong. Profil tambahan dapat dibuat di **Ruang kerja** setelah masuk. Menu avatar dan **Profil saya** menyediakan tombol **Keluar**.
 - Panel utama mengikuti tinggi sidebar. Di ponsel, gunakan tiga pintasan dan tombol cari terpisah. Pilih posisi menu dari bawah, kiri atau kanan di **Menu ponsel**. Di desktop, **Menu samping** mengatur lebar dan posisi sidebar.
 - Pengaturan tampilan tersedia per pengguna. Pilih ukuran teks standar 80%, font, kerapatan dan tema. Pada **Kaca cair**, sesuaikan warna kaca, blur, pencahayaan, kontras dan kepekatan.
 - **Profil saya** memuat nama, foto, deskripsi diri, keterampilan dan ringkasan pekerjaan. Anggota tim dapat mencari deskripsi di daftar anggota. Panel meminta konfirmasi saat menutup draf yang belum disimpan. **Pengaturan** berisi tampilan, notifikasi dan data. Asisten dan notifikasi terbuka dari bilah atas.
 
 - Pada layar mulai 1024 piksel dengan penunjuk presisi, skala 80%, 90% dan 100% berlaku untuk ruang kerja dan seluruh dialog. Lebar panel standar mengikuti skala menjadi 448, 504 atau 560 piksel. Di ponsel, panel menyesuaikan tinggi yang tersedia saat papan ketik muncul.
-- Masuk dan Daftar memakai pratinjau beranda, papan dan risiko dari ruang contoh. Geser atau pilih panah untuk melihat contoh lain.
+- Halaman **Masuk** dan **Daftar** memakai pratinjau Beranda, Papan proyek dan Risiko. Geser atau pilih panah bila tersedia. Pratinjau tidak menambahkan data ke akun.
 - Buka **Profil saya** lalu **Keamanan akun** untuk mengganti kata sandi atau membuat kode pemulihan sekali pakai. Simpan kode di luar peramban. Kode baru menggantikan kode sebelumnya. Perubahan kata sandi mengakhiri sesi lama di tab lain.
 - **Laporan** memuat **Waktu tinjauan** bila proyek memiliki bukti. Buka untuk melihat masa tunggu, peninjau yang sedang bertugas, dan pekerjaan yang bisa berjalan setelah bukti diterima. Median dihitung dari waktu kirim hingga keputusan pertama, termasuk malam dan hari libur.
 
@@ -35,13 +35,13 @@ Revisi 23 Desember 2026
 
 Usaha memakai jam awal 40 per minggu, organisasi 8 dan pendidikan 12. Angka tersebut adalah saran yang bisa diganti. Jam yang sudah dimasukkan pemilik dipertahankan saat mengganti jenis. NIM dan perguruan tinggi tidak diperlukan untuk membuat ruang atau menyaring rekan kerja.
 
-Gunakan Panduan demo, pilih Coba latihan interaktif lalu pilih satu contoh kegiatan. Setiap latihan berjalan pada salinan di memori. Menutup latihan membuang data latihan. Gunakan fitur ini untuk mencoba pesanan pelanggan, acara relawan atau persiapan penelitian sebelum membuat ruang kerja.
+Untuk membagi pekerjaan di satu perangkat, buka **Ruang kerja** dan pilih **Tambah anggota lokal**. Gunakan **Akun saya** untuk beralih profil. Jika tiap anggota perlu masuk dengan kata sandi sendiri, gunakan server tim privat. Aktifkan akun melalui **Undangan akun** sebelum menugaskan pekerjaan.
 
 Periksa kapasitas, hari cuti dan pekerjaan yang akan berpindah sebelum memutuskan serah terima. Pekerjaan berulang mempertahankan tanggal yang pernah dilewati. Draf revisi menyimpan catatan dan syarat yang dipilih.
 
 ## Keputusan dan laporan
 
-Kesehatan proyek mempertimbangkan waktu kerja dalam jendela tugas. Pada contoh awal Aurora nilai kesehatan menjadi 70 dari 100. Tiga dari 12 tugas sudah terverifikasi. Jam yang tersisa dan tenggat keputusan diperiksa secara terpisah.
+Kesehatan proyek mempertimbangkan waktu kerja dalam jendela tugas. Nilai kesehatan bisa turun saat tugas berisiko melewati tenggat meskipun jumlah tugas terverifikasi bertambah. Jam yang tersisa dan tenggat keputusan diperiksa secara terpisah.
 
 Di Risiko, pilih satu sumber hambatan untuk membuka alternatif pemulihan. Di ponsel pilih baris untuk membaca rincian dan mengonfirmasi. Nomor pilihan menunjukkan urutan jenis tindakan. Bandingkan sisa waktu dan potensi keterlambatan sebelum menyetujui.
 
@@ -59,11 +59,12 @@ Di Laporan, gunakan panel evaluasi untuk rapat dan ketepatan waktu. Penanda rapa
 
 Buka AI di bilah atas. Tulis pesan dan tekan Enter untuk mengirim di desktop. Shift+Enter membuat baris baru. Kolom tumbuh sampai enam baris atau batas tinggi layar. Gunakan tombol kirim di ponsel. Tombol berhenti membatalkan penantian dan mempertahankan draf. Permintaan yang sudah diterima penyedia masih dapat memakai kuota.
 
-- **Riwayat** menampilkan sampai 30 obrolan per akun dan ruang di peramban ini, masing-masing menyimpan hingga 100 giliran. Cari, ganti judul, lanjutkan, atau hapus obrolan. Data lokal tidak mengikuti Anda ke perangkat lain. Pengguna demo yang memakai akun dan profil peramban yang sama dapat membaca riwayatnya.
-- **Lampiran** menerima hingga tiga berkas per pesan, masing-masing maksimum 8 MB. Pilih berkas, seret, atau tempel tangkapan layar. Pilih PNG, JPEG, WebP, PDF dengan teks (maksimal 40 halaman), DOCX, TXT, MD, CSV, TSV, JSON atau LOG. Batas teks 12.000 karakter per berkas. Riwayat mencatat nama berkas dan jawaban. Kirim ulang berkas jika perlu dibaca lagi. Jika PDF hanya berisi gambar, lampirkan tangkapan layar halaman yang ingin dibaca.
-- **Privasi**. Saat Anda mengirim, server meneruskan pesan, lampiran terpilih, dan maksimal empat pasang pesan terdahulu dengan izin dan proyek yang sama ke Dattio. Jawaban mungkin mengutip isi dokumen. Gunakan berkas contoh dan jangan kirim informasi rahasia. Statistik proyek bersifat opsional. Menu Proyek menampilkan prioritas dari data lokal. Minta saran menyertakan jumlah tugas per status.
-- **Tindakan**. Ketik "Buka laporan", lalu tinjau tujuannya. Batalkan atau izinkan. Membuka formulir tidak menyimpan perubahan. Tidak ada akses ke tab lain atau berkas perangkat tanpa pemilihan pengguna.
-- **Layanan**. Versi publik memakai gateway/worker.mjs di Sites. Server tim memiliki rute /api/chat sendiri. Keduanya membaca DATTIO_API_KEY dari lingkungan privat. Untuk kredensial lama, atur DATTIO_LEGACY ke 1 sesuai [panduan Dattio](https://dattioai.com/docs). Rotasi kunci dengan mengganti rahasia dan menerapkan ulang server. Jangan taruh kunci di Vite atau repositori. Peramban tidak menerima kunci. Model teks pilihan pertama DeepSeek V4 Pro, gambar Kimi K2.8. Ketersediaan diperiksa otomatis. Layanan demo membatasi enam permintaan per menit dan 30 per hari per alamat jaringan serta 120 per hari keseluruhan. Server tim memakai batas per akun.
+- **Riwayat** menampilkan sampai 30 obrolan per akun dan ruang di peramban ini, masing-masing menyimpan hingga 100 giliran. Cari, ganti judul, lanjutkan, atau hapus obrolan. Data lokal tidak mengikuti Anda ke perangkat lain. Pengguna yang mengakses akun, ruang kerja dan profil yang sama di peramban tersebut dapat membaca riwayatnya.
+- **Lampiran** menerima hingga tiga berkas per pesan, masing-masing maksimum 8 MB. Pilih berkas, seret, atau tempel tangkapan layar. Pilih PNG, JPEG, WebP, PDF dengan teks (maksimal 40 halaman), DOCX, TXT, MD, CSV, TSV, JSON atau LOG. Batas teks 12.000 karakter per berkas. Batas permintaan gerbang publik setelah pemrosesan lampiran adalah 2,5 MiB untuk seluruh pesan. Jika melebihi batas, kirim lebih sedikit berkas sekaligus. Riwayat mencatat nama berkas dan jawaban. Kirim ulang berkas jika perlu dibaca lagi. Jika PDF hanya berisi gambar, lampirkan tangkapan layar halaman yang ingin dibaca.
+- **Privasi** berlaku per profil dan ruang kerja di peramban ini. Jika Anda mengirim pertanyaan yang memerlukan layanan daring, server meneruskan pesan, lampiran terpilih, dan maksimal empat pasang pesan terdahulu dengan izin dan proyek yang sama ke Dattio. Jawaban mungkin mengutip isi dokumen. Gunakan berkas contoh dan jangan kirim informasi rahasia. Statistik proyek bersifat opsional. Menu Proyek menampilkan prioritas dari data lokal. Minta saran menyertakan jumlah tugas per status.
+- **Tindakan** memerlukan persetujuan. Ketik "Buka laporan", lalu tinjau tujuannya. Batalkan atau izinkan. Membuka formulir tidak menyimpan perubahan. Tidak ada akses ke tab lain atau berkas perangkat tanpa pemilihan pengguna.
+- **Layanan daring** memerlukan server. Versi statis menghubungi gerbang percakapan di `https://teamour.baku-hisap-part94.chatgpt.site/api/chat`. Gerbang menerima permintaan dari situs pengembang, asal gerbang sendiri, serta `localhost` atau `127.0.0.1` pada port 5173 dan 5195. Pratinjau pada port 4173 hanya dapat memakai fitur lokal asisten. Server tim memakai rute `/api/chat` miliknya sendiri. Keduanya membaca `DATTIO_API_KEY` dari lingkungan privat. Ganti kunci yang pernah dibagikan dan muat ulang layanan. Jangan simpan kunci dalam Vite, berkas statis atau repositori.
+- **Pemilihan model** mengikuti urutan yang dikonfigurasi di aplikasi dan ketersediaan pada katalog. Pilihan pertama untuk teks adalah DeepSeek V4 Pro dan untuk gambar Kimi K2.8. Gerbang publik membatasi enam permintaan per menit dan 30 per hari per alamat jaringan serta 120 per hari secara keseluruhan. Server tim memakai batas per akun. Bila layanan daring tidak tersedia, gunakan Smart Knowledge.
 
 ## Catatan verifikasi
 

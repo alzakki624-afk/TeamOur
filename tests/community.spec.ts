@@ -1,11 +1,10 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test, type Page } from '@playwright/test'
 
 test.use({ reducedMotion: 'reduce' })
 
 async function openAsOwner(page: Page, route: 'notifications' | 'workspace') {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pemilik' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, 'Pemilik')
   await expect(page.locator('.home')).toBeVisible()
   await page.goto('/#/app/' + route)
   if (route === 'notifications')

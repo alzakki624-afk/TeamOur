@@ -1,10 +1,9 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect, type Page } from '@playwright/test'
 import type { Space } from '../src/model'
 
 async function enter(page: Page) {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await expect(page.locator('.home')).toBeVisible()
 }
 test('Bilah penuh menjaga pusat, nama, fokus, dan ambang gerak', async ({ page }) => {
@@ -52,9 +51,10 @@ test('Bilah penuh menjaga pusat, nama, fokus, dan ambang gerak', async ({ page }
 test('Hasil peninjauan tetap pada proyek arsip dan tanggal kritis tidak hilang', async ({ page }) => {
   await enter(page)
   await page.evaluate(() => {
-    const key = 'teamour.data.1'
+    const key = 'teamour.personal.' + sessionStorage.getItem('teamour.localAccount')
     const data = JSON.parse(localStorage.getItem(key)!),
       s: Space = data.spaces[0]
+    const ownerId = s.users.find((u) => u.role === 'Owner')!.id
     const t = s.tasks.find((x) => x.id === 'plan')!,
       e = s.evidence.find((e) => e.taskId === t.id)!,
       r = s.projects.find((x) => x.id === 'riset')!
@@ -66,7 +66,7 @@ test('Hasil peninjauan tetap pada proyek arsip dan tanggal kritis tidak hilang',
       priority: 'Kritis',
       status: 'Belum mulai',
       assignee: 'andi',
-      reviewer: 'eka',
+      reviewer: ownerId,
       progress: 0,
       required: false,
       deps: [],
@@ -92,7 +92,7 @@ test('Hasil peninjauan tetap pada proyek arsip dan tanggal kritis tidak hilang',
       taskId: 'archivedcase',
       at: Date.now() - 800000,
     })
-    t.delegation = { to: 'eka', by: 'andi', reason: 'Pengganti', until: t.due, evidenceId: e.id }
+    t.delegation = { to: ownerId, by: 'andi', reason: 'Pengganti', until: t.due, evidenceId: e.id }
     s.evidence.unshift({
       ...e,
       url: 'https://example.org/old',

@@ -1,3 +1,4 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect } from '@playwright/test'
 import { AxeBuilder } from '@axe-core/playwright'
 
@@ -8,14 +9,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test.setTimeout(150000)
     await page.emulateMedia({ colorScheme })
     await page.goto('/#/login')
-    await expect(page.getByRole('button', { name: 'Buka demo' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Daftar' })).toBeVisible()
     for (const screen of [
       'login',
       'daftar',
-      'demo',
-
       'dashboard',
       'projects',
+      'workspace',
       'intelligence',
       'risks',
       'evidence',
@@ -24,10 +24,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
       'reports',
     ]) {
       if (screen === 'dashboard') {
-        await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-        await page.locator('.login-cta').click()
+        await enterWorkspace(page)
         await expect(page.locator('.home')).toBeVisible()
-      } else if (screen === 'demo' || screen === 'daftar') {
+      } else if (screen === 'daftar') {
         await page.goto('/#/' + screen)
         await expect(page.getByRole('main').locator('h1').first()).toBeVisible()
       } else if (screen !== 'login') {

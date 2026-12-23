@@ -6,75 +6,49 @@
 | --- | --- |
 | Kategori | C - Collaborative Digital Enterprise Platform |
 | Identitas peserta | Disimpan terpisah dari repositori |
-| Status | Demo publik dengan penyimpanan peramban. Mode tim memerlukan server terpisah. |
+| Status | Aplikasi publik dengan penyimpanan peramban. Mode tim memerlukan server terpisah. |
 
-[Buka TeamOur](https://alzakki624-afk.github.io/TeamOur/) · [Coba latihan interaktif](https://alzakki624-afk.github.io/TeamOur/#/panduan) · [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md)
+[Masuk](https://alzakki624-afk.github.io/TeamOur/#/login) · [Daftar](https://alzakki624-afk.github.io/TeamOur/#/daftar) · [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md)
 
-![Beranda Project Aurora dalam mode Clear](public/demo-clear.webp)
+![Beranda dengan ilustrasi pekerjaan sebuah tim](public/preview-clear.webp)
 
 ## Akses dan navigasi
 
-Pilih **Buka demo** untuk menilai Project Aurora tanpa mendaftar. Untuk membuat ruang sendiri di perangkat ini, pilih **Daftar** lalu gunakan alamat email dan kata sandi yang didaftarkan saat masuk kembali. Gunakan menu akun untuk keluar. Di **Profil saya**, pilih **Keamanan akun** dan buat kode pemulihan sekali pakai sebelum Anda membutuhkannya.
-
-Bilah kaca membentang dari kiri ke kanan dan merapat saat halaman digulir. Di desktop, kapsul Dynamic Island menempatkan pencarian, asisten dan notifikasi di tengah bilah. Gunakan Ctrl+K untuk membuka pencarian. Pada ponsel, tiga pintasan berada dalam satu kapsul dan tombol Cari berdiri sendiri. Buka **Lainnya** di pojok kanan atas untuk mengakses menu lain. Ketuk lonceng untuk membuka notifikasi tanpa meninggalkan halaman. Bilah gulir disembunyikan tanpa menghalangi gulir sentuh, roda tetikus, dan papan ketik.
-
-**Fokus** menampilkan progres, aktivitas dan pekerjaan proyek terpilih. Gunakan **Semua proyek** untuk memperluas antrean, atau **Lengkap** untuk membuka semua panel. Semua peran dapat membuka **Profil saya** untuk menyunting nama, foto, deskripsi diri dan keterampilan. Di **Tampilan adaptif**, sesuaikan tema, jenis dan ukuran huruf, jarak, transparansi, gerakan serta posisi menu samping. Tampilan demo disimpan per akun dan ruang di peramban ini. Pada layanan bersama, aktifkan **Sinkronkan tampilan antarperangkat** agar pilihan pribadi ikut dimuat saat Anda masuk di perangkat lain. Pilih contoh kegiatan Usaha, Organisasi atau Pendidikan lewat latihan interaktif pada Panduan demo.
-
-Lihat [catatan revisi, pengujian dan penggunaan Dattio](docs/PERUBAHAN.md). Buka **AI** di bilah atas. Ketik pesan, tempel tangkapan layar atau lampirkan dokumen dengan ikon penjepit kertas. Anda bisa langsung bertanya di demo. Tulis “Buka laporan” untuk mencoba persetujuan tindakan tanpa memakai kuota. Pilih Proyek untuk melihat prioritas dan Riwayat untuk melanjutkan obrolan. Dattio menerima hitungan proyek hanya atas pilihan pengguna.
+Pengguna baru memilih **Daftar**. Pilih jenis ruang kerja sesuai kebutuhan, lalu buat akun. Saat kembali, gunakan **Masuk** dengan email dan kata sandi yang sama di profil peramban ini. Pilih nama pengguna untuk keluar. Gambar di samping formulir memperlihatkan contoh penggunaan fitur. Ruang baru dimulai tanpa proyek atau anggota tambahan.
 
 ## 1. Ringkasan proyek
 
-Keterlambatan satu tugas dapat menahan beberapa anggota sekaligus. Dalam Project Aurora, pekerjaan integrasi belum dapat dimulai karena format respons autentikasi belum disepakati. Ketua tim perlu tahu siapa yang terdampak, kapasitas siapa yang tersedia, serta hasil apa yang siap ditinjau.
-
-TeamOur menghubungkan penugasan, bukti hasil kerja, dan keputusan pemulihan. Pilih ruang Usaha, Organisasi, Pendidikan, atau Umum. Jenis ruang menyesuaikan contoh proyek. Anggota bekerja sesuai peran dan keanggotaan proyek, tanpa syarat institusi atau nomor mahasiswa.
+TeamOur membantu tim mencari penyebab keterlambatan dan memastikan pekerjaan selesai dengan bukti. Misalnya, satu tugas yang belum disetujui dapat menghambat tiga tugas berikutnya. Tim bisa memeriksa ketergantungan, mengatur beban, lalu meninjau hasil sebelum menutup pekerjaan.
 
 ## 2. Kategori studi kasus
 
-TeamOur masuk kategori C. Setiap proyek memiliki pengelola, anggota, tahap, dan tenggat. Papan tugas menjelaskan tanggung jawab tiap anggota. Laporan merangkum kemajuan serta keputusan tim.
+Kategori C - Collaborative Digital Enterprise Platform. Ruang Umum, Usaha, Organisasi, dan Pendidikan dapat digunakan sesuai konteks tim. Pendaftaran Usaha dan Organisasi tidak memerlukan data kampus.
 
 ## 3. Fitur utama
 
-| Fitur | Pengguna | Kegunaan |
-| --- | --- | --- |
-| Ruang kerja dan anggota | Pemilik | Membuat ruang kerja, menambah akun simulasi, mengelola kapasitas dan peran |
-| Proyek dan papan | Pemilik, Pengelola proyek | Menentukan lingkup, jadwal, prioritas, penanggung jawab, dan dependensi |
-| Tugas saya | Semua peran | Mencatat progres, mengirim tautan atau lampiran, melaporkan hambatan |
-| Pusat bukti | Pengelola dan anggota | Membandingkan versi, membahas kiriman, mendelegasikan tinjauan, meminta revisi dan mengoreksi keputusan sesuai izin |
-| Pusat analisis dan risiko | Semua peran | Melihat beban dan dampak hambatan. Keputusan pemulihan hanya oleh pengelola |
-| Aktivitas dan notifikasi | Semua peran | Menelusuri perubahan sesuai proyek dan membuka objek terkait |
-| Laporan | Semua peran | Membandingkan periode, meninjau versi rencana, mengunduh CSV dan mencetak A4 |
-| Rencana harian | Pelaksana | Menyusun pekerjaan dengan waktu yang tersedia dan menandai hambatan |
-| Ketersediaan dan serah terima | Anggota dan pengelola | Meminta perubahan jam, memeriksa cuti, mengalihkan koordinasi proyek dan mengatur izin per proyek |
-| Penyerahan | Pengelola | Membandingkan tanggal penyerahan dengan rencana awal dan menyiapkan paket klien |
-| Pencarian | Semua peran | Menemukan anggota, risiko, dan tugas. Gunakan Ctrl+K atau Cmd+K |
+- **Beranda** menampilkan kemajuan, aktivitas, serta pekerjaan yang memerlukan tindakan.
+- **Proyek** dan **Tugas saya** menghubungkan pelaksana, tenggat, bukti, serta pemeriksaan hasil.
+- **Beban tim**, **Pusat analisis**, dan **Risiko** membantu memilih penanganan. **Aktivitas** dan **Laporan** menyimpan jejak keputusan.
+- **Profil saya** mengelola identitas. **Pengaturan** mengatur tampilan, preferensi, dan data akun.
+- Pencarian, asisten, dan notifikasi dibuka dari bilah navigasi. Di ponsel, tombol pencarian terpisah dari tiga menu utama.
 
 ### Mencari penyebab dan menentukan tindakan
 
-Buka **AI > Smart Knowledge** di bilah atas. Pilih satu proyek atau seluruh proyek yang terlihat. Tim dapat memeriksa pekerjaan yang menghambat tugas lain, tenggat, ketidaksesuaian bukti dan kapasitas tujuh hari. Buka temuan, baca alasannya, lalu tinjau tujuan sebelum memberi izin. Coba ketik **Cek beban tim** atau **Apa status tugas Backend API?** di akun demo pengelola proyek.
-
-Bagian **Panduan** membantu mencari langkah kerja. Bagian **Sistem** memeriksa kondisi akses akun dan ruang. Pemeriksaan memakai data yang tersedia di perangkat. Untuk meminta bantuan model dengan angka ringkasan, pilih **Susun rencana**, tinjau draf, lalu kirim jika setuju.
+Buka **AI > Smart Knowledge**. Periksa proyek, panduan fitur, atau kondisi sistem. Baca sumber angka dan periksa rekomendasi sebelum bertindak. Analisis lokal tetap tersedia saat mode **Hanya lokal** aktif. Mode ini menghentikan pengiriman ke Dattio. Saat memakai layanan daring, periksa dahulu pesan, lampiran dan konteks yang akan dibagikan. Kunci penyedia berada di server. Jangan menyertakan kata sandi, kunci atau dokumen rahasia.
 
 ## 4. Teknologi yang digunakan
 
-- React, TypeScript, Vite, CSS Grid, Flexbox, dan SVG. Font, ikon, dan ilustrasi disajikan dari aplikasi.
-- Data contoh disusun dalam `src/seed.ts`. Setiap browser menyimpan salinan sendiri di localStorage. Sesi aktif disimpan di sessionStorage. Tab dari alamat yang sama menerima perubahan melalui peristiwa storage.
-- `src/store.ts` memeriksa izin, menggabungkan perubahan dengan riwayat, dan menghitung ulang pemicu risiko. `src/work` menangani tugas dan bukti. `src/community` menangani anggota, notifikasi, dan pengaturan. `src/insights` menangani analisis dan pelaporan.
-- Rekomendasi berasal dari aturan dan kondisi proyek lokal. Tidak ada layanan eksternal, token, atau pengaturan lingkungan yang dibutuhkan.
-- Demo statis memakai identitas simulasi. Undangan berlaku di browser yang sama tanpa pengiriman email. Gunakan nama, email, dan tautan contoh saja. Mode tim opsional memakai server Node terpisah. Baca [panduan mode tim](server/README.md) sebelum mencobanya.
-- GitHub Pages menyajikan hasil build statis dari cabang `gh-pages`. Cabang `main` berisi kode sumber. Rute memakai fragmen URL agar tautan tetap dapat dibuka setelah penyegaran halaman.
+React, TypeScript, Vite, CSS Grid dan SVG. GitHub Pages menjalankan aplikasi statis. Akun dan data ruang disimpan di peramban, sedangkan sesi aktif terkait tab. Profil anggota lokal membantu pembagian peran di satu peramban. Untuk masuk dari perangkat berbeda dan membatasi akses melalui server, gunakan [versi tim](server/README.md). Layanan percakapan terpisah dari penyimpanan ruang. Pengujian browser membuat akun melalui formulir dan memakai data sintetis khusus pengujian.
 
 ## 5. Alur pengguna
 
-1. Pilih **Buka demo**, pilih **Pengelola proyek** lalu **Masuk**. Pilih **Ringkasan** untuk memeriksa angka Project Aurora.
-2. Pilih **Pusat analisis** untuk melihat empat tugas yang menunggu Backend API. Periksa kapasitas Budi di **Beban tim**.
-3. Buka **Proyek**, pilih Project Aurora, lalu buka **Papan**. Buat tugas untuk Citra dengan Andi sebagai peninjau. Biarkan Wajib bukti aktif.
-4. Tekan profil, pilih **Citra**, lalu buka **Tugas saya**. Ubah progres dan kirim tautan HTTPS beserta deskripsi hasil.
-5. Kembali sebagai **Andi**. Di **Bukti**, minta revisi dengan alasan atau setujui pekerjaan. Progres terverifikasi berubah setelah persetujuan.
-6. Buka **Risiko** dan pilih hambatan integrasi. Minta saran pemulihan, periksa salah satu opsi, lalu setujui. Tugas tindak lanjut muncul di papan.
-7. Periksa **Aktivitas** dan **Laporan**. Pilih periode untuk riwayat, lalu gunakan **Cetak PDF** lalu **Lanjutkan ke cetak**.
-8. Untuk mengulang demo, masuk sebagai Eka di Aurora Digital Lab. Buka **Pengaturan** dan pilih **Atur ulang data demo**. Konfirmasi hanya mengganti data di ruang contoh tersebut. Ruang lain tetap tersimpan.
-
-Panduan lebih lengkap tersedia di [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md).
+1. Daftar dengan nama, email, dan kata sandi unik minimal 12 karakter. Pilih jenis ruang kerja dan tekan **Buat akun dan masuk**.
+2. Siapkan anggota lokal jika bekerja dalam tim, atau buat proyek sendiri. Beri proyek nama dan tenggat yang masuk akal.
+3. Buat tugas pertama. Tentukan pelaksana dan tenggat. Untuk mencoba alur peninjauan, tambahkan peninjau lain dan aktifkan kewajiban bukti.
+4. Gunakan profil pelaksana untuk memperbarui tugas. Kirim hasil melalui tautan HTTPS beserta keterangannya.
+5. Sebagai peninjau, buka **Bukti**. Minta revisi dengan alasan atau setujui hasil sesuai kondisi pekerjaan.
+6. Periksa dampaknya di **Beranda**, **Aktivitas**, dan **Laporan**. Gunakan cadangan sebelum menghapus data peramban.
+7. Keluar lewat menu akun. Masuk kembali dengan akun yang sama. Perangkat atau profil peramban lain memiliki penyimpanan terpisah.
 
 ## 6. Menjalankan karya
 
@@ -95,7 +69,7 @@ npm run build
 npm run preview
 ```
 
-Untuk memeriksa tata letak dan kontras, biarkan pratinjau aktif. Di terminal kedua jalankan `npm run test:layout` dan `npm run test:contrast`. Untuk memperbarui tangkapan layar demo dari data contoh di pratinjau lokal, gunakan `node scripts/capture-demo.mjs` lalu ulangi build.
+Untuk memeriksa tata letak dan kontras, biarkan pratinjau aktif. Di terminal kedua jalankan `npm run test:layout` dan `npm run test:contrast`. Untuk memperbarui gambar pratinjau dari data pengujian di pratinjau lokal, gunakan `node scripts/capture-previews.mjs` lalu ulangi build.
 
 Pengujian interaksi memakai Google Chrome lokal dan profil peramban terpisah. Server uji dijalankan otomatis bila port pengembangan belum dipakai. Gunakan alamat HTTP yang tampil saat pratinjau, karena membuka berkas HTML langsung tidak menjalankan modul aplikasi.
 
@@ -111,22 +85,16 @@ Pengujian interaksi memakai Google Chrome lokal dan profil peramban terpisah. Se
 | Responsivitas | Panel samping berubah menjadi panel bawah | Diuji di desktop 1440 x 900 dan ponsel simulasi 390 x 844 |
 | Cetak | Panel navigasi tidak masuk laporan | Ringkasan dan lampiran riwayat di A4 |
 
-Lihat [revisi audit kritis K001 sampai K198](docs/REVISI-KRITIS.md), [perubahan untuk 198 temuan dan 22 usulan fitur](docs/REVISI-AUDIT.md) serta [catatan audit awal](docs/STATUS-REVISI.md). Pengujian dilakukan lewat browser, tanpa perangkat fisik atau uji pengguna lapangan.
 
 ## 8. Tautan karya
 
-| Berkas | Status |
-| --- | --- |
-| Aplikasi | [TeamOur di GitHub Pages](https://alzakki624-afk.github.io/TeamOur/) |
-| Repositori | [Kode sumber TeamOur](https://github.com/alzakki624-afk/TeamOur) |
-| Video demo | Rekaman lokal 2 menit 39,6 detik |
-| Dokumen ringkasan | Dokumen empat halaman disimpan terpisah dari repositori |
+- [Aplikasi di GitHub Pages](https://alzakki624-afk.github.io/TeamOur/)
+- [Kode sumber](https://github.com/alzakki624-afk/TeamOur)
+- [Persiapan pengumpulan](docs/CHECKLIST-PENGUMPULAN.md)
 
-Lihat [daftar persiapan pengumpulan](docs/CHECKLIST-PENGUMPULAN.md).
+## 9. Akses untuk juri
 
-## 9. Akun demonstrasi untuk juri
-
-Pilih **Buka demo**, pilih peran dan tekan **Masuk**. **Pemilik** membuka akun Eka, **Pengelola proyek** membuka akun Andi, dan **Anggota** membuka akun Citra. Budi serta Deni tersedia melalui **Lihat semua akun** atau profil. Semua akun ini fiktif.
+Gunakan **Daftar** di profil peramban tersendiri, buat ruang kerja lalu ikuti bagian 5. Tidak ada akun bawaan atau kata sandi bersama. Untuk mencoba pemulihan, buat kode pemulihan sebelum keluar. Penghapusan data situs juga menghapus data akun lokal.
 
 ## 10. Tim pengembang
 
@@ -136,7 +104,7 @@ Identitas peserta dan institusi hanya dicantumkan dalam dokumen pendaftaran terp
 
 Desain lambang dan tata letak dibuat khusus untuk TeamOur. Referensi yang diberikan digunakan sebagai acuan komposisi. Kode karya belum diberi lisensi distribusi oleh tim.
 
-Kanvas Clear dan Tinted memakai satu warna polos. Pantulan mengikuti tepi komponen ketika kursor bergerak. Navigasi dan kontrol tetap berfungsi saat pengguna mengurangi transparansi atau gerakan. Gambar Aurora lama dipertahankan sebagai aset sumber dan tidak dipasang sebagai latar halaman.
+Kanvas Clear dan Tinted memakai satu warna polos. Pantulan mengikuti tepi komponen ketika kursor bergerak. Navigasi dan kontrol tetap berfungsi saat pengguna mengurangi transparansi atau gerakan.
 
 Layanan bersama dapat memakai Web Push untuk kabar baru selama sesi masih aktif. Pengaturan pemasangan dan izin ada di [panduan server](server/README.md). Pustaka [web-push](https://github.com/web-push-libs/web-push) pada server menggunakan lisensi MPL-2.0.
 

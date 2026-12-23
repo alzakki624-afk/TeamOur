@@ -1,9 +1,8 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test } from '@playwright/test'
 
 test('Pengelola membuka versi bukti yang tepat dari Waktu tinjauan', async ({ page }) => {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await expect(page.locator('.home')).toBeVisible()
 
   await page.locator('.app-sidebar').getByRole('button', { name: 'Laporan', exact: true }).click()

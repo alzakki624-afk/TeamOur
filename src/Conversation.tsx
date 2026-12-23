@@ -14,6 +14,7 @@ import {
   ListChecks,
   ChevronLeft,
   MessageCircle,
+  ShieldCheck,
 } from 'lucide-react'
 import { BookOpen, ScanLine, ArrowRight } from 'lucide-react'
 import { KnowledgePanel, type Focus } from './knowledge/KnowledgePanel'
@@ -86,13 +87,21 @@ export function Conversation({
   renderProject,
 }: {
   scope: string
-  renderProject: (ask: () => void) => ReactNode
+  renderProject: (ask: () => void, localOnly: boolean) => ReactNode
 }) {
   const session = useApp()
   const { db, project, tasks, adviceRevision, projects } = session
   const [page, view] = useState<'chat' | 'history' | 'project' | 'knowledge'>('chat')
   const [focusArea, locate] = useState<Focus>({ type: 'learn', tab: 'analysis', scope: project?.id })
   const [planDraft, setPlanDraft] = useState(false)
+  const privacyKey = 'teamour.chat.local.' + scope
+  const [localOnly, limitToDevice] = useState(() => {
+    try {
+      return localStorage.getItem(privacyKey) === '1'
+    } catch {
+      return true
+    }
+  })
   function learn(tab: Focus['tab'] = 'analysis', scope?: string) {
     warn('')
     locate({ type: 'learn', tab, scope })
@@ -128,8 +137,29 @@ export function Conversation({
   const stats = counts(tasks)
   const question = draft.trim() || (files.length ? 'Jelaskan isi lampiran ini.' : '')
   const command = !planDraft && !files.length && localAction(question)
-  const withCounts = !!(checked && project && !db.archived)
+  const withCounts = !!(!localOnly && checked && project && !db.archived)
   const busy = !!pending || reading
+  function privacy(next: boolean) {
+    limitToDevice(next)
+    include(false)
+    warn('')
+    try {
+      localStorage.setItem(privacyKey, next ? '1' : '0')
+    } catch {
+      warn('Pilihan hanya berlaku selama panel ini terbuka.')
+    }
+  }
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key === privacyKey && e.newValue === '1') {
+        request.current?.abort()
+        limitToDevice(true)
+        include(false)
+      }
+    }
+    window.addEventListener('storage', sync)
+    return () => window.removeEventListener('storage', sync)
+  }, [privacyKey])
   const focus = () => requestAnimationFrame(() => editor.current?.focus({ preventScroll: true }))
   function stop() {
     request.current?.abort()
@@ -215,6 +245,10 @@ export function Conversation({
   }
   async function pick(incoming: File[]) {
     if (busy || !incoming.length) return
+    if (localOnly)
+      return warn(
+        'Mode lokal tidak membaca lampiran. Matikan Lokal jika ingin mengirim berkas ke Dattio.',
+      )
     suggest(undefined)
     warn('')
     if (files.length + incoming.length > MAX_CHAT_FILES)
@@ -258,6 +292,10 @@ export function Conversation({
       !external && !attachments.length && !retry && !planDraft
         ? knowledgeAnswer(message, session)
         : undefined
+    if (!local && localOnly)
+      return warn(
+        'Mode lokal tidak dapat menjawab pesan ini. Coba Panduan atau matikan Lokal untuk mengirim ke Dattio.',
+      )
     const projectId = useStats && !local ? project?.id : undefined
     const messages = messagesFor(external ? [] : history, message, projectId)
     const controller = new AbortController()
@@ -406,9 +444,10 @@ export function Conversation({
           {...{ threads: available, current: id, select: switchTo, rename: persist, remove }}
         />
       ) : page === 'knowledge' ? (
-        <KnowledgePanel initial={focusArea} prepare={prepare} />
+        <KnowledgePanel initial={focusArea} prepare={localOnly ? undefined : prepare} />
       ) : page === 'project' ? (
         renderProject(() => {
+          if (localOnly) return learn('analysis', project?.id)
           const msg = 'Berdasarkan statistik ini, apa yang perlu saya prioritaskan hari ini?'
           view('chat')
           if (blocked) {
@@ -418,7 +457,7 @@ export function Conversation({
           include(true)
           write(msg)
           void send(msg, true, [], false, true)
-        })
+        }, localOnly)
       ) : (
         <>
           <div className="conversation-log" tabIndex={0} role="log" aria-label="Percakapan" ref={output}>
@@ -428,7 +467,11 @@ export function Conversation({
                   <MessageCircle size={29} />
                 </span>
                 <h3>Apa yang bisa saya bantu?</h3>
-                <p>Tanya tentang pekerjaan, kirim dokumen, atau tempel tangkapan layar.</p>
+                <p>
+                  {localOnly
+                    ? 'Tanya kondisi proyek atau cari cara menggunakan TeamOur.'
+                    : 'Tanya tentang pekerjaan, kirim dokumen, atau tempel tangkapan layar.'}
+                </p>
                 <button
                   className="sk-entry"
                   type="button"
@@ -502,6 +545,7 @@ export function Conversation({
                     !busy &&
                     !action &&
                     !blocked &&
+                    !localOnly &&
                     t.model !== 'TeamOur' &&
                     !t.attachments?.length &&
                     t.projectId === (withCounts ? project?.id : undefined) && (
@@ -633,26 +677,42 @@ export function Conversation({
                 className="icon-btn"
                 aria-label="Lampirkan berkas"
                 title="Lampirkan foto, PDF, DOCX atau teks. Maksimal 8 MB per berkas."
-                disabled={busy || files.length >= MAX_CHAT_FILES}
+                disabled={localOnly || busy || files.length >= MAX_CHAT_FILES}
                 onClick={() => fileInput.current?.click()}
               >
                 <Paperclip />
+              </button>
+              <button
+                type="button"
+                className="text-link chat-local"
+                aria-label="Hanya lokal"
+                aria-pressed={localOnly}
+                disabled={busy}
+                title={
+                  localOnly
+                    ? 'Lokal aktif. Matikan agar bisa bertanya ke Dattio.'
+                    : 'Aktifkan untuk menahan pesan di perangkat ini.'
+                }
+                onClick={() => privacy(!localOnly)}
+              >
+                <ShieldCheck size={17} /> Lokal
               </button>
               {project && !db.archived && (
                 <button
                   type="button"
                   className="text-link"
-                  disabled={busy}
+                  disabled={localOnly || busy}
                   aria-label="Statistik proyek"
                   title="Sertakan jumlah tugas per status"
                   aria-pressed={withCounts}
                   onClick={() => include(!checked)}
                 >
                   <ChartColumn size={17} />
-                  Statistik{withCounts && <Check size={14} />}
+                  <span>Statistik</span>
+                  {withCounts && <Check size={14} />}
                 </button>
               )}
-              {draft.length >= 5400 && <small>{6000 - draft.length}</small>}
+              {draft.length >= 5400 && <small aria-label="Sisa karakter">{6000 - draft.length}</small>}
               {pending ? (
                 <button
                   type="button"
@@ -676,15 +736,15 @@ export function Conversation({
             </div>
           </form>
           <p className="chat-privacy">
-            {planDraft
-              ? 'Draf rencana · Dattio menerima isi pesan saat dikirim.'
-              : command
-                ? 'Anda akan diminta menyetujui tindakan ini.'
-                : files.length
-                  ? 'Dattio menerima pesan dan lampiran saat dikirim.'
-                  : db.id === 'lab'
-                    ? 'Analisis lokal atau Dattio. Riwayat terlihat di akun demo ini.'
-                    : 'Analisis lokal atau Dattio. Riwayat di peramban ini.'}
+            {localOnly
+              ? 'Hanya di perangkat. Pesan tidak dikirim ke Dattio.'
+              : planDraft
+                ? 'Draf rencana · Dattio menerima isi pesan saat dikirim.'
+                : command
+                  ? 'Anda akan diminta menyetujui tindakan ini.'
+                  : files.length
+                    ? 'Dattio menerima pesan dan lampiran saat dikirim.'
+                    : 'Pesan di luar cakupan lokal dikirim ke Dattio.'}
           </p>
         </>
       )}

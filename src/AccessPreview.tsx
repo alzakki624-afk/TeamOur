@@ -1,44 +1,40 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, ArrowUpRight, FolderKanban } from 'lucide-react'
-import { useApp } from './app'
+import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Columns3, ShieldAlert } from 'lucide-react'
+import { useDisplay } from './app'
 import { useSwipe } from './ui'
 
 const views = [
   {
-    image: 'demo',
+    image: 'preview',
+    icon: ChartNoAxesCombined,
     label: 'Beranda',
     title: 'Lihat progres tim sekilas.',
-    alt: 'Beranda aktivitas dan tugas Project Aurora',
+    alt: 'Beranda aktivitas dan tugas tim',
   },
   {
-    image: 'tour-0',
+    image: 'board',
+    icon: Columns3,
     label: 'Papan proyek',
     title: 'Bagi tugas dengan jelas.',
     alt: 'Papan tugas berdasarkan tahap pekerjaan',
   },
   {
-    image: 'tour-2',
+    image: 'risks',
+    icon: ShieldAlert,
     label: 'Risiko',
     title: 'Temukan titik hambatan.',
     alt: 'Analisis ketergantungan dan risiko proyek',
   },
 ]
 
-export function AccessPreview({
-  register,
-  onTour,
-  disabled,
-}: {
-  register: boolean
-  onTour: () => void
-  disabled?: boolean
-}) {
-  const { theme } = useApp()
+export function AccessPreview({ register }: { register: boolean }) {
+  const { theme } = useDisplay()
   const [index, select] = useState(register ? 1 : 0)
   const next = () => select((i) => (i + 1) % views.length)
   const prev = () => select((i) => (i + views.length - 1) % views.length)
   const gestures = useSwipe(next, prev)
   const view = views[index]
+  const Icon = view.icon
   const image = './' + view.image + '-' + theme
 
   return (
@@ -48,13 +44,10 @@ export function AccessPreview({
       aria-label="Contoh penggunaan TeamOur"
       {...gestures}
     >
-      <div className="preview-meta">
-        <span>
-          <FolderKanban size={18} /> Project Aurora
-        </span>
-        <button type="button" disabled={disabled} onClick={onTour}>
-          Lihat panduan <ArrowUpRight size={15} />
-        </button>
+      <div className="preview-meta" aria-hidden="true">
+        <Icon size={18} />
+        {view.label}
+        <span>0{index + 1} / 03</span>
       </div>
       <div className="preview-stage">
         <div className="preview-devices" key={image}>
@@ -65,12 +58,14 @@ export function AccessPreview({
             <img src={image + '-phone.webp'} width={390} height={844} draggable={false} alt="" />
           </div>
         </div>
-        <button className="preview-next" aria-label="Contoh berikutnya" onClick={next} />
+        <button className="preview-next" aria-label="Contoh berikutnya" onClick={next}>
+          <ArrowRight size={16} />
+        </button>
       </div>
       <div className="preview-footer">
         <div aria-live="polite" aria-atomic="true">
           <span>
-            0{index + 1} / 03 &nbsp; · &nbsp; {view.label}
+            <span className="sr-only">0{index + 1} / 03</span> {view.label}
           </span>
           <p>{view.title}</p>
         </div>

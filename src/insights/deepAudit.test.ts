@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { today, type Task, type Space, type Evidence } from '../model'
 import { risksFor, stats, load, syncRisks } from './engine'
 import { applyDecision, decisionEvent, forecast, simulate } from './recovery'

@@ -1,9 +1,8 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect, type Page } from '@playwright/test'
 
 async function signIn(page: Page, role = 'Pengelola proyek') {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: role }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, role)
   await expect(page.locator('.home')).toBeVisible()
 }
 test('Catatan kiriman tetap terikat ke versi saat tinjauan dialihkan', async ({ page }) => {

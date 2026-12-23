@@ -1,9 +1,8 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect, type Page } from '@playwright/test'
 
 async function manager(page: Page) {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await page.locator('.switch-brief').click()
   await expect(page.locator('.metrics')).toBeVisible()
 }
@@ -48,19 +47,9 @@ test('Bukti atau risiko yang tidak ada tidak membuka data lain', async ({ page }
   await expect(page.getByRole('button', { name: 'Konfirmasi risiko' })).toHaveCount(0)
 })
 
-test('Panduan, ukuran teks, pilihan akun dan panel ponsel mendatar', async ({ page }) => {
+test('Ukuran teks, pilihan profil lokal dan panel ponsel mendatar', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 })
-  await page.goto('/#/panduan/1.4')
-  await expect(page.locator('.tour')).toBeVisible()
-  await page.getByRole('button', { name: 'Tampilkan Pemulihan' }).click()
-  await page.reload()
-  await expect(page.getByRole('heading', { name: 'Pilih langkah pemulihan' })).toBeVisible()
-  await page.getByRole('button', { name: 'Ke halaman masuk' }).click()
-  await page.getByRole('button', { name: 'Buka demo' }).click()
-  await page.getByRole('button', { name: 'Lihat semua akun' }).click()
-  await page.getByRole('button', { name: /^Budi/ }).click()
-  await expect(page.getByRole('radio', { name: /Budi/ })).toBeChecked()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page, 'Budi')
   await expect(page.locator('.home-brief h1')).toContainText('Budi')
   await page.getByRole('button', { name: /Ubah tema/ }).click()
   await page.getByText('Keterbacaan dan jarak').click()

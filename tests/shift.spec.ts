@@ -1,3 +1,4 @@
+import { enterWorkspace } from './workspaceAccount'
 import { test, expect } from '@playwright/test'
 
 test('Ringkasan giliran bisa disalin tanpa mengakhiri rapat', async ({ page }) => {
@@ -16,9 +17,7 @@ test('Ringkasan giliran bisa disalin tanpa mengakhiri rapat', async ({ page }) =
     })
   })
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await page.locator('.home').waitFor()
   await page.goto('/#/app/reports')
   await page.getByText('Evaluasi, ketepatan waktu dan rapat', { exact: true }).click()

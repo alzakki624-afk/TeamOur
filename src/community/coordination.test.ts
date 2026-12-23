@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { seed } from '../seed'
+import { seed } from '../testSupport/fixture'
 import { ago, today, type TeamRequest, type EventLog } from '../model'
 import { prepareTasks } from '../work/templates'
 import { load } from '../insights/engine'

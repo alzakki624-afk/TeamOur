@@ -39,7 +39,7 @@ test('Asisten publik membatasi origin, menolak data berlebih dan tidak bergantun
   assert.equal((await send({}, { messages: [message], other: 'a'.repeat(2700000) })).status, 400)
 })
 
-test('Chat demo memakai rahasia server dan membatasi enam permintaan per menit tanpa menyimpan isi pesan', async (t) => {
+test('Chat memakai rahasia server dan membatasi enam permintaan per menit tanpa menyimpan isi pesan', async (t) => {
   const db = new DatabaseSync(':memory:')
   t.after(() => db.close())
   db.exec(readFileSync(new URL('./schema.sql', import.meta.url), 'utf8'))

@@ -2,9 +2,11 @@
 
 [Perubahan terbaru dan penggunaan Dattio di mode server](../docs/PERUBAHAN.md)
 
-Saran proyek bersifat opsional. Periksa katalog dengan `node scripts/audit-dattio.mjs` dari direktori utama. Prioritas model mengikuti DeepSeek V4 Pro, GLM 5.3 dan Kimi K2.8. Simpan kunci baru di `DATTIO_API_KEY` pada proses server. Anggota yang sudah masuk dapat membuka Percakapan dari Asisten TeamOur di bilah navigasi. Jika Dattio diaktifkan, setiap akun mendapat hingga enam permintaan percakapan per menit. Hitungan tugas bersifat opsional dan diperiksa sesuai akses proyek. Menu Proyek mengirimkan hitungan sesuai hak baca pengguna saat pengguna meminta saran. Atur DATTIO_LEGACY=1 untuk kunci lama di jalur percakapan. Kunci server tidak boleh masuk ke paket peramban atau repositori.
+**Smart Knowledge** memeriksa data yang dapat diakses pengguna di perangkatnya. Buka **AI** di bilah navigasi lalu pilih **Smart Knowledge** atau aktifkan **Lokal** di bawah kolom pesan untuk membatasi percakapan pada fitur lokal.
 
-Server opsional ini menggunakan Node.js 24 dan satu ruang kerja. Versi statis tetap berjalan mandiri. Data akun demo di browser dan data server terpisah.
+**Percakapan daring** bersifat opsional. Untuk mengaktifkannya, simpan kunci baru di `DATTIO_API_KEY` pada lingkungan proses server dan muat ulang layanan. Jangan simpan kunci di paket peramban atau repositori. Periksa katalog dengan `node scripts/audit-dattio.mjs` dari direktori utama. Prioritas konfigurasi teks mengikuti DeepSeek V4 Pro, GLM 5.3 dan Kimi K2.8. Untuk gambar, pilihan pertama adalah Kimi K2.8. Akun yang sudah masuk mendapat hingga enam permintaan percakapan per menit. **Statistik proyek** dan **Minta saran** menyertakan jumlah tugas per status setelah pemeriksaan akses. Lihat [cakupan data dan lampiran](../docs/PERUBAHAN.md#asisten-teamour).
+
+Server opsional ini menggunakan Node.js 24 dan satu ruang kerja. Versi statis tetap berjalan mandiri. Data akun lokal di peramban dan data server terpisah.
 
 ## Menjalankan di satu komputer
 
@@ -17,7 +19,7 @@ node server/main.mjs
 
 1. Buka tautan penyiapan privat dari terminal. Tautan berlaku satu jam. Jika kedaluwarsa sebelum akun dibuat, jalankan ulang server untuk mendapat tautan baru.
 2. Buat akun pemilik dan pilih jenis ruang kerja. Gunakan alamat email yang berbeda untuk setiap anggota. Kata sandi harus terdiri dari 12 hingga 256 karakter.
-3. Di **Ruang kerja**, pilih **Undang anggota**, isi data, pilih peran, lalu pilih **Tambah anggota**.
+3. Di **Ruang kerja**, pilih **Tambah calon anggota**, isi data, pilih peran, lalu konfirmasi.
 4. Di bagian **Undangan akun**, pilih penerima dan **Buat tautan**. Bagikan secara pribadi. Server tidak mengirim email. Tautan hanya bisa digunakan satu kali, dengan email yang sesuai, selama 24 jam. Tautan baru menggantikan tautan lama. Pilih **Cabut tautan** untuk membatalkan.
 5. Untuk menguji akun kedua di komputer yang sama, buka tautan dalam profil browser terpisah atau jendela privat. Tambahkan anggota tersebut ke proyek agar proyek terlihat olehnya.
 6. Saat masuk kembali, buka `http://127.0.0.1:4280`. Sesi berakhir setelah delapan jam atau saat server dihentikan. Hentikan dengan Ctrl+C.
@@ -30,7 +32,7 @@ Tab aktif memeriksa perubahan setiap empat detik dan saat kembali mendapat fokus
 
 Di **Pengaturan > Tampilan**, aktifkan **Sinkronkan tampilan antarperangkat** untuk menyimpan tema, jenis dan ukuran teks, jarak, transparansi, animasi, posisi dan lebar menu, pintasan serta nama menu di akun Anda. Perangkat lain yang masuk ke akun yang sama akan mengikuti perubahan. Matikan pilihan ini di perangkat yang memerlukan pengaturan sendiri. Jika mengaktifkannya kembali, tampilan terpisah di perangkat tersebut akan diganti dengan tampilan akun.
 
-Server menyimpan pilihan tampilan di luar data ruang kerja. Setiap perangkat mengirim versi terakhir yang diterimanya. Jika pengaturan belum tersimpan, periksa sambungan lalu pilih **Muat dari akun** untuk mengikuti versi server atau **Simpan pilihan ini ke akun** untuk menggunakan versi perangkat. Halaman awal setelah masuk dan pengaturan akun demo tetap disimpan di peramban.
+Server menyimpan pilihan tampilan di luar data ruang kerja. Setiap perangkat mengirim versi terakhir yang diterimanya. Jika pengaturan belum tersimpan, periksa sambungan lalu pilih **Muat dari akun** untuk mengikuti versi server atau **Simpan pilihan ini ke akun** untuk menggunakan versi perangkat. Halaman awal setelah masuk, riwayat percakapan dan pilihan **Lokal** tetap disimpan di peramban.
 
 ### Perubahan, undangan dan cadangan
 
@@ -72,25 +74,25 @@ Alamat bawaan hanya bisa diakses komputer server. Untuk uji lintas perangkat pad
 
 Jalankan satu proses per folder data. Berkas `workspace.json` menyimpan data proyek, lampiran, hash kata sandi dengan salt dan hash token undangan. Isi proyek tidak dienkripsi di berkas. Lindungi folder dengan izin sistem operasi. Hentikan proses sebelum menyalin berkas untuk cadangan. Jangan unggah berkas, kunci, tautan atau hasil ekspor ke repositori.
 
-Gunakan data uji. Mode ini dirancang untuk demonstrasi tim kecil di lingkungan privat. Batas permintaan 6 MB berlaku untuk seluruh data ruang kerja yang dikirim dalam satu penyimpanan. Semua anggota dapat melihat direktori tim. Cadangan harian tersedia melalui `TEAMOUR_DAILY_BACKUP`. Pemantauan produksi perlu disiapkan sendiri.
+Mode ini ditujukan untuk uji kolaborasi tim kecil di lingkungan privat. Gunakan data uji. Batas permintaan 6 MB berlaku untuk seluruh data ruang kerja yang dikirim dalam satu penyimpanan. Semua anggota dapat melihat direktori tim. Cadangan harian tersedia melalui `TEAMOUR_DAILY_BACKUP`. Pemantauan produksi perlu disiapkan sendiri.
 
-## Cadangan dan latihan pemulihan privat
+## Cadangan dan uji pemulihan privat
 
 Ekspor dari aplikasi berisi data kerja. Pemulihan akun memerlukan cadangan server.
 
 1. Tentukan jadwal dan penanggung jawab. Catat waktu cadangan serta versi aplikasi. Hentikan proses, salin direktori data ke lokasi privat berizin terbatas, lalu jalankan kembali layanan. Simpan konfigurasi dan rahasia operator secara terpisah.
-2. Untuk latihan, siapkan instalasi uji terisolasi dengan versi yang sama. Arahkan TEAMOUR_DATA ke direktori uji baru berisi salinan cadangan. Jangan memakai direktori aktif. Gunakan origin uji dan nonaktifkan pengiriman email.
-3. Jalankan instalasi uji, periksa akun contoh, peran, jumlah proyek, tugas dan lampiran. Catat waktu pemulihan dan selisih yang ditemukan sebelum mempertimbangkan pemulihan layanan aktif.
+2. Siapkan instalasi uji terisolasi dengan versi yang sama. Arahkan `TEAMOUR_DATA` ke direktori uji baru berisi salinan cadangan. Jangan memakai direktori aktif. Gunakan origin uji dan nonaktifkan pengiriman email.
+3. Jalankan instalasi uji, periksa akun yang dipulihkan, peran, jumlah proyek, tugas dan lampiran. Catat waktu pemulihan dan selisih yang ditemukan sebelum mempertimbangkan pemulihan layanan aktif.
 
 ## Undangan, verifikasi dan pemulihan
 
 Pemilik dapat memeriksa waktu pembuatan, batas berlaku, pencabutan dan aktivasi di **Ruang kerja**. Salin tautan saat pertama kali ditampilkan. Jika panel ditutup, pilih **Terbitkan pengganti**. Server tidak menyimpan tautan mentah. Undangan dibagikan secara pribadi meskipun pengiriman email diaktifkan.
 
-Secara bawaan, layanan email nonaktif. Demo statis dan aktivasi melalui undangan tetap berjalan. Agar anggota bisa memverifikasi email atau memulihkan akun, operator perlu menyiapkan pengirim email dan mengatur `TEAMOUR_MAILER` ke berkas `.mjs` di luar repositori. Modul berjalan dengan hak proses server. Gunakan hanya modul yang diperiksa operator.
+Secara bawaan, layanan email nonaktif. Versi statis dan aktivasi melalui undangan tetap berjalan. Agar anggota bisa memverifikasi email atau memulihkan akun, operator perlu menyiapkan pengirim email dan mengatur `TEAMOUR_MAILER` ke berkas `.mjs` di luar repositori. Modul berjalan dengan hak proses server. Gunakan hanya modul yang diperiksa operator.
 
 Modul harus mengekspor fungsi asinkron `sendMail({ to, purpose, url, expiresAt, signal })`. Kirim tautan persis sebagaimana diterima, termasuk bagian setelah tanda pagar. Tujuan `verify` untuk konfirmasi alamat saat ini, `change` untuk verifikasi alamat baru dan `recover` untuk penggantian kata sandi. Nilai `expiresAt` dalam milidetik sejak epoch. Pengirim harus menghormati `AbortSignal`, menyelesaikan operasi setelah penyedia menerima pesan, dan melempar galat bila gagal. Batas pengiriman 10 detik. Jangan mencatat isi pesan, tautan atau rahasia penyedia ke log.
 
-1. Anggota yang sudah masuk memilih **Pengaturan** lalu **Verifikasi email**, membuka tautan di kotak masuk dan memilih **Konfirmasi email**.
+1. Anggota yang sudah masuk memilih **Profil saya** lalu **Verifikasi email**, membuka tautan di kotak masuk dan memilih **Konfirmasi email**.
 2. Dari halaman masuk, pilih **Lupa kata sandi?** dan masukkan alamat akun aktif. Pesan konfirmasi seragam untuk menjaga kerahasiaan status akun. Bila pesan belum tiba, periksa spam lalu coba lagi setelah satu menit. Anggota yang belum mengaktifkan akun perlu meminta undangan baru.
 3. Buka tautan pemulihan dan masukkan kata sandi baru dua kali. Pemulihan berhasil juga memverifikasi alamat dan mengakhiri semua sesi akun tersebut.
 

@@ -1,9 +1,8 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test, type Page } from '@playwright/test'
 
 async function projects(page: Page) {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await expect(page.locator('.home')).toBeVisible()
   await page.goto('/#/app/projects')
   return page.getByRole('combobox', { name: 'Status proyek' })

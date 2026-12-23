@@ -1,8 +1,7 @@
+import { enterWorkspace } from './workspaceAccount'
 import { expect, test, type Page } from '@playwright/test'
 async function signin(page: Page) {
-  await page.goto('/#/demo')
-  await page.getByRole('radio', { name: 'Pengelola proyek' }).check()
-  await page.locator('.login-cta').click()
+  await enterWorkspace(page)
   await page.locator('.home').waitFor()
   await page.locator('.island-assistant:visible').click()
   const d = page.getByRole('dialog')
@@ -29,7 +28,8 @@ test('Panduan, pemeriksaan dan pembukaan tugas ditangani di perangkat', async ({
   await d.locator('.sk-item summary').first().click()
   await expect(d.locator('.sk-item[open] li').first()).toBeVisible()
   await button('Sistem').click()
-  await expect(d.locator('.sk-status')).toHaveCount(6)
+  await expect(d.locator('.sk-status')).toHaveCount(7)
+  await expect(d.getByText('Antrean peninjau', { exact: true })).toBeVisible()
   await button('Kembali').click()
   await editor.fill('Cek semua proyek')
   await button('Kirim pesan').click()
@@ -100,4 +100,29 @@ test('Smart Knowledge di layar sempit menampilkan filter dan cakupan yang tepat'
   await expect(d.locator('.sk-item').first()).toBeVisible()
   await button('Panduan').click()
   expect(await d.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+test('Mode lokal bertahan dan mencegah pesan keluar dari perangkat', async ({ page }) => {
+  let calls = 0
+  await page.route('**/api/chat', async (route) => {
+    calls++
+    await route.abort()
+  })
+  const { d, button, editor } = await signin(page)
+  const toggle = button('Hanya lokal')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await editor.fill('Apa ibu kota Jepang?')
+  await button('Kirim pesan').click()
+  await expect(d.getByRole('alert')).toContainText('Mode lokal')
+  await editor.fill('Cek semua proyek')
+  await button('Kirim pesan').click()
+  await expect(d.locator('.chat-reply')).toContainText('proyek yang dapat diakses')
+  await page.keyboard.press('Escape')
+  await expect(d).toHaveCount(0)
+  await page.locator('.island-assistant:visible').click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false')
+  expect(calls).toBe(0)
 })

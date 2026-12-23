@@ -16,7 +16,6 @@ import {
 } from 'lucide-react'
 import { useApp } from '../app'
 import { dateLabel, today } from '../model'
-import { localAccount } from '../localAccounts'
 import { shared } from '../shared'
 import { AssistantActions } from '../AssistantActions'
 import {
@@ -71,9 +70,7 @@ function Link({ label, action }: { label: string; action: string | KnowledgeActi
 function KnowledgeGuides() {
   const session = useApp()
   const [query, search] = useState('')
-  const items = query.trim()
-    ? findGuides(query, session, shared, !!localAccount)
-    : featureGuides(session, shared, !!localAccount)
+  const items = query.trim() ? findGuides(query, session, shared) : featureGuides(session, shared)
   return (
     <>
       <div className="sk-filter">
@@ -140,7 +137,7 @@ function SystemCheck() {
           <div>
             <strong>{row.title}</strong>
             <p>{row.detail}</p>
-            {row.action && <Link label={row.next} action={row.action} />}
+            {'action' in row && row.action && <Link label={row.next} action={row.action} />}
           </div>
         </div>
       ))}
@@ -154,7 +151,7 @@ function ProjectCheck({
 }: {
   scope?: string
   setScope: (id?: string) => void
-  prepare: (msg: string) => void
+  prepare?: (msg: string) => void
 }) {
   const session = useApp()
   const { projects, db, me } = session
@@ -408,14 +405,16 @@ function ProjectCheck({
             <Copy size={16} />
             Salin ringkasan
           </button>
-          <button
-            type="button"
-            className="btn primary"
-            aria-expanded={preview}
-            onClick={() => show(!preview)}
-          >
-            Susun rencana
-          </button>
+          {prepare && (
+            <button
+              type="button"
+              className="btn primary"
+              aria-expanded={preview}
+              onClick={() => show(!preview)}
+            >
+              Susun rencana
+            </button>
+          )}
         </div>
       )}
       {feedback && (
@@ -431,7 +430,7 @@ function ProjectCheck({
           onFocus={(e) => e.target.select()}
         />
       )}
-      {preview && (
+      {prepare && preview && (
         <section className="sk-export">
           <strong>Periksa draf sebelum dikirim</strong>
           <p>{request}</p>
@@ -452,7 +451,7 @@ export function KnowledgePanel({
   prepare,
 }: {
   initial: Focus
-  prepare: (msg: string) => void
+  prepare?: (msg: string) => void
 }) {
   const { projects } = useApp()
   const [tab, select] = useState(initial.tab)
