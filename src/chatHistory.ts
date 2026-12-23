@@ -4,6 +4,7 @@ export type ChatTurn = {
   withCounts: boolean
   projectId?: string
   model?: string
+  context?: string
   sources?: string[]
   recorded?: number
   attachments?: string[]
@@ -14,6 +15,7 @@ export type ChatThread = {
   title: string
   updatedAt: number
   turns: ChatTurn[]
+  pin?: { text: string; key: string }
 }
 
 const limit = 30
@@ -30,30 +32,46 @@ function clean(text: string) {
 }
 
 // Only copy display text. Raw attachments, action grants and request data stay out of history.
-function transcript({ id, title, updatedAt, turns }: ChatThread): ChatThread {
+function transcript({ id, title, updatedAt, turns, pin }: ChatThread): ChatThread {
   return {
     id,
+    ...(pin && typeof pin.text === 'string' && typeof pin.key === 'string'
+      ? { pin: { text: clean(pin.text).slice(0, 900), key: pin.key } }
+      : {}),
     title: clean(title).trim().slice(0, 80) || 'Obrolan baru',
     updatedAt,
     turns: turns
       .slice(-100)
-      .map(({ question, answer, withCounts, projectId, model, attachments, sources, recorded }) => {
-        const turn: ChatTurn = { question: clean(question), answer: clean(answer), withCounts }
-        if (withCounts && projectId) turn.projectId = projectId
-        if (model) turn.model = model
-        if (
-          model === 'TeamOur' &&
-          Array.isArray(sources) &&
-          sources.every((id) => typeof id === 'string')
-        )
-          turn.sources = sources
-        if (model === 'TeamOur' && typeof recorded === 'number') turn.recorded = recorded
-        const labels = attachments
-          ?.filter((label) => typeof label === 'string' && !/^\s*(data|blob):/i.test(label))
-          .map((label) => clean(label).slice(0, 120))
-        if (labels?.length) turn.attachments = labels
-        return turn
-      }),
+      .map(
+        ({
+          question,
+          answer,
+          withCounts,
+          projectId,
+          model,
+          context,
+          attachments,
+          sources,
+          recorded,
+        }) => {
+          const turn: ChatTurn = { question: clean(question), answer: clean(answer), withCounts }
+          if (withCounts && projectId) turn.projectId = projectId
+          if (model) turn.model = model
+          if (typeof context === 'string') turn.context = context
+          if (
+            model === 'TeamOur' &&
+            Array.isArray(sources) &&
+            sources.every((id) => typeof id === 'string')
+          )
+            turn.sources = sources
+          if (model === 'TeamOur' && typeof recorded === 'number') turn.recorded = recorded
+          const labels = attachments
+            ?.filter((label) => typeof label === 'string' && !/^\s*(data|blob):/i.test(label))
+            .map((label) => clean(label).slice(0, 120))
+          if (labels?.length) turn.attachments = labels
+          return turn
+        },
+      ),
   }
 }
 
@@ -92,12 +110,16 @@ async function transaction(mode: IDBTransactionMode, run: (store: IDBObjectStore
 // In a compound IndexedDB key, an array sorts after any number or string.
 const range = (scope: string) => IDBKeyRange.bound([scope], [scope, []])
 
-export async function listChats(scope: string): Promise<ChatThread[]> {
+export async function listChats(scope: string, cutOff = 0): Promise<ChatThread[]> {
   let rows: ChatThread[] = []
-  await transaction('readonly', (store) => {
+  await transaction(cutOff ? 'readwrite' : 'readonly', (store) => {
     const request = store.index('recent').getAll(range(scope))
     request.onsuccess = () => {
-      rows = request.result
+      rows = request.result.filter((row: ChatThread) => {
+        if (row.updatedAt >= cutOff) return true
+        store.delete([scope, row.id])
+        return false
+      })
     }
   })
   return rows.reverse().map(transcript)

@@ -15,6 +15,61 @@ function download(raw: string, name: string) {
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 3000)
 }
+
+const day = 86400000
+const cadence = (key: string) => {
+  const days = Number(read(key + '.days'))
+  return [1, 7, 30].includes(days) ? days : 7
+}
+
+export function BackupReminder() {
+  const { db, go } = useApp()
+  const key = 'teamour.restoreCheck.' + db.id
+  const [now, update] = useState(Date.now)
+  const [snooze, postpone] = useState(() => Number(read(key + '.snooze')))
+  useEffect(() => {
+    const refresh = () => update(Date.now())
+    const timer = window.setInterval(refresh, 60000)
+    window.addEventListener('storage', refresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('storage', refresh)
+    }
+  }, [])
+  const lastExport = Number(read(key + '.export'))
+  if (
+    !db.projects.length ||
+    Math.max(snooze, Number(read(key + '.snooze'))) > now ||
+    now - lastExport < cadence(key) * day
+  )
+    return null
+  return (
+    <section className="card stack" aria-label="Pengingat cadangan">
+      <h2>Simpan salinan ruang kerja</h2>
+      <p className="small muted">
+        {lastExport
+          ? 'Unduhan terakhir dimulai ' + new Date(lastExport).toLocaleDateString('id-ID') + '. '
+          : 'Belum ada riwayat unduhan. '}
+        Simpan salinan di perangkat lain.
+      </p>
+      <div className="row" style={{ flexWrap: 'wrap' }}>
+        <button className="btn" onClick={() => go('settings', 'data')}>
+          Buka cadangan
+        </button>
+        <button
+          className="btn ghost"
+          onClick={() => {
+            const until = Date.now() + day
+            remember(key + '.snooze', String(until))
+            postpone(until)
+          }}
+        >
+          Ingatkan besok
+        </button>
+      </div>
+    </section>
+  )
+}
 export function BackupTools() {
   const { db, restore, toast, spaces } = useApp()
   const [file, setFile] = useState<Space>()
@@ -23,7 +78,9 @@ export function BackupTools() {
   const [enter, setEnter] = useState(false)
   const [error, fail] = useState('')
   const checkKey = 'teamour.restoreCheck.' + db.id
+  const [interval, chooseInterval] = useState(() => cadence(checkKey))
   const checked = Number(read(checkKey))
+  const [lastExport, markExport] = useState(() => Number(read(checkKey + '.export')))
   const [history, setHistory] = useState<Version[]>([])
   const [bundle, setBundle] = useState<Space[]>([])
   const [warning, warn] = useState('')
@@ -42,6 +99,10 @@ export function BackupTools() {
       JSON.stringify({ format: 'TeamOur/1', space: db }),
       ['TeamOur', label, today(), time].join('-') + '.json',
     )
+    const at = Date.now()
+    remember(checkKey + '.export', String(at))
+    remember(checkKey + '.snooze', '0')
+    markExport(at)
     saveVersion(db)
       .then(setHistory)
       .catch(() => warn('Unduhan dimulai. Riwayat lokal gagal diperbarui.'))
@@ -99,6 +160,32 @@ export function BackupTools() {
   return (
     <section className="card stack backup-tools">
       <h2>Cadangan ruang kerja</h2>
+      <p className="small muted">
+        {lastExport
+          ? 'Unduhan terakhir dimulai pada ' + new Date(lastExport).toLocaleString('id-ID') + '. '
+          : ''}
+        {!lastExport || Date.now() - lastExport >= interval * day
+          ? 'Simpan salinan baru di perangkat lain. '
+          : ''}
+        Uji pemulihan salinan sebelum membersihkan data situs.
+      </p>
+      <label className="field">
+        Pengingat di Ruang kerja
+        <select
+          value={interval}
+          onChange={(e) => {
+            const value = e.target.value
+            if (remember(checkKey + '.days', value)) {
+              chooseInterval(Number(value))
+              remember(checkKey + '.snooze', '0')
+            } else toast('Pilihan pengingat belum tersimpan.', true)
+          }}
+        >
+          <option value="1">Setiap hari</option>
+          <option value="7">Setiap 7 hari</option>
+          <option value="30">Setiap 30 hari</option>
+        </select>
+      </label>
       <p className="muted">
         Unduh data {db.name}, termasuk anggota dan bukti. Simpan berkas ini di tempat pribadi. Pemulihan
         membuat salinan terpisah.
@@ -191,6 +278,13 @@ export function BackupTools() {
             }{' '}
             bukti. Data saat ini tetap tersimpan.
           </p>
+          <div>
+            <button type="button" className="btn ghost" onClick={exportFile}>
+              <Download size={16} aria-hidden />
+              Unduh ruang saat ini
+            </button>
+            <p className="small muted">Opsional, untuk menyimpan kondisi sebelum pemulihan.</p>
+          </div>
           <label className="field">
             Proyek
             <select value={project} onChange={(e) => pick(e.target.value)}>

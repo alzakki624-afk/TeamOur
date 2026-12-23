@@ -1,3 +1,4 @@
+import { recordAccess } from '../src/records.ts'
 import { isDeepStrictEqual as same } from 'node:util'
 
 import { correctionIssue, correctionPrefix } from '../src/work/correction.ts'
@@ -35,6 +36,7 @@ export function view(db, me) {
   return {
     ...db,
     users: db.users.map((user) => (user.id === me.id ? user : without(user, ['notifications']))),
+    records: db.records?.filter((r) => recordAccess(db, me, r)),
     hiddenLoad: hiddenWorkload(db, ids),
     requests: db.requests?.filter((r) => (r.type === 'Cuti' ? r.by === me.id : ids.has(r.projectId))),
     projects,
@@ -287,7 +289,7 @@ function checkTasks(old, next, me, handover) {
       checkCorrection(old, next, me, t, proof, updated)
       continue
     }
-    const fields = ['status', 'reviewer', 'note', 'reviewedAt', 'acceptedCriteria']
+    const fields = ['status', 'reviewer', 'note', 'reviewedAt', 'acceptedCriteria', 'criterionRefs']
     if (updated.acceptedCriteria)
       requireThat(
         Array.isArray(updated.acceptedCriteria) &&
@@ -502,6 +504,22 @@ export function applyWorkspace(db, me, submitted, accountIds) {
       requireThat(person && canManageProject(person, p), 'Alihkan janji tinjauan risiko lebih dahulu.')
   }
   const full = { ...db }
+  if (next.records !== undefined || old.records !== undefined) {
+    requireThat(next.records !== undefined, 'Muat ulang halaman sebelum menyimpan catatan.', 409)
+    const before = byId(old.records ?? []),
+      after = byId(next.records)
+    for (const r of old.records ?? []) {
+      const changed = after.get(r.id)
+      if (!same(r, changed)) requireThat(recordAccess(db, me, r, true))
+      if (changed) requireThat(r.namespace === changed.namespace && r.projectId === changed.projectId)
+    }
+    for (const r of next.records)
+      if (!same(before.get(r.id), r)) {
+        requireThat(r.by === me.id && recordAccess(db, me, r, true))
+        r.updatedAt = Date.now()
+      }
+    full.records = mergeVisible(db.records ?? [], old.records ?? [], next.records)
+  }
   if (next.requests)
     full.requests = [
       ...next.requests,

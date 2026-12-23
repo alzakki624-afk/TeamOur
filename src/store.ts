@@ -1,3 +1,4 @@
+import { recordAccess } from './records.ts'
 import { type Change, type EventLog, type Space, type User, uid, canManageProject } from './model'
 import { describeChanges } from './community/changes'
 import { syncRisks } from './insights/engine'
@@ -230,6 +231,16 @@ function checkAccess(old: Space, draft: Space, me: User) {
 export function updateSpace(db: Space, me: User, mutate: (draft: Space) => void, event?: Change) {
   const draft = structuredClone(db)
   mutate(draft)
+  if (changed(db.records, draft.records)) {
+    const previous = new Map(db.records?.map((r) => [r.id, r]))
+    const next = new Map(draft.records?.map((r) => [r.id, r]))
+    for (const [id, item] of previous)
+      if (changed(item, next.get(id)) && !recordAccess(db, me, item, true))
+        throw Error('Anda tidak dapat mengubah catatan ini.')
+    for (const [id, item] of next)
+      if (changed(item, previous.get(id)) && (item.by !== me.id || !recordAccess(db, me, item, true)))
+        throw Error('Tidak dapat menyimpan catatan ini.')
+  }
   if (!db.users.some((u) => u.id === me.id && u.role === me.role))
     throw Error('Peran Anda sudah berubah. Buka ulang ruang kerja.')
   if (!checkAccess(db, draft, me)) throw Error('Perubahan ini memerlukan akses pengelola.')

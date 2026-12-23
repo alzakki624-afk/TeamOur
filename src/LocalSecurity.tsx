@@ -27,6 +27,36 @@ export function RecoverAccount() {
   )
 }
 
+export function RecoveryReminder({ actor }: { actor: string }) {
+  const [open, show] = useState(false)
+  const profile = securityProfile(actor)
+  if (!profile || (!open && profile.canRecover)) return null
+  return (
+    <section className="card stack" aria-label="Pemulihan akun lokal">
+      <h2>Siapkan kode pemulihan</h2>
+      <p className="small muted">
+        Jika lupa kata sandi, Anda memerlukan kode ini di peramban yang sama. Simpan terpisah dari
+        perangkat Anda.
+      </p>
+      <div>
+        <button type="button" className="btn" aria-haspopup="dialog" onClick={() => show(true)}>
+          <ShieldCheck size={17} /> Siapkan kode
+        </button>
+      </div>
+      {open && (
+        <Sheet title="Kode pemulihan" onClose={() => show(false)}>
+          <SecurityForm
+            action="code"
+            actor={actor}
+            canRecover={profile.canRecover}
+            close={() => show(false)}
+          />
+        </Sheet>
+      )}
+    </section>
+  )
+}
+
 export function AccountSecurity({ actor }: { actor: string }) {
   const [panel, setPanel] = useState<'change' | 'code'>()
   const account = securityProfile(actor)

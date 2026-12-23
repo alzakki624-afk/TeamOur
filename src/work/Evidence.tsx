@@ -435,8 +435,12 @@ function EvidenceItem({
   const [confirming, confirm] = useState(false)
   const [compare, setCompare] = useState('')
   const [resubmit, setResubmit] = useState(false)
-  const autosave = useDraft('review.' + item.id, () => ({ note: '', accepted: [] as string[] }))
-  const { note, accepted = [] } = autosave.draft
+  const autosave = useDraft('review.' + item.id, () => ({
+    note: '',
+    accepted: [] as string[],
+    refs: [] as string[],
+  }))
+  const { note, accepted = [], refs = [] } = autosave.draft
   const [revision, setRevision] = useState(!!note.trim())
   const people = [...db.users, ...(db.formerUsers ?? [])]
   const reviewer = people.find((u) => u.id === (item.reviewer ?? effectiveReviewer(task, item.id)))
@@ -467,6 +471,7 @@ function EvidenceItem({
               .join('\n')
           : undefined,
         accepted,
+        refs,
       )
     ) {
       afterSave(() => {
@@ -548,24 +553,42 @@ function EvidenceItem({
       {!!item.criteria?.length && (
         <fieldset className="wk-fieldset">
           <legend>Syarat penerimaan</legend>
-          {item.criteria.map((c) => (
-            <label className="row small" key={c}>
-              <input
-                type="checkbox"
-                disabled={!canReview(app, task, item)}
-                checked={
-                  item.status === 'Diterima' ||
-                  (item.status === 'Menunggu' ? accepted : (item.acceptedCriteria ?? [])).includes(c)
-                }
-                onChange={(e) => {
-                  confirm(false)
-                  autosave.patch({
-                    accepted: e.target.checked ? [...accepted, c] : accepted.filter((x) => x !== c),
-                  })
-                }}
-              />
-              {c}
-            </label>
+          {item.criteria.map((c, i) => (
+            <div className="criterion-entry" key={c}>
+              <label className="row small">
+                <input
+                  type="checkbox"
+                  disabled={!canReview(app, task, item)}
+                  checked={
+                    item.status === 'Diterima' ||
+                    (item.status === 'Menunggu' ? accepted : (item.acceptedCriteria ?? [])).includes(c)
+                  }
+                  onChange={(e) => {
+                    confirm(false)
+                    autosave.patch({
+                      accepted: e.target.checked ? [...accepted, c] : accepted.filter((x) => x !== c),
+                    })
+                  }}
+                />
+                {c}
+              </label>
+              {canReview(app, task, item) ? (
+                <input
+                  aria-label={'Acuan untuk ' + c}
+                  placeholder="Seluruh bukti atau tulis halaman dan bagian"
+                  maxLength={160}
+                  value={refs[i] ?? ''}
+                  onChange={(e) => {
+                    confirm(false)
+                    autosave.patch({
+                      refs: item.criteria!.map((_, j) => (i === j ? e.target.value : (refs[j] ?? ''))),
+                    })
+                  }}
+                />
+              ) : (
+                item.criterionRefs?.[i] && <p className="muted small">{item.criterionRefs[i]}</p>
+              )}
+            </div>
           ))}
           {canReview(app, task, item) && (
             <p className="small muted">

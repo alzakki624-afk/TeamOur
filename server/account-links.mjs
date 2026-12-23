@@ -3,6 +3,30 @@ import { createHash, randomBytes } from 'node:crypto'
 const fingerprint = (value) => createHash('sha256').update(value).digest('hex')
 const lifetime = 15 * 60 * 1000
 
+export async function deliver(sendMail, message) {
+  const destination = message.to
+  if (
+    !sendMail ||
+    typeof destination !== 'string' ||
+    destination.length > 254 ||
+    !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(destination) ||
+    /[\p{Cc}\p{Bidi_Control}]/u.test(destination)
+  )
+    return false
+  const signal = AbortSignal.timeout(10000)
+  try {
+    const result = await Promise.race([
+      sendMail({ ...message, signal }),
+      new Promise((_, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      ),
+    ])
+    return result !== false
+  } catch {
+    return false
+  }
+}
+
 // Raw links are handed to the configured mail transport once, never written to disk.
 export function accountLinks(sendMail, now = Date.now) {
   const tickets = new Map()
@@ -25,19 +49,13 @@ export function accountLinks(sendMail, now = Date.now) {
     const issued = { account, destination, sentAt, expiresAt, hash: fingerprint(token), purpose }
     dispatching.add(key)
     try {
-      const signal = AbortSignal.timeout(10000)
-      await Promise.race([
-        sendMail({
-          to: destination,
-          purpose,
-          expiresAt,
-          url: origin + '/#' + purpose + '=' + token,
-          signal,
-        }),
-        new Promise((_, reject) =>
-          signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
-        ),
-      ])
+      const accepted = await deliver(sendMail, {
+        to: destination,
+        purpose,
+        expiresAt,
+        url: origin + '/#' + purpose + '=' + token,
+      })
+      if (!accepted) return false
       tickets.set(key, issued)
       return true
     } catch {

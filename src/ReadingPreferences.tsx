@@ -174,6 +174,58 @@ function GlassSlider({
   )
 }
 
+function FrameSampler({ solid }: { solid: boolean }) {
+  const [active, run] = useState(false)
+  const [note, report] = useState('')
+  const [samples, set] = useState<{ glass?: number; solid?: number }>({})
+  useEffect(() => {
+    if (!active) return
+    let id = 0,
+      last = 0,
+      start = 0
+    const frames: number[] = []
+    function next(timestamp: number) {
+      if (document.hidden) {
+        report('Pengukuran dibatalkan karena tab tidak aktif.')
+        run(false)
+        return
+      }
+      if (last) frames.push(timestamp - last)
+      else start = timestamp
+      last = timestamp
+      if (timestamp - start < 3000) {
+        id = requestAnimationFrame(next)
+        return
+      }
+      frames.sort((a, b) => a - b)
+      if (frames.length > 0) {
+        const sample = frames[Math.ceil(0.95 * frames.length) - 1]
+        set((prev) => ({ ...prev, [solid ? 'solid' : 'glass']: sample }))
+        report('Selesai. ' + frames.length + ' interval bingkai diukur.')
+      }
+      run(false)
+    }
+    id = requestAnimationFrame(next)
+    return () => cancelAnimationFrame(id)
+  }, [active, solid])
+  return (
+    <details className="frame-sampler">
+      <summary>Periksa kelancaran tampilan</summary>
+      <p className="small muted">
+        Gulir panel selama tiga detik. Ulangi setelah mengganti efek untuk membandingkan waktu bingkai
+        P95 pada perangkat ini. Angka lebih kecil berarti jeda lebih singkat.
+      </p>
+      <button type="button" className="btn" disabled={active} onClick={() => run(true)}>
+        {active ? 'Gulir panel sekarang...' : 'Ukur selama 3 detik'}
+      </button>
+      <div role="status" className="small">
+        {!active && note}
+        {samples.glass !== undefined && <p>Kaca · {samples.glass.toFixed(1)} ms</p>}
+        {samples.solid !== undefined && <p>Ringan · {samples.solid.toFixed(1)} ms</p>}
+      </div>
+    </details>
+  )
+}
 function GlassPreferences({ group }: { group: string }) {
   const value = useAdaptive()
   return (
@@ -197,6 +249,12 @@ function GlassPreferences({ group }: { group: string }) {
           Perangkat Anda mengurangi transparansi. Efek kaca tersimpan dan akan terlihat saat pengaturan
           itu dimatikan.
         </p>
+        {!value.solid && (
+          <button type="button" className="btn" onClick={() => updateAdaptive({ solid: true })}>
+            <ZapOff size={17} />
+            Gunakan tampilan ringan
+          </button>
+        )}
         {value.solid && (
           <button type="button" className="btn" onClick={() => updateAdaptive({ solid: false })}>
             <Blend size={17} aria-hidden />
@@ -218,6 +276,7 @@ function GlassPreferences({ group }: { group: string }) {
           <GlassSlider field="contrast" title="Kontras" icon={Contrast} />
           <GlassSlider field="opacity" title="Kepekatan" icon={CircleDashed} />
         </fieldset>
+        <FrameSampler solid={value.solid} />
       </div>
     </details>
   )
@@ -431,12 +490,16 @@ export function ReadingPreferences({ onResetMode }: { onResetMode?: () => void }
             <Choice title="Jenis huruf" field="face" labels={fontNames} icon={CaseSensitive} />
             <Choice title="Ukuran teks" field="size" labels={sizes} icon={Type} />
           </div>
-          <div className="reading-sample glass">
+          <div className="reading-sample glass" data-face={value.face}>
             <strong>Tinjau hasil kerja</strong>
+            <span>{fontNames[value.face]} · Aa Bb 0123</span>
             <span className="muted">Rapat tim · Hari ini</span>
           </div>
           {!['jakarta', 'system', 'inter', 'serif'].includes(value.face) && (
-            <FontNotice key={value.face} face={value.face} />
+            <div className="font-comparison">
+              <FontNotice key={value.face} face={value.face} />
+              <span data-face="inter">Cadangan Inter · Aa Bb 0123</span>
+            </div>
           )}
           <div className="adaptive-toggles">
             <label className="row">

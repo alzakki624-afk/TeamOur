@@ -30,6 +30,8 @@ import {
 } from './answer'
 import { diagnose } from './diagnostics'
 import { featureGuides, findGuides } from './guides'
+import { HealthCheck } from './HealthCheck'
+import { LibraryPanel } from './LibraryPanel'
 import './knowledge.css'
 
 export type Focus = Extract<KnowledgeAction, { type: 'learn' }>
@@ -88,6 +90,7 @@ function KnowledgeGuides() {
           ? items.length + ' panduan'
           : 'Coba kata seperti bukti, revisi, akses atau jadwal.'}
       </small>
+      <LibraryPanel query={query} />
       {items.map((item) => (
         <details key={item.id} name="sk-guide" className="sk-item">
           <summary>
@@ -108,7 +111,7 @@ function KnowledgeGuides() {
     </>
   )
 }
-function SystemCheck() {
+function SystemCheck({ localOnly }: { localOnly: boolean }) {
   const session = useApp()
   const [online, update] = useState(navigator.onLine)
   useEffect(() => {
@@ -127,6 +130,7 @@ function SystemCheck() {
         Kondisi akun dan perangkat saat ini. Pemeriksaan ini tidak menguji jaringan server atau validitas
         dokumen.
       </p>
+      <HealthCheck localOnly={localOnly} />
       {rows.map((row) => (
         <div key={row.title} className="sk-status">
           {row.attention ? (
@@ -492,7 +496,7 @@ export function KnowledgePanel({
         {tab === 'guides' ? (
           <KnowledgeGuides />
         ) : tab === 'system' ? (
-          <SystemCheck />
+          <SystemCheck localOnly={!prepare} />
         ) : (
           <ProjectCheck
             key={scope ?? ''}

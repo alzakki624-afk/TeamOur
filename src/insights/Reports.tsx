@@ -90,7 +90,18 @@ export function Reports() {
     }
   }, [])
   const [selected, setSelected] = useState<{ status: Status; scope: 'main' | 'sub' | 'all' }>()
-  const header = <PageHeader title="Laporan" />
+  const header = (
+    <PageHeader
+      title="Laporan"
+      action={
+        project && (
+          <button className="btn" onClick={() => open('outcomes')}>
+            Evaluasi proyek
+          </button>
+        )
+      }
+    />
+  )
   if (!project)
     return (
       <div className="page">

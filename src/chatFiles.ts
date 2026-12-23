@@ -103,14 +103,17 @@ async function readPdf(bytes: Uint8Array) {
     for (let n = 1; n <= document.numPages; n++) {
       const page = await document.getPage(n)
       const content = await page.getTextContent()
+      const start = text.length
       for (const item of content.items) {
         if (!('str' in item)) continue
         text += item.str + (item.hasEOL ? '\n' : '')
         if (text.length > textLimit) throw Error(tooLong)
       }
-      text += '\n'
+      const section = text.slice(start).trim()
+      text = text.slice(0, start) + '[Halaman ' + n + '] ' + (section || '[Teks tidak terbaca]') + '\n'
       page.cleanup()
     }
+    if (!text.replace(/\[Halaman \d+\]|\[Teks tidak terbaca\]/g, '').trim()) return ''
     return text
   } catch (error) {
     if (error instanceof Error && [tooLong, tooMany].includes(error.message)) throw error

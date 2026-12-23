@@ -35,10 +35,12 @@ async function reserve(db, ip, secret, now) {
       )
       .bind(bucket, day, limit)
       .first()
-  if (!(await take(id + '-' + Math.floor(now / 60000), 6)) || !(await take(id, 30))) return false
+  const midnight = (day + 1) * 86400000
+  if (!(await take(id + '-' + Math.floor(now / 60000), 6))) return (Math.floor(now / 60000) + 1) * 60000
+  if (!(await take(id, 30))) return midnight
   const total = await take('day-' + day, 120)
   if (total?.hits === 1) await db.prepare('DELETE FROM quota WHERE day < ?').bind(day).run()
-  return !!total
+  return total ? 0 : midnight
 }
 
 export default {
@@ -49,11 +51,17 @@ export default {
     const headers = {
       'Cache-Control': 'no-store',
       Vary: 'Origin',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-TeamOur',
       'Access-Control-Max-Age': '600',
     }
     const reply = (obj, status = 200) => Response.json(obj, { status, headers })
+    if (url.pathname === '/api/health' && (req.method === 'GET' || req.method === 'OPTIONS')) {
+      if (origin && [new URL(home).origin, url.origin].includes(origin))
+        headers['Access-Control-Allow-Origin'] = origin
+      if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
+      return reply({ ok: true, chat: Boolean(env.DATTIO_API_KEY && env.DB) })
+    }
     if (url.pathname !== '/api/chat') return reply({ error: 'Halaman tidak tersedia.' }, 404)
     if (
       ![new URL(home).origin, url.origin].includes(origin) &&
@@ -91,15 +99,25 @@ export default {
       return response
     }
     try {
-      if (
-        !(await reserve(
-          env.DB,
-          req.headers.get('CF-Connecting-IP') || 'shared',
-          env.DATTIO_API_KEY,
-          Date.now(),
-        ))
+      const retryAt = await reserve(
+        env.DB,
+        req.headers.get('CF-Connecting-IP') || 'shared',
+        env.DATTIO_API_KEY,
+        Date.now(),
       )
-        return reply({ error: 'Batas percakapan tercapai. Coba lagi nanti.' }, 429)
+      if (retryAt) {
+        const seconds = Math.max(1, Math.ceil((retryAt - Date.now()) / 1000))
+        headers['Retry-After'] = String(seconds)
+        const when = seconds < 90 ? seconds + ' detik' : Math.ceil(seconds / 60) + ' menit'
+        return reply(
+          {
+            error:
+              'Batas percakapan tercapai. Coba lagi dalam ' + when + ' atau gunakan Smart Knowledge.',
+            retryAt,
+          },
+          429,
+        )
+      }
       return reply(
         await requestChat(messages, {
           request,

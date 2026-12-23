@@ -20,7 +20,7 @@ node server/main.mjs
 1. Buka tautan penyiapan privat dari terminal. Tautan berlaku satu jam. Jika kedaluwarsa sebelum akun dibuat, jalankan ulang server untuk mendapat tautan baru.
 2. Buat akun pemilik dan pilih jenis ruang kerja. Gunakan alamat email yang berbeda untuk setiap anggota. Kata sandi harus terdiri dari 12 hingga 256 karakter.
 3. Di **Ruang kerja**, pilih **Tambah calon anggota**, isi data, pilih peran, lalu konfirmasi.
-4. Di bagian **Undangan akun**, pilih penerima dan **Buat tautan**. Bagikan secara pribadi. Server tidak mengirim email. Tautan hanya bisa digunakan satu kali, dengan email yang sesuai, selama 24 jam. Tautan baru menggantikan tautan lama. Pilih **Cabut tautan** untuk membatalkan.
+4. Di bagian **Undangan akun**, pilih penerima dan **Buat tautan**. Bagikan secara pribadi. Tanpa pengirim yang dikonfigurasi, bagikan tautan secara privat. Tautan hanya bisa digunakan satu kali, dengan email yang sesuai, selama 24 jam. Tautan baru menggantikan tautan lama. Pilih **Cabut tautan** untuk membatalkan.
 5. Untuk menguji akun kedua di komputer yang sama, buka tautan dalam profil browser terpisah atau jendela privat. Tambahkan anggota tersebut ke proyek agar proyek terlihat olehnya.
 6. Saat masuk kembali, buka `http://127.0.0.1:4280`. Sesi berakhir setelah delapan jam atau saat server dihentikan. Hentikan dengan Ctrl+C.
 
@@ -63,14 +63,17 @@ Jalankan kode sebagai modul Node sesuai versi server. Fungsi memeriksa isi berka
 
 Alamat bawaan hanya bisa diakses komputer server. Untuk uji lintas perangkat pada jaringan privat, operator perlu menyiapkan nama host, sertifikat TLS tepercaya, kunci dan pembatasan akses jaringan. Atur variabel lingkungan sebelum menjalankan server.
 
-| Variabel                      | Arti                                                                                                          |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `TEAMOUR_HOST`                | Alamat antarmuka privat server. Bawaan `127.0.0.1`.                                                           |
-| `TEAMOUR_PORT`                | Port server. Bawaan `4280`.                                                                                   |
-| `TEAMOUR_ORIGIN`              | Origin HTTPS persis seperti yang dibuka pengguna, termasuk port bila diperlukan, tanpa garis miring di akhir. |
-| `TEAMOUR_CERT`, `TEAMOUR_KEY` | Lokasi sertifikat dan kunci server dalam format PEM, di luar proyek.                                          |
-| `TEAMOUR_DATA`                | Folder data lokal di luar folder publik dan repositori. Bawaan `~/.teamour/shared`.                           |
-| `TEAMOUR_MAILER`              | Lokasi modul ESM tepercaya milik operator untuk pengiriman email verifikasi dan pemulihan. Opsional.          |
+| Variabel                      | Arti                                                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `TEAMOUR_HOST`                | Alamat antarmuka privat server. Bawaan `127.0.0.1`.                                                              |
+| `TEAMOUR_PORT`                | Port server. Bawaan `4280`.                                                                                      |
+| `TEAMOUR_ORIGIN`              | Origin HTTPS persis seperti yang dibuka pengguna, termasuk port bila diperlukan, tanpa garis miring di akhir.    |
+| `TEAMOUR_CERT`, `TEAMOUR_KEY` | Lokasi sertifikat dan kunci server dalam format PEM, di luar proyek.                                             |
+| `TEAMOUR_DATA`                | Folder data lokal di luar folder publik dan repositori. Bawaan `~/.teamour/shared`.                              |
+| `TEAMOUR_MAILER`              | Lokasi modul ESM tepercaya untuk undangan, verifikasi dan pemulihan. Opsional.                                   |
+| `TEAMOUR_OPERATOR_ID`         | Nilai `serviceId` dari satu akun terverifikasi yang ditunjuk operator. Kosong berarti layanan dukungan nonaktif. |
+| `TEAMOUR_CHAT_PER_ACCOUNT`    | Jatah permintaan daring per akun per hari UTC. Bawaan 60.                                                        |
+| `TEAMOUR_CHAT_PER_SERVER`     | Jatah gabungan per hari UTC. Bawaan 600.                                                                         |
 
 Jalankan satu proses per folder data. Berkas `workspace.json` menyimpan data proyek, lampiran, hash kata sandi dengan salt dan hash token undangan. Isi proyek tidak dienkripsi di berkas. Lindungi folder dengan izin sistem operasi. Hentikan proses sebelum menyalin berkas untuk cadangan. Jangan unggah berkas, kunci, tautan atau hasil ekspor ke repositori.
 
@@ -86,21 +89,39 @@ Ekspor dari aplikasi berisi data kerja. Pemulihan akun memerlukan cadangan serve
 
 ## Undangan, verifikasi dan pemulihan
 
-Pemilik dapat memeriksa waktu pembuatan, batas berlaku, pencabutan dan aktivasi di **Ruang kerja**. Salin tautan saat pertama kali ditampilkan. Jika panel ditutup, pilih **Terbitkan pengganti**. Server tidak menyimpan tautan mentah. Undangan dibagikan secara pribadi meskipun pengiriman email diaktifkan.
+Pemilik dapat memeriksa waktu pembuatan, batas berlaku, pencabutan dan aktivasi di **Ruang kerja**. Jika email tersedia, centang **Kirim juga lewat email** setelah memeriksa alamat penerima. Status diterima berarti penyedia menerima pesan. Bila pengiriman gagal atau email belum tersedia, salin tautan dan bagikan secara pribadi. Jika panel ditutup, pilih **Terbitkan pengganti**. Tautan berlaku sekali selama 24 jam. Pencabutan dan penggantian membatalkan tautan lama. Server menyimpan hash tautan.
 
 Secara bawaan, layanan email nonaktif. Versi statis dan aktivasi melalui undangan tetap berjalan. Agar anggota bisa memverifikasi email atau memulihkan akun, operator perlu menyiapkan pengirim email dan mengatur `TEAMOUR_MAILER` ke berkas `.mjs` di luar repositori. Modul berjalan dengan hak proses server. Gunakan hanya modul yang diperiksa operator.
 
-Modul harus mengekspor fungsi asinkron `sendMail({ to, purpose, url, expiresAt, signal })`. Kirim tautan persis sebagaimana diterima, termasuk bagian setelah tanda pagar. Tujuan `verify` untuk konfirmasi alamat saat ini, `change` untuk verifikasi alamat baru dan `recover` untuk penggantian kata sandi. Nilai `expiresAt` dalam milidetik sejak epoch. Pengirim harus menghormati `AbortSignal`, menyelesaikan operasi setelah penyedia menerima pesan, dan melempar galat bila gagal. Batas pengiriman 10 detik. Jangan mencatat isi pesan, tautan atau rahasia penyedia ke log.
+Modul harus mengekspor fungsi asinkron `sendMail({ to, purpose, url, expiresAt, signal })`. Kirim tautan persis sebagaimana diterima, termasuk bagian setelah tanda pagar. Tujuan `invite` untuk undangan, `verify` untuk konfirmasi alamat saat ini, `change` untuk verifikasi alamat baru dan `recover` untuk penggantian kata sandi. Nilai `expiresAt` dalam milidetik sejak epoch. Pengirim harus menghormati `AbortSignal`, menyelesaikan operasi setelah penyedia menerima pesan, dan melempar galat bila gagal. Batas pengiriman 10 detik. Jangan mencatat isi pesan, tautan atau rahasia penyedia ke log.
 
 1. Anggota yang sudah masuk memilih **Profil saya** lalu **Verifikasi email**, membuka tautan di kotak masuk dan memilih **Konfirmasi email**.
-2. Dari halaman masuk, pilih **Lupa kata sandi?** dan masukkan alamat akun aktif. Pesan konfirmasi seragam untuk menjaga kerahasiaan status akun. Bila pesan belum tiba, periksa spam lalu coba lagi setelah satu menit. Anggota yang belum mengaktifkan akun perlu meminta undangan baru.
-3. Buka tautan pemulihan dan masukkan kata sandi baru dua kali. Pemulihan berhasil juga memverifikasi alamat dan mengakhiri semua sesi akun tersebut.
+2. Dari halaman masuk, pilih **Lupa kata sandi?** dan masukkan alamat yang telah terverifikasi. Hanya akun aktif dengan alamat terverifikasi yang menerima tautan. Pesan konfirmasi seragam untuk menjaga kerahasiaan status akun. Bila pesan belum tiba, periksa spam lalu coba lagi setelah satu menit. Anggota yang belum mengaktifkan akun perlu meminta undangan baru.
+3. Buka tautan pemulihan dan masukkan kata sandi baru dua kali. Pemulihan berhasil mengakhiri semua sesi akun tersebut.
 
 Untuk mengganti alamat masuk, pilih **Profil saya**, lalu **Ubah email** di bagian Ruang bersama. Alamat lama harus sudah terverifikasi. Masukkan alamat baru dan kata sandi saat ini. Buka tautan yang diterima di alamat baru, masukkan kembali alamat tersebut, lalu pilih **Gunakan email baru**. Alamat lama tetap berlaku hingga konfirmasi berhasil. Setelah itu, masuk kembali pada setiap perangkat.
 
-Tautan email berlaku sekali selama 15 menit, dibatasi satu pengiriman per tujuan per akun per menit setelah pengiriman berhasil, dan tidak berlaku setelah server dimulai ulang. Pengujian menggunakan kotak masuk sementara di memori tanpa mengirim pesan sungguhan.
+Tautan verifikasi, pemulihan dan penggantian email berlaku sekali selama 15 menit, dibatasi satu pengiriman per tujuan per akun per menit setelah pengiriman berhasil, dan tidak berlaku setelah server dimulai ulang. Pengujian menggunakan kotak masuk sementara di memori tanpa mengirim pesan sungguhan.
 
 Uji integrasi dua sesi memakai port lokal dan direktori sementara. Jalankan `node --test server/server.test.mjs`.
+
+## Dukungan, kuota dan keputusan akses
+
+Setiap akun tim dapat memeriksa pemakaian melalui **Pengaturan > Data > Bantuan dan pemakaian**. Satu pengiriman ke penyedia percakapan atau saran memakai satu jatah, termasuk saat respons penyedia gagal. Pemeriksaan katalog, pemeriksaan akun dan analisis lokal tidak mengurangi jatah harian. Kuota harian bertahan saat layanan dimulai ulang. Batas per menit tetap berlaku. Respons 429 untuk jatah harian menyertakan `Retry-After` dalam detik. Jumlah pengiriman membatasi frekuensi, sedangkan biaya aktual mengikuti tarif dan token penyedia.
+
+Untuk menugaskan operator, siapkan akun biasa, verifikasi email dan hentikan server sebelum memeriksa berkas data privat. Cocokkan akun yang dipilih di `accounts` dalam `workspace.json`. Gunakan hanya nilai `serviceId` untuk `TEAMOUR_OPERATOR_ID`, lalu mulai ulang layanan. Jangan salin berkas akun ke aplikasi klien. Kosongkan pengaturan dan mulai ulang untuk mencabut penugasan. Hak operator terpisah dari keanggotaan proyek. Pemilik ruang juga memerlukan penugasan ini.
+
+**Pengaturan > Data > Operasional server** menampilkan nama, peran dan status akun, jumlah pemakaian hari ini, waktu modifikasi salinan terjadwal terakhir, serta 200 penyimpanan terakhir dengan pelaku, jumlah perubahan anggota dan verifikasi tugas. Panel tidak mengambil isi proyek, riwayat percakapan, sandi atau email. Akun lain selain pemilik dapat ditangguhkan dan diaktifkan kembali setelah operator mengetik nama lengkap dan alasannya. Penangguhan mengakhiri seluruh sesi anggota. Layanan menyimpan 200 keputusan akses terakhir.
+
+Laporan dapat dibuat saat operator aktif. Pengirim dan operator bisa melihat isinya. Operator dapat menjawab dan menutup laporan. Setelah jawaban tersedia, buka **Sudah dijawab**. Batas per akun adalah tiga laporan terbuka dan sepuluh kiriman per 24 jam. Laporan tertutup disembunyikan setelah 90 hari dan dibersihkan pada penulisan dukungan berikutnya. Cadangan lama dapat tetap berisi laporan.
+
+## Pemeriksaan versi dan beban
+
+Gunakan `node scripts/inspect-team-backup.mjs /lokasi/salinan.json` untuk memvalidasi format, kecocokan akun dan urutan bukti tanpa memulihkan atau mencetak data pribadi. Salinan versi awal tanpa penanda versi diperlakukan sebagai versi 1. Pemulihan menghasilkan versi 2, menambahkan ID layanan yang belum ada, mengganti revisi dan mempertahankan berkas sumber. Pembukaan pertama ruang lama oleh server menyimpan berkas asli sebagai `workspace.before-service-*.json` di folder privat sebelum menetapkan ID layanan. Lindungi salinan ini seperti data aktif.
+
+Jalankan `node scripts/benchmark-team.mjs` untuk mengukur baca dan tulis pada 1, 2, dan 4 sesi pemilik bersamaan dengan 25, 100, dan 250 tugas beserta bukti sintetis. Skrip menggunakan server dan direktori sementara di perangkat ini. Lima putaran sengaja menulis revisi yang sama, lalu skrip mengambil data terbaru dan mengulang setiap penulisan yang ditolak secara berurutan. Persentil ke-95 mencakup permintaan yang berkonflik. RSS diambil dari satu proses server dan klien setelah permintaan. Hasil pengukuran kecil ini belum mewakili ratusan penulis atau lampiran biner besar.
+
+Pemeriksaan kesehatan server privat tersedia di `GET /api/health` dengan jawaban `{"ok":true}`. [Pemantauan situs publik dan pemulihan rilis](../docs/PEMANTAUAN.md) berjalan terpisah.
 
 ## Notifikasi perangkat
 

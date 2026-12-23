@@ -275,7 +275,17 @@ export function Projects() {
               ' proyek'
             : db.name
         }
-        action={projects.length ? create : undefined}
+        action={
+          projects.length ? (
+            <div className="tool-launch">
+              <button className="btn" onClick={() => open('operations')}>
+                <ClipboardList size={17} />
+                Alat kerja
+              </button>
+              {create}
+            </div>
+          ) : undefined
+        }
       />
       {!!projects.length && (
         <div className="wk-toolbar wk-project-filter">

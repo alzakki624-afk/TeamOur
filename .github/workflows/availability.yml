@@ -1,0 +1,21 @@
+name: Ketersediaan TeamOur
+on:
+  schedule:
+    - cron: '17 */4 * * *'
+  workflow_dispatch:
+
+permissions: {}
+jobs:
+  check:
+    if: github.repository == 'alzakki624-afk/TeamOur' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ambil pemeriksa dari revisi yang dipilih
+        run: |
+          git init --quiet
+          git remote add origin https://github.com/alzakki624-afk/TeamOur.git
+          git fetch --no-tags --depth=1 --filter=blob:none origin "$GITHUB_SHA"
+          git show "$GITHUB_SHA:scripts/check-public.mjs" > check-public.mjs
+      - name: Periksa halaman, aset, dan gateway
+        run: node check-public.mjs

@@ -427,3 +427,76 @@
     display: none;
   }
 }
+
+.conversation .sk-library {
+  border: 1px solid var(--line);
+  padding: 8px 12px;
+  border-radius: 13px;
+  margin-block: 6px;
+  overflow-wrap: anywhere;
+  flex-shrink: 0;
+  line-height: 1.5;
+}
+.sk-library summary,
+.chat-pin {
+  cursor: pointer;
+  min-height: 36px;
+  align-content: center;
+  font-size: var(--label);
+  font-weight: 600;
+}
+.sk-library form,
+.sk-library section {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 10px;
+}
+.sk-library .row {
+  flex-wrap: wrap;
+}
+.sk-library .field,
+.sk-library select {
+  min-width: 0;
+  max-width: 100%;
+}
+.sk-preserve {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 23dvh;
+  overflow: auto;
+}
+.chat-extract img {
+  width: 100%;
+  max-height: 28dvh;
+  object-fit: contain;
+}
+.chat-pin,
+.sk-temporary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+}
+.conversation .chat-editor {
+  max-height: min(46dvh, 420px);
+  overflow-y: auto;
+}
+.conversation .chat-extract {
+  padding: 2px 8px;
+  margin: 0 5px;
+  border: none;
+  font-size: var(--label);
+}
+.conversation .chat-extract[open] {
+  max-height: 23dvh;
+  overflow: auto;
+}
+.conversation .assistant-permission {
+  overflow-wrap: anywhere;
+}
+.conversation .assistant-permission > .btn {
+  margin: 4px;
+  max-width: calc(100% - 8px);
+  white-space: normal;
+}

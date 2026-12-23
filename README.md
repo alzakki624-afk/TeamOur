@@ -16,6 +16,10 @@
 
 Pengguna baru memilih **Daftar**. Pilih jenis ruang kerja sesuai kebutuhan, lalu buat akun. Saat kembali, gunakan **Masuk** dengan email dan kata sandi yang sama di profil peramban ini. Pilih nama pengguna untuk keluar. Gambar di samping formulir memperlihatkan contoh penggunaan fitur. Ruang baru dimulai tanpa proyek atau anggota tambahan.
 
+## Operasional dan evaluasi
+
+Buka **Proyek > Alat kerja** untuk memilih salah satu dari 30 alat. Gunakan **Laporan > Evaluasi proyek** untuk membandingkan bobot hasil, jam kerja, waktu tinjauan dan perubahan jadwal. Lihat [langkah penggunaan dan paket server tim](docs/ALAT-DAN-EVALUASI.md).
+
 ## 1. Ringkasan proyek
 
 TeamOur membantu tim mencari penyebab keterlambatan dan memastikan pekerjaan selesai dengan bukti. Misalnya, satu tugas yang belum disetujui dapat menghambat tiga tugas berikutnya. Tim bisa memeriksa ketergantungan, mengatur beban, lalu meninjau hasil sebelum menutup pekerjaan.

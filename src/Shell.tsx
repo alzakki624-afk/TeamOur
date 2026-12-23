@@ -1,3 +1,4 @@
+import './styles/workTools.css'
 import { useTerms } from './WorkspaceTerms'
 import { createPortal } from 'react-dom'
 import { pendingProofs } from './dashboardActions'
@@ -61,6 +62,10 @@ import { useGlassSelection } from './useGlassSelection'
 import './styles/controls.css'
 import './styles/frame.css'
 
+const Operations = lazy(() =>
+  import('./operations/OperationsPanel').then((m) => ({ default: m.OperationsPanel })),
+)
+const Outcomes = lazy(() => import('./insights/Outcomes').then((m) => ({ default: m.Outcomes })))
 const Assistant = lazy(() => import('./Assistant').then((m) => ({ default: m.Assistant })))
 const Intelligence = lazy(() => import('./insights').then((m) => ({ default: m.Intelligence })))
 const Risks = lazy(() => import('./insights').then((m) => ({ default: m.Risks })))
@@ -520,11 +525,14 @@ function SideNav() {
   )
 }
 function Account({ signIn, allSpaces }: ShellProps) {
-  const { db, me, logout, close, go } = useApp()
+  const { db, me, logout, close, go, open } = useApp()
   const personal = (
     <div className="account-actions">
       <button className="btn" onClick={() => go('profile')}>
         <UserRound size={17} /> Profil saya
+      </button>
+      <button className="btn" onClick={() => open('operations')}>
+        <Settings2 size={17} /> Alat kerja
       </button>
       <button className="btn" onClick={() => go('settings')}>
         <Settings2 size={17} /> Pengaturan
@@ -749,6 +757,19 @@ export function Shell(props: ShellProps) {
       {sheet?.type === 'menu' && (
         <Sheet title="Menu" menu onClose={close}>
           <Navigation mobile />
+        </Sheet>
+      )}
+      {(sheet?.type === 'operations' || sheet?.type === 'outcomes') && (
+        <Sheet title={sheet.type === 'operations' ? 'Alat kerja' : 'Evaluasi proyek'} onClose={close}>
+          <div className="tool-desk">
+            <Suspense fallback={<p role="status">Memuat alat...</p>}>
+              {sheet.type === 'operations' ? (
+                <Operations key={db.id + me.id} />
+              ) : (
+                <Outcomes key={project?.id} />
+              )}
+            </Suspense>
+          </div>
         </Sheet>
       )}
       {sheet?.type === 'advice' && (

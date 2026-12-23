@@ -31,6 +31,10 @@ import {
   type ChatTurn,
 } from './chatHistory'
 import { readChatFile, CHAT_ACCEPT, MAX_CHAT_FILES, formatFileSize, type ChatFile } from './chatFiles'
+import { scopedAnswer } from './knowledge/library'
+import { useLocalQuestions } from './chat/useLocalQuestions'
+import { ContextPanel, FilePreview } from './chat/ContextPanel'
+import { parsePriority } from './chat/priorities'
 import { useApp } from './app'
 import { api, shared } from './shared'
 import { counts, type ChatMessage } from './dattio.mjs'
@@ -94,6 +98,20 @@ export function Conversation({
   const [page, view] = useState<'chat' | 'history' | 'project' | 'knowledge'>('chat')
   const [focusArea, locate] = useState<Focus>({ type: 'learn', tab: 'analysis', scope: project?.id })
   const [planDraft, setPlanDraft] = useState(false)
+  const localQuestions = useLocalQuestions()
+  const retentionKey = 'teamour.chat.keep.' + scope
+  const [retention, retain] = useState(() => {
+    try {
+      return Number(localStorage.getItem(retentionKey)) || 0
+    } catch {
+      return 0
+    }
+  })
+  const [ephemeral, sessionOnly] = useState(false)
+  const [scratch, hold] = useState<ChatThread>()
+  const [pinned, sendPin] = useState('')
+  const [now, tick] = useState(Date.now())
+  const cutoff = (days = retention) => (days ? Date.now() - days * 86400000 : 0)
   const privacyKey = 'teamour.chat.local.' + scope
   const [localOnly, limitToDevice] = useState(() => {
     try {
@@ -125,20 +143,66 @@ export function Conversation({
   const output = useRef<HTMLDivElement>(null),
     request = useRef<AbortController | null>(null)
   const visible = new Set(projects.map((p) => p.id))
-  const available = threads.filter((t) =>
-    t.turns.every(
-      (turn) =>
-        (!turn.projectId || visible.has(turn.projectId)) &&
-        (!turn.sources || turn.sources.every((key) => visible.has(key))),
-    ),
+  const available = threads.filter(
+    (t) =>
+      (!retention || t.updatedAt >= now - retention * 86400000) &&
+      t.turns.every(
+        (turn) =>
+          (!turn.context || turn.context === localQuestions.key) &&
+          (!turn.projectId || visible.has(turn.projectId)) &&
+          (!turn.sources || turn.sources.every((key) => visible.has(key))),
+      ),
   )
-  const thread = available.find((t) => t.id === id),
+  const thread = ephemeral ? scratch : available.find((t) => t.id === id),
     turns = thread?.turns ?? []
   const stats = counts(tasks)
   const question = draft.trim() || (files.length ? 'Jelaskan isi lampiran ini.' : '')
-  const command = !planDraft && !files.length && localAction(question)
+  const command = !planDraft && !files.length && (localAction(question) || parsePriority(question))
   const withCounts = !!(!localOnly && checked && project && !db.archived)
   const busy = !!pending || reading
+  const pinKey = JSON.stringify([localQuestions.key, withCounts ? project?.id : ''])
+  const activePin = !localOnly && thread?.pin?.key === pinKey ? thread.pin.text : ''
+  const pinApproval = activePin ? JSON.stringify([thread?.id, pinKey, activePin]) : ''
+  useEffect(() => {
+    sendPin('')
+    include(false)
+    suggest(undefined)
+    request.current?.abort()
+  }, [localQuestions.key, localOnly])
+  useEffect(() => {
+    localQuestions.clear()
+  }, [id, page])
+  function updateRetention(days: number) {
+    try {
+      localStorage.setItem(retentionKey, String(days))
+    } catch {
+      warn('Batas umur belum tersimpan.')
+      view('chat')
+      return
+    }
+    applyRetention(days)
+  }
+  function applyRetention(days: number) {
+    retain(days)
+    const threshold = cutoff(days)
+    tick(Date.now())
+    if (days) {
+      list((prev) => prev.filter((t) => t.updatedAt >= threshold))
+      void listChats(scope, threshold).catch(() => volatile(true))
+    }
+  }
+  useEffect(() => {
+    const sync = (e: StorageEvent) => {
+      if (e.key === retentionKey) applyRetention(Number(e.newValue) || 0)
+    }
+    window.addEventListener('storage', sync)
+    const timer = setInterval(() => tick(Date.now()), 30000)
+    return () => {
+      window.removeEventListener('storage', sync)
+      clearInterval(timer)
+    }
+  }, [scope])
+
   function privacy(next: boolean) {
     limitToDevice(next)
     include(false)
@@ -168,7 +232,7 @@ export function Conversation({
   }
   useEffect(() => {
     let ignore = false
-    listChats(scope)
+    listChats(scope, cutoff())
       .then((rows) => {
         if (!ignore) {
           list(rows)
@@ -192,7 +256,7 @@ export function Conversation({
     if (!pending && last && last.getBoundingClientRect().top < el.getBoundingClientRect().top - 10) {
       el.scrollTop += last.getBoundingClientRect().top - el.getBoundingClientRect().top - 10
     }
-  }, [page, id, pending, turns.length, action, ready])
+  }, [page, id, pending, turns.length, action, ready, localQuestions.active])
   useLayoutEffect(() => {
     const el = editor.current
     if (!el) return
@@ -208,13 +272,17 @@ export function Conversation({
     list((prev) => upsertChat(prev, t))
     void saveChat(scope, t).catch(() => volatile(true))
   }
-  function switchTo(next = '') {
+  function switchTo(next = '', privateChat = false) {
     if (draft || files.length) {
       view('chat')
       focus()
       warn('Draf tetap di sini. Kirim atau kosongkan draf dan lampiran sebelum beralih.')
       return
     }
+    sessionOnly(privateChat)
+    hold(undefined)
+    sendPin('')
+    localQuestions.clear()
     setPlanDraft(false)
     stop()
     select(next)
@@ -271,8 +339,9 @@ export function Conversation({
     attachments = files,
     retry = false,
     external = false,
+    selectedProject?: string,
   ) {
-    if (busy || !ready || !message) return
+    if (request.current || busy || !ready || !message) return
     warn('')
     copy(-1)
     if (
@@ -280,6 +349,7 @@ export function Conversation({
       attachments.some((f) => f.kind === 'text' && /\bsk-[a-z\d_-]{18,}/i.test(f.text))
     )
       return warn('Hapus kunci akses dari pesan atau berkas sebelum mengirim.')
+    localQuestions.clear()
     const dest = !external && !planDraft && !attachments.length && localAction(message)
     if (dest) {
       suggest(dest)
@@ -287,17 +357,43 @@ export function Conversation({
       return
     }
     suggest(undefined)
-    const history = retry ? turns.slice(0, -1) : turns
+    let chosen = selectedProject
+    if (!external && !attachments.length && !retry && !planDraft && !selectedProject) {
+      const decision = localQuestions.ask(message)
+      if (decision === true) {
+        write('')
+        return
+      }
+      if (typeof decision === 'string') chosen = decision
+    }
+    localQuestions.clear()
+    const stillFresh = ephemeral || !thread || thread.updatedAt >= cutoff()
+    const history = !stillFresh ? [] : retry ? turns.slice(0, -1) : turns
     const local =
       !external && !attachments.length && !retry && !planDraft
-        ? knowledgeAnswer(message, session)
+        ? chosen
+          ? scopedAnswer(message, session, chosen)
+          : knowledgeAnswer(message, session)
         : undefined
     if (!local && localOnly)
       return warn(
         'Mode lokal tidak dapat menjawab pesan ini. Coba Panduan atau matikan Lokal untuk mengirim ke Dattio.',
       )
     const projectId = useStats && !local ? project?.id : undefined
-    const messages = messagesFor(external ? [] : history, message, projectId)
+    const pinIncluded = !!(
+      activePin &&
+      pinApproval === pinned &&
+      stillFresh &&
+      !external &&
+      !retry &&
+      !local
+    )
+    const payload = pinIncluded
+      ? 'Ringkasan yang disetujui pengguna\n' + activePin + '\n\nPesan baru\n' + message
+      : message
+    if (payload.length > 6000)
+      return warn('Ringkasan dan pesan melebihi 6.000 karakter. Persingkat atau lepas ringkasan.')
+    const messages = messagesFor(external ? [] : history, payload, projectId)
     const controller = new AbortController()
     const signal = controller.signal
     request.current = controller
@@ -317,6 +413,7 @@ export function Conversation({
         question: message,
         answer: result.text,
         model: result.model,
+        context: pinIncluded ? localQuestions.key : undefined,
         sources: local?.sources,
         recorded: local ? Date.now() : undefined,
         withCounts: !!projectId,
@@ -324,12 +421,15 @@ export function Conversation({
         attachments: attachments.map((f) => f.name),
       }
       const next = {
-        id: thread?.id || uid(),
-        title: thread?.title || message.replace(/\s+/g, ' ').slice(0, 60),
+        id: (stillFresh && thread?.id) || uid(),
+        pin: stillFresh ? thread?.pin : undefined,
+        title: (stillFresh && thread?.title) || message.replace(/\s+/g, ' ').slice(0, 60),
         turns: [...history, turn].slice(-100),
         updatedAt: Date.now(),
       }
-      persist(next)
+      if (ephemeral) hold(next)
+      else persist(next)
+      sendPin('')
       select(next.id)
       write('')
       attach([])
@@ -434,6 +534,11 @@ export function Conversation({
           <SquarePen />
         </button>
       </div>
+      {ephemeral && (
+        <p className="small muted sk-temporary" role="status">
+          Obrolan sementara · Hilang saat beralih atau menutup panel.
+        </p>
+      )}
       {temporary && (
         <p role="status" className="small muted">
           Penyimpanan tidak tersedia. Riwayat baru hanya ada selama panel terbuka.
@@ -441,8 +546,21 @@ export function Conversation({
       )}
       {page === 'history' ? (
         <ChatHistoryPanel
-          {...{ threads: available, current: id, select: switchTo, rename: persist, remove }}
-        />
+          {...{
+            threads: available,
+            current: id,
+            select: switchTo,
+            rename: persist,
+            remove,
+            retention,
+            setRetention: updateRetention,
+            startPrivate: () => switchTo('', true),
+          }}
+        >
+          {thread && !ephemeral && (
+            <ContextPanel key={thread.id + pinKey} thread={thread} access={pinKey} persist={persist} />
+          )}
+        </ChatHistoryPanel>
       ) : page === 'knowledge' ? (
         <KnowledgePanel initial={focusArea} prepare={localOnly ? undefined : prepare} />
       ) : page === 'project' ? (
@@ -461,7 +579,7 @@ export function Conversation({
       ) : (
         <>
           <div className="conversation-log" tabIndex={0} role="log" aria-label="Percakapan" ref={output}>
-            {!turns.length && !pending && !action && (
+            {!turns.length && !pending && !action && !localQuestions.active && (
               <div className="chat-welcome">
                 <span className="chat-mark">
                   <MessageCircle size={29} />
@@ -569,6 +687,9 @@ export function Conversation({
                 </span>
               </div>
             )}
+            {localQuestions.render(
+              (line, projectId) => void send(line, false, [], false, false, projectId),
+            )}
             {action && typeof action !== 'string' && action.type === 'learn' ? (
               <button className="btn" onClick={() => learn(action.tab, action.scope)}>
                 Buka Smart Knowledge
@@ -620,6 +741,29 @@ export function Conversation({
                 ))}
               </div>
             )}
+            {!!files.length && (
+              <FilePreview
+                files={files}
+                busy={busy}
+                ocr={() => {
+                  const text =
+                    'Baca teks pada gambar. Tandai bagian yang tidak terbaca tanpa menebak.\n' + draft
+                  if (text.length > 6000) return warn('Persingkat pesan sebelum menambahkan permintaan.')
+                  write(text)
+                  focus()
+                }}
+              />
+            )}
+            {activePin && (
+              <label className="chat-pin">
+                <input
+                  type="checkbox"
+                  checked={pinApproval === pinned}
+                  onChange={(e) => sendPin(e.target.checked ? pinApproval : '')}
+                />{' '}
+                Sertakan ringkasan sekali
+              </label>
+            )}
             {withCounts && (
               <small className="chat-stats">
                 {project?.name} · {stats.total} tugas, {stats.selesai} selesai, {stats.terhambat}{' '}
@@ -637,6 +781,7 @@ export function Conversation({
               readOnly={!!pending}
               onChange={(e) => {
                 suggest(undefined)
+                localQuestions.clear()
                 write(e.target.value)
                 if (!e.target.value) setPlanDraft(false)
                 warn('')

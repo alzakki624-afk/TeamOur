@@ -1,0 +1,112 @@
+.registration-cue {
+  position: fixed;
+  z-index: 2;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 4px 12px;
+  border-radius: 22px;
+  background: var(--text);
+  color: var(--surface);
+  font-size: var(--label);
+  font-weight: 650;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px #07122233;
+}
+:root:has(.registration-cue) :is(.access-screen, .local-entry) {
+  scroll-padding-block-end: 52px;
+}
+.font-comparison,
+.frame-sampler {
+  border-top: 1px solid var(--line);
+  font-size: var(--label);
+  padding-top: 10px;
+  overflow-wrap: anywhere;
+}
+.frame-sampler summary {
+  cursor: pointer;
+  min-height: 44px;
+  align-content: center;
+  font-weight: 650;
+}
+.frame-sampler .btn {
+  margin-block: 10px;
+}
+.font-comparison span {
+  display: block;
+  margin-top: 4px;
+  font-weight: 550;
+}
+.reading-sample.glass {
+  flex-wrap: wrap;
+}
+@media screen and (forced-colors: none) {
+  :root[data-theme='clear'] {
+    --input-edge: #53647c;
+  }
+  :root[data-theme='tinted'] {
+    --input-edge: #a6bfda;
+  }
+  :root[data-theme][data-glass='clear']
+    :where(.card, .glass, .desk-bar, .mobile-header, .team-sheet, .reading-sample) {
+    --input-edge: color-mix(in srgb, var(--text) 76%, var(--surface));
+  }
+  :root[data-theme='tinted'][data-glass='clear']:not([data-glass-tone='light'])
+    :where(.glass, .card, .reading-sample, .desk-bar, .mobile-header, .mobile-links) {
+    --highlight: rgb(193 223 255 / min(16%, calc(var(--reflection, 50%) * 0.21)));
+    --refraction: rgb(122 168 219 / calc((75% - var(--glass-opacity, 30%)) * 0.24));
+  }
+  :root[data-theme='clear'][data-glass='clear'][data-glass-tone='dark'] {
+    --dark-film: rgb(3 5 9 / calc(78% + var(--glass-opacity, 30%) * 0.27));
+  }
+  :root[data-theme='tinted'][data-glass='clear'][data-glass-tone='light']
+    :where(.card, .glass, .reading-sample, .desk-bar, .mobile-header, .mobile-links) {
+    --film: rgb(255 255 255 / calc(80% + var(--glass-opacity, 30%) * 0.25));
+  }
+}
+@media screen and (prefers-contrast: more) {
+  :root[data-theme] :is(.glass, .card, .team-sheet, .desk-bar, .mobile-header, .mobile-links) {
+    --muted: var(--text);
+    --input-edge: var(--text);
+    --line: color-mix(in srgb, var(--text) 70%, var(--surface));
+    background: var(--surface) !important;
+    border-color: var(--input-edge);
+    box-shadow: none;
+  }
+  :root[data-theme] :is(button, select, input, textarea):focus-visible {
+    outline-width: 3px;
+  }
+}
+@media (forced-colors: active) {
+  .registration-cue {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+  :root :is(button, input, select, textarea) {
+    border: 1px solid ButtonText !important;
+  }
+  :root :is([aria-current='page'], [aria-pressed='true'], [aria-selected='true']) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+:root[data-glass='solid']
+  :is(
+    .glass,
+    .card,
+    .desk-bar,
+    .mobile-header,
+    .team-sheet,
+    .island,
+    .mobile-links,
+    .btn,
+    .dropdown-menu,
+    .sheet-body
+  ) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+:root[data-glass='solid'] .team-sheet::backdrop {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}

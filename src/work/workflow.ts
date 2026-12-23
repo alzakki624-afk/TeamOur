@@ -491,6 +491,7 @@ export function review(
   evidence: Evidence,
   revision?: string,
   accepted?: string[],
+  refs?: string[],
 ) {
   const active = s.db.tasks.find((t) => t.id === task.id)
   const current = s.db.evidence.find((e) => e.id === evidence.id)
@@ -513,6 +514,9 @@ export function review(
       Object.assign(stored, {
         status: revise ? 'Perlu revisi' : 'Diterima',
         reviewer: s.me.id,
+        criterionRefs: current.criteria?.map(
+          (_, i) => refs?.[i]?.trim() || 'Seluruh bukti yang dikirim',
+        ),
         acceptedCriteria: checked.length || current.criteria?.length ? checked : undefined,
         note: revision?.trim(),
         reviewedAt: at,

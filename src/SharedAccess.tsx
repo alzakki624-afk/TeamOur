@@ -37,6 +37,7 @@ import {
 
 export type { SharedSession }
 type Invitation = {
+  delivery?: 'accepted' | 'manual'
   issuedAt?: number
   until?: number
   revokedAt?: number
@@ -45,10 +46,11 @@ type Invitation = {
 }
 type Snapshot = BaseSnapshot & {
   personalRevision?: string
-  accountInfo?: { verifiedAt?: number; mailEnabled: boolean }
+  accountInfo?: { verifiedAt?: number; mailEnabled: boolean; operator?: boolean }
   invitationLog?: Record<string, Invitation>
 }
 const Account = createContext<Snapshot['accountInfo']>(undefined)
+export const useServiceAccount = () => useContext(Account)
 const SyncCenter = createContext<{ count: number; open: () => void } | undefined>(undefined)
 export function useSyncCenter() {
   return useContext(SyncCenter)
@@ -493,7 +495,7 @@ function AccountHelp({
       if (request) {
         await api('request-reset', { email: fields.get('email') })
         notify(
-          'Jika alamat ini terhubung ke akun aktif, periksa email untuk tautan pemulihan yang berlaku 15 menit. Jika tidak masuk, periksa spam atau hubungi administrator.',
+          'Jika alamat ini sudah terverifikasi, periksa email untuk tautan pemulihan yang berlaku 15 menit. Jika tidak masuk, periksa spam atau hubungi administrator.',
         )
       } else {
         if (change) await api('confirm-change', { token, email: fields.get('email') })
@@ -537,7 +539,7 @@ function AccountHelp({
             {request ? (
               <>
                 <p className="muted">
-                  Masukkan alamat email akun yang sudah aktif. Jika akun belum aktif, minta tautan
+                  Masukkan alamat email yang sudah diverifikasi. Jika akun belum aktif, minta tautan
                   undangan kepada pemilik ruang kerja.
                 </p>
                 <label className="field">
@@ -650,7 +652,7 @@ function AccessForm({ onLogin }: { onLogin: (data: Snapshot) => void }) {
             ? 'Buat akun pemilik untuk server ini.'
             : register
               ? 'Gunakan email yang didaftarkan pemilik ruang kerja.'
-              : 'Gunakan akun yang sudah Anda aktifkan melalui undangan.'}
+              : 'Masuk dengan akun server tim. Akun lokal di peramban terpisah.'}
         </p>
         {owner && (
           <>
@@ -755,6 +757,8 @@ function AccessForm({ onLogin }: { onLogin: (data: Snapshot) => void }) {
 
 export function SharedInvites() {
   const { db, me } = useApp()
+  const account = useServiceAccount()
+  const [byEmail, sendByEmail] = useState(false)
   const pending = usePending()
   const users = db.users.filter((u) => pending.includes(u.id))
   const [id, select] = useState('')
@@ -847,6 +851,8 @@ export function SharedInvites() {
     try {
       const response = await api<{ url: string; status: { issuedAt: number } } | null>('invite', {
         id: target.id,
+        email: target.email,
+        deliver: byEmail && !!account?.mailEnabled && !cancel,
         cancel,
       })
       await invites.refresh()
@@ -854,6 +860,7 @@ export function SharedInvites() {
         response ? { ...target, url: response.url, issuedAt: response.status.issuedAt } : undefined,
       )
       setCopied(false)
+      sendByEmail(false)
     } catch (err) {
       fail(describe(err))
     } finally {
@@ -874,8 +881,22 @@ export function SharedInvites() {
       <p className="muted">
         {db.archived
           ? 'Ruang diarsipkan. Anda tetap dapat mencabut tautan aktif.'
-          : 'Pilih anggota, buat tautan pribadi lalu bagikan langsung kepada penerima.'}
+          : 'Pilih penerima. Undangan berlaku sekali selama 24 jam.'}
       </p>
+      {!db.archived &&
+        (account?.mailEnabled ? (
+          <label className="small">
+            <input
+              type="checkbox"
+              checked={byEmail}
+              disabled={busy || editing}
+              onChange={(event) => sendByEmail(event.target.checked)}
+            />{' '}
+            Kirim juga lewat email ke {target.email}
+          </label>
+        ) : (
+          <p className="small muted">Email server belum aktif. Salin dan kirim tautan secara pribadi.</p>
+        ))}
       <div className="cm-availability">
         <label className="field">
           Penerima undangan
@@ -886,6 +907,7 @@ export function SharedInvites() {
               setIssued(undefined)
               setDraft(undefined)
               setCopied(false)
+              sendByEmail(false)
               reportUpdate('')
               select(e.target.value)
               fail('')
@@ -902,7 +924,15 @@ export function SharedInvites() {
         {!db.archived && (
           <button className="btn primary" disabled={busy || editing} onClick={() => issue()}>
             <Link2 />
-            {valid ? 'Terbitkan pengganti' : 'Buat tautan'}
+            {busy
+              ? 'Memproses...'
+              : byEmail
+                ? valid
+                  ? 'Ganti dan kirim'
+                  : 'Kirim undangan'
+                : valid
+                  ? 'Terbitkan pengganti'
+                  : 'Buat tautan'}
           </button>
         )}
       </div>
@@ -989,6 +1019,13 @@ export function SharedInvites() {
       )}
       {issued && link && (
         <Sheet title="Undangan pribadi" onClose={() => setIssued(undefined)}>
+          {record?.delivery && (
+            <p role="status" className="small">
+              {record.delivery === 'accepted'
+                ? 'Layanan email menerima undangan. Minta penerima memeriksa kotak masuk.'
+                : 'Email belum terkonfirmasi. Salin dan bagikan tautan langsung kepada penerima.'}
+            </p>
+          )}
           <p>
             Tautan untuk {issued.name} ({issued.email}) berlaku satu kali selama 24 jam. Membuat tautan
             baru membatalkan tautan sebelumnya.

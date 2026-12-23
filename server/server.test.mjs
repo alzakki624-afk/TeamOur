@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { randomBytes } from 'node:crypto'
@@ -9,6 +9,7 @@ import { applyWorkspace, view } from './access.mjs'
 import { today } from '../src/model.ts'
 import { start } from './main.mjs'
 import { accountLinks } from './account-links.mjs'
+import { operationalService } from './operations.mjs'
 
 const password = () => randomBytes(24).toString('base64url')
 function browser(origin) {
@@ -35,6 +36,125 @@ function update(snapshot, change) {
   change(space)
   return { space, revision: snapshot.data.revision, userId: snapshot.userId }
 }
+test('Kuota harian terpisah per akun dan server, bertahan setelah mulai ulang dan berganti hari', () => {
+  let time = Date.UTC(2026, 5, 18, 23, 59)
+  const service = () => operationalService({ accountLimit: 2, serverLimit: 3, now: () => time })
+  const a = { id: 'a', serviceId: 'one' },
+    b = { id: 'b', serviceId: 'two' }
+  const state = { accounts: [a, b] }
+  const send = (account) => {
+    state.usage = service().reserve(structuredClone(state), account)
+  }
+  send(a)
+  send(a)
+  assert.throws(() => send(a), { status: 429, retryAfter: 60 })
+  send(b)
+  assert.throws(() => send(b), { status: 429, retryAfter: 60 })
+  time += 60000
+  send(b)
+  assert.equal(state.usage.total, 1)
+  assert.deepEqual(state.usage.rows, [{ id: 'two', count: 1 }])
+})
+
+test('Layanan tim memisahkan operator, dukungan pribadi dan undangan dengan jalur manual', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'teamour-service-'))
+  const sent = []
+  let unavailable = false
+  const sendMail = async (message) => {
+    if (unavailable) throw Error('offline')
+    sent.push(message)
+  }
+  let service = await start({ directory, port: 0, sendMail })
+  const close = () => new Promise((resolve) => service.server.close(resolve))
+  t.after(async () => {
+    await close()
+    await rm(directory, { recursive: true, force: true })
+  })
+  let owner = browser(service.origin)
+  const credentials = { email: 'dina@example.org', password: password() }
+  assert.deepEqual(await owner('health'), { ok: true })
+  await owner('admin', undefined, 401)
+  const initial = await owner('register', {
+    ...credentials,
+    token: service.setup,
+    name: 'Dina',
+    workspace: 'Ruang rahasia',
+    type: 'Umum',
+  })
+  await owner('request-reset', { email: credentials.email })
+  assert.equal(sent.length, 0)
+  await owner('admin', undefined, 403)
+  const first = { id: 'nina', name: 'Nina', email: 'nina@example.org', role: 'Member', capacity: 8 }
+  await owner(
+    'workspace',
+    update(initial, (space) => space.users.push(first)),
+  )
+  const request = { id: first.id, email: first.email, deliver: true }
+  await owner('invite', { ...request, email: 'salah@example.org' }, 409)
+  unavailable = true
+  const fallback = await owner('invite', request)
+  assert.equal(fallback.status.delivery, 'manual')
+  unavailable = false
+  const delivered = await owner('invite', request)
+  assert.equal(delivered.status.delivery, 'accepted')
+  assert.equal(sent[0].purpose, 'invite')
+  assert.equal(sent[0].to, first.email)
+  assert.equal(sent.shift().url, delivered.url)
+  const register = { email: first.email, password: password() }
+  const token = (invitation) => new URL(invitation.url).hash.split('=')[1]
+  const guest = browser(service.origin)
+  await guest('register', { ...register, token: token(fallback) }, 400)
+  await guest('register', { ...register, token: token(delivered) })
+  await guest('register', { ...register, token: token(delivered) }, 400)
+  const raw = await readFile(join(directory, 'workspace.json'), 'utf8')
+  assert.ok(!raw.includes(token(delivered)))
+  const operatorId = JSON.parse(raw).accounts[0].serviceId
+  await close()
+  service = await start({ directory, port: 0, sendMail, operatorId })
+  owner = browser(service.origin)
+  assert.equal((await owner('login', credentials)).accountInfo.operator, false)
+  await owner('admin', undefined, 403)
+  await owner('verify-email', {})
+  await owner('confirm-email', { token: token(sent.shift()) })
+  assert.equal((await owner('session')).accountInfo.operator, true)
+  const member = browser(service.origin)
+  await member('login', register)
+  await member('admin', undefined, 403)
+  const report = { userId: first.id, topic: 'Asisten', message: 'Kolom pesan tertutup.' }
+  await member('support', { ...report, userId: initial.userId }, 409)
+  await member('support', report)
+  assert.equal((await owner('support')).tickets.length, 0)
+  const board = await owner('admin')
+  assert.equal(board.users.length, 2)
+  assert.equal(board.work[0].name, 'Dina')
+  assert.equal(board.tickets[0].name, 'Nina')
+  assert.doesNotMatch(
+    JSON.stringify(board),
+    /Ruang rahasia|example\.org|serviceId|password|hash|salt|messages|projects/,
+  )
+  const reply = { id: board.tickets[0].id, reply: 'Perbarui peramban.', userId: initial.userId }
+  await member('admin/resolve', { ...reply, userId: first.id }, 403)
+  await owner('admin/resolve', reply)
+  await owner('admin/resolve', reply, 409)
+  assert.equal((await member('support')).tickets[0].reply, reply.reply)
+  const access = {
+    id: first.id,
+    userId: initial.userId,
+    confirm: first.name,
+    suspend: true,
+    reason: 'Perangkat hilang',
+  }
+  await member('admin/access', { ...access, userId: first.id }, 403)
+  await owner('admin/access', { ...access, id: initial.userId }, 403)
+  await owner('admin/access', { ...access, confirm: 'salah' }, 400)
+  await owner('admin/access', access)
+  await owner('admin/access', access, 409)
+  assert.equal(await member('session'), null)
+  await member('login', register, 403)
+  await owner('admin/access', { ...access, suspend: false, reason: 'Perangkat sudah kembali' })
+  assert.equal((await owner('admin')).decisions.length, 2)
+  assert.equal((await member('login', register)).userId, first.id)
+})
 test('two sessions, invitations, project isolation, optimistic conflicts and persistence', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'teamour-test-'))
   const service = await start({ port: 0, directory })
@@ -499,6 +619,49 @@ function reviewFixture() {
     evidence: [proof],
   }
 }
+test('Biaya khusus pengelola dan suara tiap anggota terpisah saat membaca dan menyimpan', () => {
+  const db = reviewFixture()
+  const [, manager, member] = db.users
+  const second = { ...member, id: 'second', name: 'Ayu', email: 'ayu@example.org' }
+  db.users.push(second)
+  db.projects[0].members.push(second.id)
+  const ids = new Set(db.users.map((u) => u.id))
+  const record = { namespace: 'operations', projectId: 'p', by: manager.id, updatedAt: Date.now() }
+  const prices = { ...record, id: 'price', value: { audience: 'managers', price: 520000 } }
+  const ballot = (by) => ({
+    ...record,
+    namespace: 'operations-response',
+    id: 'vote-' + by,
+    by,
+    value: { vote: 'setuju' },
+  })
+  db.records = [prices, ballot(second.id)]
+  const own = view(db, member)
+  assert.deepEqual(own.records, [])
+  const forged = structuredClone(own)
+  forged.records.push(ballot(second.id))
+  assert.throws(() => applyWorkspace(db, member, forged, ids))
+  forged.records = [{ ...prices, by: member.id }]
+  assert.throws(() => applyWorkspace(db, member, forged, ids))
+  own.records.push(ballot(member.id))
+  const voted = applyWorkspace(db, member, own, ids)
+  assert.deepEqual(
+    view(voted, member).records.map((r) => r.id),
+    ['vote-member'],
+  )
+  assert.deepEqual(
+    view(voted, second).records.map((r) => r.id),
+    ['vote-second'],
+  )
+  const changed = structuredClone(view(voted, manager))
+  assert.equal(changed.records.length, 3)
+  changed.records.find((r) => r.id === 'price').value.price = 440000
+  const revised = applyWorkspace(voted, manager, changed, ids)
+  assert.equal(revised.records.find((r) => r.id === 'price').value.price, 440000)
+  const invalid = structuredClone(view(revised, manager))
+  invalid.records.find((r) => r.id === 'vote-member').value.vote = 'tolak'
+  assert.throws(() => applyWorkspace(revised, manager, invalid, ids))
+})
 test('Pemulihan tugas memelihara utas asli tanpa menganggap komentar lama sebagai baru', () => {
   const db = reviewFixture()
   db.evidence = []
@@ -815,7 +978,7 @@ test('Koreksi persetujuan wajib beralasan dan terkunci ketika tugas berikutnya s
 })
 
 test('Salinan layanan dipulihkan pada direktori baru tanpa menimpa akun sebelumnya', async (t) => {
-  const { saveSnapshot, restoreSnapshot } = await import('./snapshots.mjs')
+  const { saveSnapshot, restoreSnapshot, inspectSnapshot } = await import('./snapshots.mjs')
   const directory = await mkdtemp(join(tmpdir(), 'teamour-restore-'))
   const source = await start({ port: 0, directory })
   const servers = [source.server]
@@ -841,4 +1004,29 @@ test('Salinan layanan dipulihkan pada direktori baru tanpa menimpa akun sebelumn
   assert.equal(session.userId, registered.userId)
   assert.equal(session.data.spaces[0].name, 'Koperasi')
   assert.notEqual(session.data.revision, registered.data.revision)
+  const old = JSON.parse(await readFile(file, 'utf8'))
+  delete old.accounts[0].serviceId
+  delete old.snapshotVersion
+  const legacy = join(directory, 'old.json')
+  await writeFile(legacy, JSON.stringify(old))
+  const before = await readFile(legacy, 'utf8')
+  const target = join(directory, 'legacy')
+  const report = await inspectSnapshot(legacy)
+  assert.deepEqual(await restoreSnapshot(legacy, target), report)
+  assert.equal(report.from, 1)
+  assert.equal(report.to, 2)
+  assert.equal(report.idsToAssign, 1)
+  assert.equal((await inspectSnapshot(file)).idsToAssign, 0)
+  assert.equal(await readFile(legacy, 'utf8'), before)
+  const upgraded = await start({ port: 0, directory: target })
+  servers.push(upgraded.server)
+  const restoredSession = await browser(upgraded.origin)('login', account)
+  assert.equal(restoredSession.accountInfo.operator, false)
+  assert.equal(restoredSession.userId, registered.userId)
+  assert.equal(restoredSession.data.spaces[0].id, session.data.spaces[0].id)
+  const corrupt = join(directory, 'duplicate.json')
+  await writeFile(corrupt, JSON.stringify({ ...old, accounts: [...old.accounts, ...old.accounts] }))
+  await assert.rejects(restoreSnapshot(corrupt, join(directory, 'rejected')), /ganda/)
+  await writeFile(corrupt, JSON.stringify({ ...old, snapshotVersion: 900 }))
+  await assert.rejects(inspectSnapshot(corrupt), /Versi/)
 })

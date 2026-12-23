@@ -1,0 +1,49 @@
+.tool-launch {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: end;
+}
+.tool-desk {
+  min-width: 0;
+  width: 100%;
+  container: tools / inline-size;
+}
+.criterion-entry {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.criterion-entry input:not([type='checkbox']) {
+  min-width: 0;
+  width: 100%;
+  font-size: var(--label);
+}
+@media (min-width: 768px) and (min-height: 511px), (min-width: 1024px) {
+  dialog.team-sheet:has(.tool-desk) {
+    width: min(840px, 88vw);
+    max-width: calc(100vw - 20px);
+  }
+}
+@media (max-width: 660px) {
+  .wk .page-header:has(.tool-launch) {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .tool-launch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .tool-launch .btn {
+    white-space: normal;
+    min-height: 44px;
+    line-height: 1.25;
+    padding-inline: 10px;
+  }
+  .tool-launch .btn:only-child {
+    grid-column: span 2;
+  }
+}

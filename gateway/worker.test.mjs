@@ -68,10 +68,25 @@ test('Chat memakai rahasia server dan membatasi enam permintaan per menit tanpa 
     assert.equal(r.status, 200)
     assert.deepEqual(await r.json(), { model: 'DeepSeek V4 Pro', text: 'Biru.' })
   }
-  assert.equal((await send(env)).status, 429)
+  const denied = await send(env)
+  assert.equal(denied.status, 429)
+  assert.ok(Number(denied.headers.get('Retry-After')) > 0)
+  assert.ok((await denied.json()).retryAt > Date.now())
   assert.equal(run.mock.calls.length, 12)
   assert.doesNotMatch(
     JSON.stringify(db.prepare('SELECT * FROM quota').all()),
     /unit-fixture|langit|Biru/,
   )
+})
+
+test('Status gerbang memisahkan konfigurasi dan ketersediaan tanpa memakai kuota', async () => {
+  const health = (env) =>
+    worker.fetch(new Request('https://example.invalid/api/health', { headers: { Origin: origin } }), env)
+  const empty = await health({})
+  assert.deepEqual(await empty.json(), { ok: true, chat: false })
+  assert.equal(empty.headers.get('access-control-allow-origin'), origin)
+  assert.deepEqual(await (await health({ DB: {}, DATTIO_API_KEY: 'unit-fixture' })).json(), {
+    ok: true,
+    chat: true,
+  })
 })

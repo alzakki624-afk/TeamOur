@@ -1,0 +1,68 @@
+import { test, expect, type Page } from '@playwright/test'
+import { enterWorkspace } from './workspaceAccount'
+
+async function enterTools(page: Page) {
+  await page.goto('./#/app/projects')
+  await page.getByRole('button', { name: 'Alat kerja', exact: true }).first().click()
+  const panel = page.getByRole('dialog').locator('.op-panel')
+  await expect(panel).toBeVisible()
+  return panel
+}
+
+test('Pembagian pembelian tersimpan dan bisa diteruskan menjadi tugas proyek', async ({ page }) => {
+  await enterWorkspace(page, 'Pemilik')
+  const panel = await enterTools(page)
+  await panel.getByRole('searchbox').fill('belanja')
+  await panel.getByRole('button', { name: /Daftar belanja lintas kegiatan/ }).click()
+  await panel.getByLabel('Nama catatan').fill('Persiapan rapat')
+  await panel.getByLabel('Nama dan spesifikasi barang').fill('Buku A5')
+  await panel.getByLabel('Satuan yang disepakati').fill('buah')
+  for (const i of [0, 1]) {
+    if (i === 1 && (await panel.locator('.op-row').count()) === 1)
+      await panel.getByRole('button', { name: 'Tambah baris' }).click()
+    const row = panel.locator('.op-row').nth(i)
+    await row.getByLabel('Kegiatan', { exact: true }).fill('Kelas ' + (i + 1))
+    await row.getByLabel('Jumlah').fill(String(i + 2))
+  }
+  await expect(panel.locator('.op-result')).toContainText('Sisa belanja 5 buah')
+  await panel.getByRole('button', { name: 'Simpan dan lanjutkan' }).click()
+  await panel.getByRole('button', { name: 'Catat pembelian' }).click()
+  await panel.getByLabel('Jumlah dibeli').fill('3')
+  await panel.getByLabel('Pembeli atau acuan struk').fill('B-10')
+  await panel.getByRole('button', { name: 'Konfirmasi', exact: true }).click()
+  await expect(panel.locator('.op-result')).toContainText('Sisa belanja 2 buah')
+  await panel.getByRole('button', { name: 'Buat tugas lanjutan' }).click()
+  await panel.getByRole('button', { name: 'Simpan tugas' }).click()
+  await expect(panel.getByRole('button', { name: 'Tindak lanjuti Persiapan rapat' })).toBeVisible()
+  await page.reload()
+  const again = await enterTools(page)
+  await again.getByRole('button', { name: /Catatan \(1\)/ }).click()
+  await again.getByRole('button', { name: /Persiapan rapat/ }).click()
+  await expect(again.locator('.op-result')).toContainText('Sisa belanja 2 buah')
+  await again.getByRole('button', { name: 'Tindak lanjuti Persiapan rapat' }).click()
+  await expect(page.getByRole('dialog')).toContainText('Tindak lanjuti Persiapan rapat')
+})
+
+test('Ponsel dapat mengoreksi pembagian dana sebelum menyimpan', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 750 })
+  await enterWorkspace(page, 'Pemilik')
+  const panel = await enterTools(page)
+  await panel.getByRole('searchbox').fill('Dana sesuai')
+  await panel.getByRole('button', { name: /Dana sesuai tujuan/ }).click()
+  await panel.getByLabel('Nama catatan').fill('Buku kegiatan')
+  await panel.getByLabel('Nomor kuitansi').fill('K-10')
+  await panel.getByLabel('Nilai kuitansi dalam rupiah').fill('10000')
+  await panel.getByLabel('Kode sumber').fill('Unit B')
+  await panel.getByLabel('Tujuan yang diizinkan').fill('Bahan bacaan')
+  await panel.getByLabel('Pagu').fill('20000')
+  await panel.getByLabel('Alokasi').fill('15000')
+  await panel.getByRole('button', { name: 'Simpan dan lanjutkan' }).click()
+  await expect(panel.getByRole('alert')).toContainText('melebihi nilai kuitansi')
+  await panel.getByLabel('Alokasi').fill('10000')
+  await panel.getByRole('button', { name: 'Simpan dan lanjutkan' }).click()
+  await panel.getByRole('button', { name: 'Konfirmasi pembukuan' }).click()
+  await panel.getByLabel('Dasar kesesuaian tujuan').fill('Kebutuhan buku')
+  await panel.getByRole('button', { name: 'Konfirmasi', exact: true }).click()
+  await expect(panel.locator('.op-result')).toContainText('Dibukukan')
+  expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+})

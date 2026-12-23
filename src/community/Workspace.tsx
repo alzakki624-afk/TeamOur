@@ -16,6 +16,8 @@ import {
 import { useApp } from '../app'
 import { afterSave, shared } from '../shared'
 import { localMemberLabel } from '../localAccounts'
+import { RecoveryReminder } from '../LocalSecurity'
+import { BackupReminder } from '../BackupTools'
 import { roleLabel } from '../labels'
 import { suggestedHours } from './requests'
 import { TeamRequests } from './TeamRequests'
@@ -419,6 +421,12 @@ export function Workspace() {
           )}
         </div>
       </section>
+      {!shared && owner && (
+        <>
+          <RecoveryReminder actor={me.id} />
+          <BackupReminder key={db.id} />
+        </>
+      )}
       {(!db.archived || db.requests?.length !== undefined || param.startsWith('handover-')) && (
         <TeamRequests />
       )}

@@ -1,5 +1,5 @@
 import { deviceAlerts } from './device-alerts.mjs'
-import { scheduleSnapshots } from './snapshots.mjs'
+import { scheduleSnapshots, upgradeAccounts } from './snapshots.mjs'
 import { parseAppearance } from '../src/appearance.ts'
 import {
   catalog,
@@ -13,12 +13,13 @@ import {
 import http from 'node:http'
 import https from 'node:https'
 import { randomBytes, randomUUID, createHash, scrypt, timingSafeEqual } from 'node:crypto'
-import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync } from 'node:fs'
+import { readFileSync, writeFileSync, renameSync, mkdirSync, existsSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { homedir } from 'node:os'
 import { promisify } from 'node:util'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { accountLinks } from './account-links.mjs'
+import { accountLinks, deliver } from './account-links.mjs'
+import { operationalService } from './operations.mjs'
 import { RequestError, requireThat, view, applyWorkspace } from './access.mjs'
 import { suggestedHours } from '../src/community/requests.ts'
 import { applyPersonal } from '../src/community/personal.ts'
@@ -101,10 +102,14 @@ export async function start({
   directory = path.join(homedir(), '.teamour', 'shared'),
   tls,
   sendMail,
+  operatorId = process.env.TEAMOUR_OPERATOR_ID,
+  accountLimit = process.env.TEAMOUR_CHAT_PER_ACCOUNT,
+  serverLimit = process.env.TEAMOUR_CHAT_PER_SERVER,
 } = {}) {
   if (sendMail !== undefined && typeof sendMail !== 'function')
     throw Error('Periksa fungsi sendMail di modul email.')
   const links = accountLinks(sendMail)
+  const operations = operationalService({ operatorId, accountLimit, serverLimit })
   if (host !== '127.0.0.1' && !tls) throw Error('Alamat jaringan memerlukan TLS dan origin HTTPS.')
   if (tls && (!origin || new URL(origin).protocol !== 'https:' || new URL(origin).origin !== origin))
     throw Error('Tentukan origin HTTPS lengkap tanpa garis miring akhir.')
@@ -121,6 +126,20 @@ export async function start({
     writeFileSync(filename, JSON.stringify(next), { flag: 'wx', mode: 0o600 })
     renameSync(filename, file)
     state = next
+  }
+  if (state.accounts.some((a) => !a.serviceId)) {
+    const before = path.join(disk, 'workspace.before-service-' + randomUUID() + '.json')
+    writeFileSync(before, readFileSync(file), { flag: 'wx', mode: 0o600 })
+    persist(upgradeAccounts(state))
+  }
+  function backupAt() {
+    const times = Array.from(
+      { length: 7 },
+      (_, i) =>
+        statSync(path.join(disk, 'snapshots', 'day-' + i + '.json'), { throwIfNoEntry: false })
+          ?.mtimeMs ?? 0,
+    )
+    return Math.max(...times) || null
   }
   const setup = state.space ? null : secret()
   const created = Date.now()
@@ -159,6 +178,7 @@ export async function start({
       if (req.method === 'GET' && !url.pathname.startsWith('/api/')) return page(res, url.pathname)
       expire()
       const route = req.method + ' ' + url.pathname
+      if (route === 'GET /api/health') return send({ ok: true })
       const key = digest(
         (req.headers.cookie ?? '').match(/(?:^|;\s*)teamour_session=([\w-]+)/)?.[1] ?? '',
       )
@@ -180,7 +200,11 @@ export async function start({
           userId: user.id,
           appearance: state.privateAppearances?.find((row) => row.userId === user.id)?.value,
           personalRevision: personalRevision.get(user.id) ?? '',
-          accountInfo: { mailEnabled: !!sendMail, verifiedAt: account?.verifiedAt },
+          accountInfo: {
+            mailEnabled: !!sendMail,
+            verifiedAt: account?.verifiedAt,
+            operator: operations.isOperator(account),
+          },
           invitationLog: user.role === 'Owner' ? (state.invitationLog ?? {}) : {},
           data: {
             revision: state.revision,
@@ -321,7 +345,7 @@ export async function start({
           )
           const account = state.accounts.find((a) => a.email === email)
           // Keep the public response identical for unknown, inactive and active addresses.
-          void links.request(account, 'recover', origin)
+          if (account?.verifiedAt && !account.suspendedAt) void links.request(account, 'recover', origin)
           return send(null)
         }
         if (route === 'POST /api/verify-email') {
@@ -388,6 +412,7 @@ export async function start({
             'Email atau kata sandi tidak cocok.',
             401,
           )
+          requireThat(!account.suspendedAt, 'Akses ditangguhkan. Hubungi operator server tim.', 403)
           return login(account.id)
         }
         requireThat(typeof token === 'string' && token.length === 43, 'Tautan tidak valid.', 400)
@@ -443,7 +468,7 @@ export async function start({
           ...state,
           space,
           revision: randomUUID(),
-          accounts: [...state.accounts, { id, email, salt, hash }],
+          accounts: [...state.accounts, { id, email, salt, hash, serviceId: randomUUID() }],
           invitationLog: owner
             ? {}
             : {
@@ -459,6 +484,28 @@ export async function start({
         return login(id)
       }
       requireThat(me, 'Silakan masuk kembali.', 401)
+      if (
+        [
+          'GET /api/admin',
+          'POST /api/admin/access',
+          'POST /api/admin/resolve',
+          'GET /api/support',
+          'POST /api/support',
+        ].includes(route)
+      )
+        return send(
+          operations.handle({
+            route,
+            state,
+            user: me,
+            payload,
+            persist,
+            backupAt,
+            endSessions: (id) => {
+              for (const [k, s] of sessions) if (s.id === id) sessions.delete(k)
+            },
+          }),
+        )
       if (route === 'GET /api/device-alerts' || route === 'POST /api/device-alerts')
         return send(alerts.settings(sessions.get(key), me, req.method === 'POST' ? payload : undefined))
       const chat = route === 'POST /api/chat' || route === 'POST /api/chat-models'
@@ -490,6 +537,14 @@ export async function start({
           )
         }
         checkCurrent()
+        let charged = false
+        const beforeSend = () => {
+          checkCurrent()
+          if (!charged) {
+            persist({ ...state, usage: operations.reserve(state, me) })
+            charged = true
+          }
+        }
         const disconnect = new AbortController()
         const cancel = () => disconnect.abort()
         res.once('close', cancel)
@@ -518,7 +573,11 @@ export async function start({
             const source = (lookup ? 'catalog/' : 'chat/') + me.id
             const guard = attempts.get(source) ?? { until: Date.now() + 60000, n: 0 }
             attempts.set(source, guard)
-            requireThat(++guard.n <= 6, 'Coba kembali dalam satu menit.', 429)
+            if (++guard.n > 6) {
+              const wait = Math.max(1, Math.ceil((guard.until - Date.now()) / 1000))
+              res.setHeader('Retry-After', wait)
+              throw new RequestError(429, 'Coba lagi dalam ' + wait + ' detik atau gunakan mode lokal.')
+            }
           }
           if (lookup) {
             const { models } = await catalog(request, undefined, process.env.DATTIO_LEGACY === '1')
@@ -531,12 +590,12 @@ export async function start({
                 legacy: process.env.DATTIO_LEGACY === '1',
                 attachments: payload.attachments,
                 request,
-                beforeSend: checkCurrent,
+                beforeSend,
                 stats: project
                   ? counts(allowed.tasks.filter((task) => task.projectId === project.id))
                   : undefined,
               })
-            : await advise(allowed, me, project.id, payload.model, checkCurrent)
+            : await advise(allowed, me, project.id, payload.model, beforeSend)
           checkCurrent()
           return send(response)
         } catch (error) {
@@ -604,6 +663,14 @@ export async function start({
           'Pengguna tidak tersedia atau sudah aktif.',
           409,
         )
+        const emailRequested = payload.deliver === true && !payload.cancel
+        if (emailRequested && sendMail) {
+          requireThat(payload.email === user.email, 'Alamat tujuan berubah. Periksa penerima.', 409)
+          const source = 'invite/' + me.id
+          const guard = attempts.get(source) ?? { until: Date.now() + 60000, n: 0 }
+          attempts.set(source, guard)
+          requireThat(++guard.n <= 6, 'Tunggu satu menit sebelum mengirim undangan lagi.', 429)
+        }
         const code = secret()
         const invitation = {
           id: user.id,
@@ -631,7 +698,40 @@ export async function start({
           revision: randomUUID(),
           invitationLog: { ...state.invitationLog, [user.id]: status },
         })
-        return send(payload.cancel ? null : { url: origin + '/#invite=' + code, status })
+        if (payload.cancel) return send(null)
+        const url = origin + '/#invite=' + code
+        if (!emailRequested) return send({ url, status })
+        const accepted = await deliver(sendMail, {
+          to: user.email,
+          purpose: 'invite',
+          url,
+          expiresAt: invitation.until,
+        })
+        requireThat(
+          sessions.get(key)?.id === me.id &&
+            sessions.get(key).until > Date.now() &&
+            state.space.users.some((u) => u.id === me.id && u.role === 'Owner'),
+          'Masuk kembali untuk memeriksa undangan.',
+          401,
+        )
+        requireThat(
+          state.invites.includes(invitation),
+          'Tautan sudah berubah atau digunakan. Muat ulang undangan.',
+          409,
+        )
+        const delivery = accepted ? 'accepted' : 'manual'
+        const event = accepted ? 'Diterima layanan email' : 'Perlu dibagikan manual'
+        const sentStatus = {
+          ...status,
+          delivery,
+          history: inviteHistory(user.id, event, invitation.until),
+        }
+        persist({
+          ...state,
+          revision: randomUUID(),
+          invitationLog: { ...state.invitationLog, [user.id]: sentStatus },
+        })
+        return send({ url, status: sentStatus })
       }
       if (route === 'POST /api/appearance') {
         requireThat(payload.userId === me.id && payload.spaceId === state.space.id)
@@ -756,6 +856,10 @@ export async function start({
           space,
           revision: randomUUID(),
           accounts: state.accounts.filter((a) => active.has(a.id)),
+          workLog: operations.recordWork(state, me, space),
+          support: (state.support ?? []).filter((ticket) =>
+            state.accounts.some((a) => active.has(a.id) && ticket.actor === a.serviceId),
+          ),
           privatePlans: state.privatePlans?.filter((p) => active.has(p.userId)),
           privateAppearances: state.privateAppearances?.filter((row) => active.has(row.userId)),
           invitationLog,
@@ -770,6 +874,7 @@ export async function start({
       throw new RequestError(404, 'Tidak ditemukan.')
     } catch (e) {
       const recognized = e instanceof RequestError
+      if (recognized && e.retryAfter) res.setHeader('Retry-After', e.retryAfter)
       res.writeHead(recognized ? e.status : 500, { 'Content-Type': 'application/json; charset=utf-8' })
       res.end(
         JSON.stringify({

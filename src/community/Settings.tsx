@@ -1,3 +1,4 @@
+import { AdminPanel, SupportPanel } from '../admin/AdminPanel'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { localAccount } from '../localAccounts'
 import { AccountSecurity } from '../LocalSecurity'
@@ -14,6 +15,7 @@ import { EmailVerification } from '../SharedAccess'
 import { DraftCenter } from './DraftCenter'
 import { Profile } from './Profile'
 import { DeviceAlerts } from './DeviceAlerts'
+import { TeamServerEntry } from './TeamServerEntry'
 
 const kinds = ['Tugas', 'Bukti', 'Risiko', 'Proyek', 'Tim', 'Keputusan']
 function NoticeSettings() {
@@ -363,11 +365,17 @@ export function Settings() {
       </section>
       <NoticeSettings />
       <section className="cm-data-panels stack" id="cm-settings-data" tabIndex={-1} aria-label="Data">
+        {shared && (
+          <>
+            <AdminPanel />
+            <SupportPanel />
+          </>
+        )}
         {owner ? (
           shared ? (
             <PrivateBackup />
           ) : (
-            <BackupTools />
+            <BackupTools key={db.id} />
           )
         ) : (
           <section className="card stack">
@@ -381,6 +389,7 @@ export function Settings() {
             </p>
           </section>
         )}
+        {!shared && <TeamServerEntry />}
         <DraftCenter />
       </section>
     </div>

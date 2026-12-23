@@ -120,6 +120,7 @@ export function effectiveReviewer(task: Task, evidenceId?: string, date = today(
     : task.reviewer
 }
 export interface Evidence {
+  criterionRefs?: string[]
   acceptedCriteria?: string[]
   correctedAt?: number
   criteria?: string[]
@@ -226,6 +227,7 @@ export type TeamRequest = {
   | { type: 'Serah terima'; projectId: string; from: string; to: string; work: string[] }
 )
 export interface Space {
+  records?: import('./records').WorkspaceRecord[]
   defaultDailyHours?: number[]
   hiddenLoad?: Record<string, Record<string, number>>
   requests?: TeamRequest[]
@@ -262,6 +264,8 @@ export type Page =
   | 'settings'
   | 'profile'
 export type Panel =
+  | 'operations'
+  | 'outcomes'
   | 'advice'
   | 'notifications'
   | 'task'

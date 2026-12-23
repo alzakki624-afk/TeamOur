@@ -1,3 +1,4 @@
+import { validateRecords } from './records.ts'
 import { encodedLimit, privateAttachmentLimit } from './limits.ts'
 import { invalidPlanMessage, validPlanning } from './insights/planValidation.ts'
 import { validQuietHours } from './community/personal.ts'
@@ -131,6 +132,7 @@ function taskIssue(t: Space['tasks'][number], project?: Space['projects'][number
 }
 
 export function validateSpace(s: Space) {
+  validateRecords(s)
   if (
     !key(s.id) ||
     typeof s.description !== 'string' ||
@@ -307,6 +309,14 @@ export function validateSpace(s: Space) {
       e.url === new URL('bukti/' + e.taskId + '.html', document.baseURI).href
     if (!tasks.has(e.taskId) || !Number.isFinite(e.at) || !key(e.userId))
       throw Error('Data rujukan bukti tidak sesuai.')
+    if (
+      e.criterionRefs !== undefined &&
+      (e.status === 'Menunggu' ||
+        !Array.isArray(e.criterionRefs) ||
+        e.criterionRefs.length !== e.criteria?.length ||
+        !e.criterionRefs.every((value) => text(value) && value.length <= 160))
+    )
+      throw Error('Acuan per syarat tidak sesuai dengan bukti.')
     if (e.criteria != null && !listOf(e.criteria, text)) throw Error('Kriteria bukti tidak valid.')
     if (
       e.attachments != null &&
@@ -626,6 +636,7 @@ export function copyWorkspace(s: Space, name: string, projectId: string) {
     const p = copy.projects.find((p) => p.id === projectId)
     if (!p) throw Error('Proyek tidak ditemukan.')
     copy.projects = [p]
+    copy.records = copy.records?.filter((r) => r.projectId === projectId)
     copy.requests = copy.requests?.filter((r) => r.type === 'Serah terima' && r.projectId === projectId)
     copy.cancelled = copy.cancelled?.filter((c) => c.task.projectId === projectId)
     copy.tasks = copy.tasks.filter((t) => t.projectId === projectId)

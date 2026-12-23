@@ -615,12 +615,18 @@
 }
 .shell > .toast {
   transform: none;
-  top: calc(74px + var(--outside));
-  left: auto;
-  right: var(--outside);
+  top: auto;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  pointer-events: none;
   max-width: min(480px, 93vw);
   width: max-content;
   animation: none;
+}
+.shell > .toast :is(button, a) {
+  pointer-events: auto;
 }
 .shell:has(dialog[open]) > .toast {
   display: none;
@@ -739,7 +745,7 @@
     stroke-width: 2.4;
   }
   .shell > .toast {
-    top: calc(58px + env(safe-area-inset-top));
+    bottom: calc(var(--dock-height, 60px) + var(--dock-offset, 8px) + 10px);
   }
 }
 @media (max-width: 370px) {
