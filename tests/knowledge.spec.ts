@@ -20,6 +20,9 @@ test('Panduan, pemeriksaan dan pembukaan tugas ditangani di perangkat', async ({
   })
   const { d, button, editor } = await signin(page)
   await button('Smart Knowledge').click()
+  await expect(d.locator('.sk-item[open]').first()).toContainText(
+    '4 tugas menunggu. 2 terkait langsung, 2 melalui tugas lain.',
+  )
   await expect(d.locator('.sk-stats')).toContainText('3 dari 12')
   await button('Panduan').click()
   await d.getByLabel('Cari panduan').fill('bukti')

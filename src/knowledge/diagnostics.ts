@@ -219,11 +219,17 @@ function reviewProject(
   const dependents = new Map<string, Set<string>>()
   for (const t of active) {
     for (const id of t.deps) {
+      if (id === t.id) continue
       const deps = dependents.get(id) ?? new Set()
       deps.add(t.id)
       dependents.set(id, deps)
     }
-    if (t.parentId && byId.get(t.parentId)?.status !== 'Terverifikasi') {
+    if (
+      t.parentId &&
+      t.parentId !== t.id &&
+      byId.has(t.parentId) &&
+      byId.get(t.parentId)?.status !== 'Terverifikasi'
+    ) {
       const deps = dependents.get(t.id) ?? new Set()
       deps.add(t.parentId)
       dependents.set(t.id, deps)
@@ -340,7 +346,19 @@ function reviewProject(
       const delay = late
         ? 'Tenggat ' + dateLabel(deadline) + ' sudah lewat.'
         : 'Tenggat ' + dateLabel(deadline) + '.'
-      const effect = count ? ' Ada ' + count + ' tugas terkait langsung yang belum selesai.' : ''
+      const affected = new Set([task.id])
+      for (const id of affected) {
+        for (const child of dependents.get(id) ?? []) affected.add(child)
+      }
+      const total = affected.size - 1
+      const effect = count
+        ? ' Ada ' +
+          total +
+          ' tugas menunggu. ' +
+          count +
+          ' terkait langsung' +
+          (total > count ? ', ' + (total - count) + ' melalui tugas lain.' : '.')
+        : ''
       note(
         count ? 1 : 2,
         'delay-' + task.id,

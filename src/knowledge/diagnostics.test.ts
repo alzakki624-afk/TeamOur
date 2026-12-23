@@ -38,6 +38,7 @@ describe('Smart Knowledge, pemeriksaan lokal', () => {
         expect.objectContaining({
           kind: 'risk',
           area: 'dependency',
+          detail: expect.stringContaining('4 tugas menunggu. 2 terkait langsung, 2 melalui tugas lain.'),
           target: { panel: 'task', id: 'api' },
         }),
         expect.objectContaining({
