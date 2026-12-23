@@ -16,3 +16,7 @@ workspace*.json
 *.pdf
 *.jpeg
 server/vercel-runtime.mjs
+docs/
+server/README.md
+server/package/README.md
+*.tgz

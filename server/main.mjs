@@ -123,7 +123,10 @@ export async function start({
   return { server, origin, setup }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+const directRun =
+  import.meta.main ??
+  (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
+if (directRun) {
   const { TEAMOUR_PORT, TEAMOUR_HOST, TEAMOUR_ORIGIN, TEAMOUR_CERT, TEAMOUR_KEY, TEAMOUR_DATA } =
     process.env
   const tls =

@@ -1,0 +1,388 @@
+# TeamOur | Penjelasan sistem
+
+**AXIS 2026 · Frontend Development Competition · GALAKSI 2026**
+**Kategori C · Collaborative Digital Enterprise Platform · Versi 1.0.0**
+
+[Buka aplikasi](https://alzakki624-afk.github.io/TeamOur/) · [Panduan singkat juri](../README.md#5-alur-pengguna) · [Kode sumber](https://github.com/alzakki624-afk/TeamOur) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
+
+**Tim TeamOur**
+Universitas Islam Negeri Sultan Syarif Kasim Riau
+
+| Peran | Nama lengkap | NIM |
+| --- | --- | --- |
+| Ketua | Ahmad Alzakki | 12450310498 |
+| Anggota | Shalya Rahma Azzahra | |
+| Anggota | M. Fikri Abdillah Pratama | |
+
+## Isi dokumen
+
+[Masalah dan pengguna](#masalah-dan-pengguna) · [Proses kerja](#proses-kerja) · [Fitur utama](#fitur-utama) · [Cara membaca angka](#cara-membaca-angka) · [30 alat kerja](#30-alat-kerja) · [Asisten dan pengetahuan tim](#asisten-dan-pengetahuan-tim) · [Desain layar](#desain-layar) · [Data dan hak akses](#data-dan-hak-akses) · [Arsitektur](#arsitektur) · [Pemasangan](#pemasangan) · [Pengujian](#pengujian) · [Manfaat dan batas penerapan](#manfaat-dan-batas-penerapan)
+
+## Masalah dan pengguna
+
+Panitia pameran ingin mencetak denah. Desainer sudah melaporkan progres 100%, tetapi koordinator masih menunggu koreksi letak pintu masuk. Jika percetakan memakai kiriman pertama, panitia harus mencetak ulang. Jika semua orang menunggu pesan baru di grup, jadwal pemasangan ikut mundur.
+
+TeamOur mengaitkan tugas **Cetak denah** dengan hasil **Susun denah**. Koordinator melihat versi yang diperiksa, alasan revisi, dan siapa yang menunggu. Ketika versi terbaru disetujui, pelaksana berikutnya dapat mulai bekerja. Riwayat keputusan tetap melekat pada proyek.
+
+| Pengguna | Pertanyaan sehari-hari | Keputusan yang dibantu |
+| --- | --- | --- |
+| Pemilik usaha | Bila pesanan bertambah, siapa masih punya waktu? | Periksa kapasitas lintas proyek sebelum mengubah penugasan. |
+| Koordinator organisasi | Pekerjaan mana yang menahan persiapan acara? | Telusuri prasyarat, pemilik pekerjaan dan risiko yang perlu dibahas. |
+| Kelompok pendidikan | Hasil siapa yang sudah diperiksa? | Cocokkan pelaksana, versi bukti, peninjau dan alasan keputusan. |
+| Anggota tim umum | Apa yang dapat saya kerjakan sekarang? | Pisahkan pekerjaan siap mulai, terjadwal, tertahan dan perlu revisi. |
+
+**Kesesuaian kategori.** Kategori C menempatkan pembagian tugas, pemantauan progres, dan ringkasan aktivitas sebagai satu proses. Keempat jenis ruang di atas menyesuaikan contoh dan pilihan awal. Semuanya memakai proses kolaborasi yang sama. Pengguna usaha dan organisasi dapat mendaftar tanpa identitas perguruan tinggi.
+
+## Proses kerja
+
+### Satu skenario dari ruang kosong
+
+Gunakan [halaman daftar](https://alzakki624-afk.github.io/TeamOur/#/daftar) di peramban pribadi untuk mengikuti contoh. Siapkan satu alamat email untuk akun lokal, kata sandi khusus, dan alamat berbeda untuk profil pelaksana. Gunakan data latihan. Pada versi publik ini, profil kedua berada dalam akun lokal yang sama.
+
+| Langkah | Tindakan | Yang perlu terlihat |
+| --- | --- | --- |
+| 1. Bentuk tim | Sebagai pemilik, pilih ruang **Organisasi**, beri nama **Panitia Pameran** dan pilih **Buat akun dan masuk**. Tambahkan profil **Citra** lewat **Tambah anggota lokal**. | Nama pemilik dan Citra ada dalam ruang yang sama. |
+| 2. Tetapkan hasil | Di **Proyek**, pilih **Buat proyek**, isi **Pameran Kampus**, atur status **Aktif**, pilih tanggal mulai hari ini, tenggat pekan depan dan kedua profil. Pilih **Simpan proyek**. | Halaman proyek dapat dibuka dan kedua profil masuk daftar anggota proyek. |
+| 3. Bagi tugas | Buka **Papan → Buat tugas**. Isi **Susun denah**, pelaksana Citra, peninjau pemilik, mulai hari ini, estimasi dua jam. Aktifkan **Wajib bukti** dan pilih tenggat dalam rentang proyek. | Tugas muncul di papan dan daftar kerja Citra. |
+| 4. Tentukan urutan | Buat **Cetak denah** dengan tenggat lebih akhir. Di **Induk dan prasyarat**, pilih **Susun denah** sebagai ketergantungan. | Tugas kedua menampilkan **Menunggu Susun denah**. |
+| 5. Catat kendala | Buka **Susun denah → Laporkan hambatan**. Isi “Ukuran aula belum tersedia” dan simpan. Lihat dampaknya di **Pusat analisis**. Setelah ukuran tersedia, pilih **Selesaikan hambatan**. | Status hambatan berubah. Tugas kedua masih menunggu hasil yang disetujui. |
+| 6. Kirim versi pertama | Dari **Akun saya** pilih profil Citra. Di **Tugas saya**, pilih proyek. Jika statusnya **Belum mulai**, pilih **Mulai tugas**. Buka **Kirim bukti**, centang syarat jika ada, isi deskripsi dan lampirkan denah atau tautan HTTPS. | Kiriman masuk ke antrean peninjau dan tugas berstatus **Ditinjau**. |
+| 7. Minta perbaikan | Kembali ke profil pemilik. Buka **Bukti → Menunggu** dan pilih kiriman. Pilih **Minta revisi**, tulis “Tandai pintu masuk di sisi utara” dan pilih **Kirim revisi**. | Citra melihat alasan revisi pada tugasnya. |
+| 8. Putuskan | Sebagai Citra, pilih **Kirim ulang bukti** dengan hasil baru. Sebagai peninjau, periksa kedua versi lalu pilih **Setujui bukti → Konfirmasi persetujuan**. | **Susun denah** menjadi **Terverifikasi**. Ketergantungan pada tugas kedua terpenuhi. |
+| 9. Buktikan hasil | Buka **Beranda**, **Aktivitas** dan **Laporan** pada proyek yang sama. Muat ulang halaman. | Jika kedua tugas utama tadi satu-satunya tugas dan hanya tugas pertama disetujui, progres terverifikasi 50%. Riwayat tetap bisa dibaca. |
+
+Di ponsel, buka **Lainnya** di kanan atas untuk menemukan menu yang tidak berada di bilah bawah. Jika hanya bekerja sendiri, buat tugas tanpa kewajiban bukti dan gunakan tinjauan mandiri yang tersedia. Untuk menguji persetujuan terpisah, tetap gunakan dua profil.
+
+### Alur keputusan untuk tugas wajib bukti
+
+```mermaid
+flowchart TD
+    A[Pelaksana membuka tugas] --> B{Prasyarat terpenuhi?}
+    B -->|Belum| C[Periksa tugas yang ditunggu]
+    C --> B
+    B -->|Ya| D[Kerjakan dan catat progres]
+    D --> E{Ada hambatan?}
+    E -->|Ya| F[Catat kendala dan selesaikan hambatan]
+    F --> D
+    E -->|Tidak| G[Kirim bukti beserta deskripsi]
+    G --> H{Keputusan peninjau}
+    H -->|Minta revisi| I[Catat alasan dan kirim versi baru]
+    I --> H
+    H -->|Setujui| J[Hasil terverifikasi]
+    J --> K[Periksa tugas berikutnya dan laporan]
+```
+
+Persetujuan memenuhi satu prasyarat. Tanggal mulai, prasyarat lain, dan status proyek tetap berlaku. Peninjau dapat menunda keputusan selama hasil masih perlu diperiksa.
+
+## Fitur utama
+
+### Menemukan pekerjaan dan mengelola tim
+
+| Menu | Cara memakai | Hasil |
+| --- | --- | --- |
+| Beranda | Pilih proyek pada bilah atas. Di **Tindakan**, saring pekerjaan atau pilih semua proyek. | Buka langsung tugas yang mendesak, hambatan atau kiriman yang memerlukan keputusan. |
+| Ringkasan dan Aktivitas | Ganti rentang grafik menjadi 7, 14 atau 30 hari. Telusuri tanggal dengan panah. | Bandingkan perkembangan rencana dengan kegiatan pada hari yang dipilih. |
+| Pencarian | Tekan `Ctrl+K` atau `⌘+K`. Cari nama, judul, komentar, risiko atau bukti. Simpan filter yang berulang. | Pilih hasil untuk melihat rincian dan kembali ke pencarian dengan `Esc`. |
+| Notifikasi | Tekan ikon lonceng. Periksa kabar yang belum dibaca dan buka pekerjaan terkait. | Tim dapat menindaklanjuti kabar dari panel tanpa meninggalkan konteks halaman. |
+| Ruang kerja | Tambahkan anggota, tentukan peran, divisi, keterampilan, jam tersedia dan fungsi dalam proyek. | Pengelola dapat menilai kecocokan calon pelaksana. Hak akses ditentukan oleh peran dan keanggotaan proyek. |
+| Profil saya | Pilih **Edit profil** untuk mengganti nama tampilan, foto, deskripsi dan keterampilan. Periksa keamanan akun. | Identitas yang terlihat oleh rekan diperbarui. Perubahan alamat email pada layanan bersama memerlukan konfirmasi. |
+| Pengaturan | Sesuaikan tampilan, notifikasi, draf, data dan cadangan. | Setiap pengguna dapat mengatur cara bekerja tanpa mengubah preferensi seluruh tim. |
+
+### Mengatur proyek, tugas dan hasil
+
+- **Proyek.** Cari proyek, saring status, tetapkan pengelola, anggota, tanggal, prioritas, dan tahapan. Saat proyek ditunda, pekerjaan di dalamnya hanya bisa dibaca. Lanjutkan dengan mengaktifkan proyek kembali.
+- **Papan.** Atur pekerjaan melalui kolom status. Seret kartu atau gunakan **Pindahkan**. Filter tersimpan membantu pengguna kembali ke pilihan sebelumnya. Untuk mengubah beberapa pelaksana atau prioritas, periksa pratinjau dan alasan tugas yang dilewati.
+- **Tugas saya.** Buka pekerjaan sendiri, ubah progres, catat kendala atau gunakan **Mulai lebih awal** bila tersedia. Tugas bisa memiliki subtugas, prasyarat dan kriteria penerimaan. Sistem menolak ketergantungan yang membentuk lingkaran.
+- **Pengulangan.** Buat tugas mingguan atau bulanan, tentukan tanggal akhir dan kecualikan tanggal tertentu. Setiap kejadian menjadi tugas tersendiri. Tugas yang dibatalkan dapat dicari melalui **Tugas dibatalkan**.
+- **Diskusi.** Kaitkan pertanyaan, sebutan anggota, jawaban dan keputusan dengan tugas terkait. Tandai pertanyaan yang sudah mendapat jawaban. Gunakan tautan komentar saat merujuk keputusan yang sama.
+- **Bukti.** Peninjau dapat membandingkan versi, membaca catatan tiap versi, meminta revisi dengan alasan, atau mengonfirmasi persetujuan. Bila pemeriksa berhalangan, alihkan tinjauan satu versi atau ganti peninjau sesuai izin.
+- **Koreksi persetujuan.** Jika masih diizinkan, peninjau yang menyetujui versi terakhir dapat mengoreksi keputusan dengan alasan. Pekerjaan terkait yang sudah dimulai dapat mengunci koreksi. Keputusan awal tetap tercatat.
+
+### Menangani keterlambatan
+
+| Saat tim menghadapi | Buka | Tindakan yang tersedia |
+| --- | --- | --- |
+| Banyak tugas menunggu satu hasil | **Beranda → Lihat dampak → Pusat analisis** | Telusuri urutan prasyarat, tugas yang ikut tertahan dan cabang lain yang masih harus selesai. |
+| Jam kerja seorang anggota melampaui kapasitas | **Beban tim → Simulasi alih tugas** | Bandingkan beban per pekan sebelum memindahkan pekerjaan. Periksa tugas dari proyek lain, jadwal khusus, dan hari tidak tersedia. |
+| Risiko membutuhkan keputusan | **Risiko** | Periksa asal risiko, konfirmasikan, jadwalkan tinjauan atau minta saran pemulihan. Bandingkan pelaksana, tenggat dan sisa kapasitas. |
+| Usulan serupa dengan tugas yang sudah ada | **Risiko → Minta saran pemulihan** | Tinjau dan ubah usulan. Jika ditemukan kemiripan, pilih apakah akan menautkan tugas lama atau membuat pekerjaan tersendiri. |
+| Tugas pemulihan selesai tetapi masalah tetap muncul | **Risiko → Riwayat** | Periksa kembali penyebab. Risiko berakhir ketika pemicunya hilang. Jika muncul kembali, periksa kejadian baru. |
+
+Pemeriksaan mencakup ketergantungan, tenggat, beban kerja, aktivitas, bukti, penugasan dan hambatan. Setiap temuan perlu diperiksa bersama orang yang memahami kondisi lapangan.
+
+### Menutup dan meneruskan pekerjaan
+
+1. **Rencana awal dan versi.** Di **Laporan**, simpan rencana beserta alasannya. Saat jadwal atau lingkup berubah, catat versi agar perbedaan bisa diperiksa.
+2. **Portofolio dan riwayat.** Bandingkan proyek yang dapat diakses. Unduh perubahan atau aktivitas dalam CSV. Untuk laporan proyek, pilih **Cetak PDF** lalu gunakan dialog cetak peramban.
+3. **Evaluasi proyek.** Masukkan bobot hasil dan jam aktual. Bandingkan waktu pemeriksaan menurut jenis bukti, simulasikan tambahan hari, dan bandingkan kondisi setelah tindakan dengan titik awal. Periksa perubahan cakupan sebelum menafsirkan hasil.
+4. **Rapat dan pergantian giliran.** Salin ringkasan tenggat, penanggung jawab dan keputusan terakhir. Untuk serah terima hasil, pilih keluaran yang disetujui dan unduh dokumen HTML. Uji izin setiap tautan sebagai penerima.
+5. **Penutupan.** Verifikasi pekerjaan sebelum memilih status **Selesai**. Simpan evaluasi, pelajaran dan tindak lanjut. Jadikan struktur yang sudah ditinjau sebagai templat untuk proyek berikutnya. Progres, komentar dan bukti lama tetap ada pada proyek asal. Arsip dapat dipulihkan melalui filter **Diarsipkan**.
+
+## Cara membaca angka
+
+| Indikator | Dasar perhitungan | Contoh |
+| --- | --- | --- |
+| Progres terverifikasi | Tugas utama terverifikasi dibagi seluruh tugas utama. Induk dihitung satu kali. | Tiga dari dua belas tugas menghasilkan 25%. Persetujuan satu tugas lagi menghasilkan 33% setelah pembulatan. |
+| Target hari ini | Bagian tugas utama yang dijadwalkan jatuh tempo sampai hari ini. | Jika tiga dari dua belas tugas sudah jatuh tempo, target hari ini 25%. Periksa tugas mana yang benar-benar selesai tepat waktu. |
+| Estimasi | Jam induk ditambah jam subtugas. Isi jam induk hanya untuk pekerjaan di luar subtugas. | Dua jam koordinasi dan tiga jam pengerjaan menghasilkan lima jam. |
+| Beban | Sisa jam kerja yang diperhitungkan pada periode pilihan dibagi kapasitas yang tersedia. | Kebutuhan 15 jam pada kapasitas 12 jam berarti 125% atau kurang tiga jam. |
+| Dampak | Tugas aktif yang menunggu langsung atau melalui rangkaian prasyarat, dihitung sekali per tugas. | Jika dua jalur berakhir di tugas cetak yang sama, tugas cetak dihitung sekali. |
+| Kesehatan proyek | Pencapaian target 30%, tenggat 25%, beban 20%, bukti 15%, aktivitas 10%. Bobot tanpa data dikeluarkan dari pembagi. | Skor 70 dari 100 tidak berarti 70% tugas telah disetujui. Buka rincian faktor untuk mencari penyebabnya. |
+| Hasil berbobot | Bobot tugas utama terverifikasi dibanding total bobot setelah semua tugas utama diberi nilai. | Dua tugas berbobot tiga dan satu. Jika tugas pertama selesai, hasil berbobot 75% dan progres berdasarkan jumlah tugas 50%. |
+
+Rujukan implementasi tersedia di [mesin analisis](../src/insights/engine.ts), [aturan alur kerja](../src/work/workflow.ts) dan [model data](../src/model.ts).
+
+## 30 alat kerja
+
+Buka **Proyek → Alat kerja**, pilih proyek yang belum diarsipkan, lalu pilih **Alat → Kebutuhan → Semua**. Ketik nama alat untuk mencarinya. Pengelola mengisi data awal, membaca hasil lalu menyimpan catatan. Anggota yang berhak dapat menanggapi dari **Catatan**. Bila syarat terpenuhi, pilih **Buat tugas lanjutan** untuk menugaskan tindakan beserta tenggatnya.
+
+Misalnya, panitia perlu membeli kertas untuk pendaftaran dan perlengkapan. Catat dua kebutuhan dengan satuan yang sama di **Daftar belanja lintas kegiatan**. Catat jumlah yang benar-benar dibeli. Jika masih kurang, buat tugas untuk sisa pembelian. Tim dapat menelusuri alasan tugas itu dari catatan awal. Pembelian dan pembayaran tetap dilakukan di luar aplikasi.
+
+### Usaha
+
+| No. | Alat | Kegunaan dalam proyek |
+| --- | --- | --- |
+| 1 | Perubahan pesanan | Bandingkan biaya dan waktu kirim sebelum menyetujui tambahan. |
+| 2 | Produksi gabungan | Gabungkan pesanan berbahan sama dan hitung sisa lembar. |
+| 3 | Cadangan bahan | Uji kebutuhan per porsi terhadap stok dan alokasi pesanan lain. |
+| 4 | Jejak kelompok produksi | Temukan pesanan yang menggunakan bahan dari kelompok yang sama. |
+| 5 | Tindak lanjut garansi | Hubungkan keluhan berulang dengan servis dan komponen awal. |
+| 6 | Daftar tunggu sukarela | Tawarkan jadwal yang kosong tanpa menggeser jadwal awal. |
+
+### Organisasi
+
+| No. | Alat | Kegunaan dalam proyek |
+| --- | --- | --- |
+| 7 | Syarat kegiatan dimulai | Tentukan kebutuhan minimum sebelum membiayai acara. |
+| 8 | Susunan acara langsung | Atur ulang jadwal ketika sesi terlambat dan waktu tutup tetap. |
+| 9 | Dana sesuai tujuan | Bagi nilai kuitansi dengan mematuhi batas masing-masing sumber dana. |
+| 10 | Pinjam antarunit | Bandingkan reservasi barang, kondisi kembali dan ongkos sewa. |
+| 11 | Anggaran partisipatif | Bandingkan paket pilihan anggota di bawah pagu yang sama. |
+
+### Pendidikan
+
+| No. | Alat | Kegunaan dalam proyek |
+| --- | --- | --- |
+| 12 | Pasangan belajar | Cari pertukaran keterampilan dua arah dengan persetujuan peserta. |
+| 13 | Uji ulang mandiri | Bandingkan dua hasil tanpa menampilkan nilai awal sebelum pengujian. |
+| 14 | Peta kompetensi kelas | Temukan keterampilan yang perlu dilatih lagi dengan membedakan data kosong. |
+| 15 | Pertukaran kritik antarkelas | Tukar masukan tanpa nama dan hubungkan saran ke revisi. |
+| 16 | Sidang keputusan | Uji pemahaman anggota atas konsekuensi pilihan kelompok. |
+
+### Mutu dan beban
+
+| No. | Alat | Kegunaan dalam proyek |
+| --- | --- | --- |
+| 17 | Kalibrasi peninjau | Bandingkan penilaian terpisah sebelum menyusun acuan bersama. |
+| 18 | Pemeriksaan sampel bertingkat | Ambil sampel tambahan per kelompok setelah pemeriksaan wajib. |
+| 19 | Pemeriksaan lintas tahap | Pastikan hasil awal bisa dipakai tim berikutnya sebelum produksi besar. |
+| 20 | Klinik revisi | Buka sesi latihan untuk alasan revisi yang berulang. |
+| 21 | Batas pekerjaan masuk | Batasi antrean pemeriksaan berdasarkan kapasitas dan tugas proyek. |
+
+### Layanan
+
+| No. | Alat | Kegunaan dalam proyek |
+| --- | --- | --- |
+| 22 | Pemesanan ruang mandiri | Cocokkan kapasitas, fasilitas dan waktu yang tersedia. |
+| 23 | Permintaan terpandu | Arahkan pemohon ke unit yang sesuai dengan tujuan layanan. |
+| 24 | Tiket perkembangan pribadi | Periksa perkembangan permintaan sendiri melalui akun anggota. |
+| 25 | Peta kebutuhan bersama | Gabungkan laporan tentang fasilitas yang sama untuk satu kunjungan. |
+
+### Umum
+
+| No. | Alat | Kegunaan dalam proyek |
+| --- | --- | --- |
+| 26 | Rencana sekali jalan | Bandingkan urutan kunjungan dengan batas jam buka. |
+| 27 | Daftar belanja lintas kegiatan | Gabungkan bahan sejenis dan bagi pembelian ke kegiatan awal. |
+| 28 | Uji perkiraan bersama | Uji prediksi jumlah peserta tanpa membuat peringkat anggota. |
+| 29 | Manfaat setelah proyek | Bandingkan pengukuran sebelum dan sesudah perubahan layanan. |
+| 30 | Batas percobaan | Tetapkan syarat keberhasilan dan batas jam sebelum mencoba layanan. |
+
+## Asisten dan pengetahuan tim
+
+Buka **AI** pada bilah atas. Ketik pertanyaan, pilih bantuan yang diperlukan, lalu putuskan apakah hasilnya cocok dengan keadaan tim.
+
+| Kebutuhan | Pilihan | Lingkup |
+| --- | --- | --- |
+| Memahami penggunaan fitur | **Smart Knowledge → Panduan** | Cari langkah yang tersedia untuk peran aktif. Coba “Bagaimana cara memulai proyek pertama?” |
+| Menemukan masalah proyek | **Smart Knowledge → Proyek** | Periksa hambatan, beban, kelengkapan data dan sumber hitungan pada proyek yang dapat diakses. Coba “Cek semua proyek”. |
+| Memeriksa aplikasi | **Smart Knowledge → Sistem** | Periksa indikator yang tersedia pada perangkat dan layanan yang terhubung. Pemeriksaan ini terbatas pada data yang dapat dibaca aplikasi. |
+| Menyepakati prosedur | SOP dan singkatan proyek | Simpan versi prosedur, pemilik, hak baca dan masa berlakunya. Periksa kembali acuan jika sudah kedaluwarsa. |
+| Menjalankan tindak lanjut | Saran tindakan | Baca halaman tujuan, isi draf dan perubahan yang ditawarkan. Beri izin atau batalkan. Penetapan keputusan tetap mengikuti hak akses pengguna. |
+| Bertanya tanpa mengirim isi percakapan ke penyedia | **Lokal** | Gunakan aturan analisis dan panduan yang tersedia di perangkat. Lampiran percakapan memerlukan layanan daring. |
+| Membahas dokumen atau tangkapan layar | Percakapan daring | Lampirkan hingga tiga berkas, termasuk gambar, teks, PDF atau DOCX. Periksa pratinjau. Untuk dokumen hasil pindai, gunakan gambar yang jelas bila teks tidak terbaca. |
+| Melanjutkan percakapan | **Riwayat** | Hingga 30 obrolan per akun dan ruang disimpan di peramban. Riwayat menyimpan teks dan nama lampiran. Berkas mentah perlu dipilih ulang. Hapus riwayat melalui panel jika memakai perangkat bersama. |
+
+Dalam mode daring, pertanyaan, lampiran dan konteks yang dipilih dapat diteruskan ke Dattio. **Statistik proyek** menyertakan hitungan tugas per status. Periksa izin dokumen sebelum mengirim. Jangan menyertakan kata sandi atau data pribadi yang tidak diperlukan. Ketersediaan model mengikuti katalog penyedia. Periksa hasil asisten terhadap bukti asli sebelum menjadikannya dasar keputusan.
+
+## Desain layar
+
+| Desktop | Ponsel |
+| --- | --- |
+| ![Ilustrasi papan tugas dengan kolom status pada desktop](../public/board-clear.webp) | <img src="../public/board-tinted-phone.webp" alt="Ilustrasi papan tugas di ponsel dalam tampilan Tinted" width="180"> |
+
+*Ilustrasi antarmuka menggunakan data contoh. Ruang kerja baru dimulai kosong.*
+
+| Keputusan desain | Kebutuhan pengguna | Penerapan |
+| --- | --- | --- |
+| Pertahankan lokasi navigasi | Pengguna perlu berpindah tugas tanpa mencari menu dari awal. | Di desktop, menu samping dan bilah atas mengapit area kerja. Konten panjang digulir di dalam area kerja. |
+| Utamakan aksi yang sering digunakan | Pengguna ponsel membutuhkan akses cepat dengan satu tangan. | Beranda, Proyek dan pintasan ketiga berada di bawah. Pencarian terpisah. **Lainnya** membuka daftar menu lengkap. |
+| Pertahankan konteks saat mengedit | Pelaksana perlu mengecek tugas sebelum mengirim hasil. | Rincian, formulir, notifikasi dan asisten muncul dalam panel samping atau panel bawah sesuai ukuran layar. |
+| Bedakan status dengan beberapa petunjuk | Pengguna perlu mengetahui apakah harus beraksi atau menunggu orang lain. | Label, ikon dan warna membedakan status. Alasan revisi terlihat pada pekerjaan yang harus diperbaiki. |
+| Sediakan alternatif gerakan | Sebagian pengguna memakai papan ketik atau kesulitan menyeret kartu. | Gunakan **Pindahkan**, `Tab`, `Shift+Tab`, `Enter` dan `Esc`. Pencarian mendukung `Ctrl+K` atau `⌘+K`. |
+
+**Tampilan adaptif** menyediakan Clear, Tinted dan penyesuaian otomatis. Atur ukuran 80%, 90%, 100% atau 110%, jenis huruf, jarak, pencahayaan, transparansi, kontras dan blur. Pengguna yang mudah terganggu dapat mengurangi gerak dan transparansi. Inter dan Plus Jakarta Sans disertakan. Helvetica, Aptos dan Aptos Display mengikuti ketersediaan pada perangkat.
+
+Di desktop, atur sisi kiri atau kanan dan tampilan ikon beserta label. Di ponsel, pilih menu dari bawah atau salah satu sisi. Preferensi dapat berbeda per akun. Aktifkan **Sinkronkan tampilan antarperangkat** pada perangkat yang ingin dihubungkan melalui layanan tim.
+
+## Data dan hak akses
+
+### Tanggung jawab
+
+| Peran | Wewenang | Batas |
+| --- | --- | --- |
+| Pemilik ruang | Menata ruang, anggota, peran, ketersediaan dan proyek. | Wewenang berlaku pada ruang miliknya. |
+| Pengelola proyek | Menyusun pekerjaan, membagi tugas, meninjau risiko dan mencatat keputusan pada proyek yang dikelolanya. | Keanggotaan dan pembatasan per proyek tetap berlaku. |
+| Anggota | Mengakses proyek yang diikuti, berdiskusi, memperbarui tugas sendiri dan mengirim hasil. | Tidak otomatis memperoleh hak mengelola anggota atau proyek lain. |
+| Peninjau tugas | Menilai kiriman tertentu, menyetujui atau meminta perbaikan. | Penugasan tinjauan berlaku untuk tugas atau versi terkait. |
+| Operator layanan | Menangani tiket dukungan dan pembatasan akun yang diizinkan. | Pada Vercel, pemilik terverifikasi bertugas untuk ruang miliknya. Pada server mandiri, pengelola menetapkan akun operator. |
+
+### Perbedaan cara menjalankan TeamOur
+
+| Aspek | Situs statis dan GitHub Pages | Vercel dan Neon | Server mandiri |
+| --- | --- | --- | --- |
+| Memulai | **Daftar → Buat akun dan masuk** | Pemilik memilih **Daftar → Buat ruang kerja** saat pendaftaran dibuka. | Pemilik menggunakan tautan penyiapan dari terminal server. |
+| Anggota | Profil anggota lokal berbagi satu akun. | Setiap anggota menerima undangan dan membuat kata sandi pribadi. | Satu tim dengan akun tersendiri melalui undangan. |
+| Penyimpanan | Data di profil peramban untuk alamat situs tersebut. Sesi terkait tab. | Ruang privat dan akun di PostgreSQL. | Berkas di direktori privat yang persisten. |
+| Berpindah perangkat | Data tidak tersinkron otomatis. | Masuk dengan akun yang sama dan akses ruang yang sama. | Perangkat harus terhubung ke alamat server yang dikonfigurasi. |
+| Pemulihan | Buat kode sekali pakai di **Profil saya → Keamanan akun** sebelum lupa sandi. Simpan cadangan di luar peramban. | Verifikasi email agar pemulihan lewat tautan dapat digunakan. | Pemulihan lewat email memerlukan pengirim yang aktif. |
+
+Untuk bergabung dengan tim yang sudah ada, buka **tautan undangan** dari pemilik. Pendaftaran publik pada Vercel membuat ruang baru. Satu alamat email hanya dapat aktif di satu ruang per database. Akun GitHub Pages tidak otomatis dipindahkan ke Neon.
+
+### Batas dan pemulihan
+
+- **Undangan.** Di **Ruang kerja → Tambah calon anggota**, isi identitas dan peran. Buka **Undangan akun**, pilih **Buat tautan → Salin tautan** atau gunakan pengiriman email bila tersedia. Tautan berlaku sekali selama 24 jam. Penerima harus memasukkan email yang diundang, membuat sandi, lalu memilih **Aktifkan akun**. Tambahkan anggota itu ke proyek.
+- **Email.** Verifikasi, penggantian email dan pemulihan sandi menggunakan tautan sekali pakai yang berlaku 15 menit. Setelah sandi dipulihkan, masuk kembali dengan sandi baru.
+- **Bukti.** Gunakan tautan HTTPS atau paling banyak tiga lampiran PNG, JPG, WebP atau PDF. Batas gabungan per kiriman adalah 250 KB untuk mode lokal dan 2 MB untuk mode tim. Di Vercel, isi ruang beserta perubahan yang dikirim dibatasi 4 MiB termasuk hasil pengodean berkas. Pesan asisten beserta lampiran dibatasi 2,5 MiB. Untuk dokumen besar, pilih tautan dengan hak baca yang sesuai.
+- **Draf.** Jika muncul **Perubahan belum tersimpan**, biarkan tab terbuka. Pilih **Periksa** lalu amankan isian dengan opsi unduh yang tersedia sebelum memuat ulang. Periksa versi server terbaru dan terapkan kembali perubahan yang masih diperlukan.
+- **Koneksi.** Saat luring atau tab tersembunyi, pemeriksaan berkala dihentikan. Ketika tersambung, pemeriksaan dilanjutkan bertahap. Penyimpanan yang gagal memerlukan pemeriksaan pengguna agar tidak menimpa pekerjaan lain.
+- **Cadangan.** Unduh cadangan melalui **Pengaturan → Data** sebelum membersihkan peramban. Ekspor data kerja tidak menyertakan kredensial layanan. Simpan cadangan server terpisah dari penyimpanan utama dan uji pemulihannya di lingkungan terisolasi.
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+    U[Peramban] --> A[React dan TypeScript]
+    A --> L[Data lokal pada situs statis]
+    A --> V[API tim di Vercel]
+    V --> P[(PostgreSQL Neon)]
+    A --> S[API server mandiri]
+    S --> F[(Direktori data tim)]
+    V --> E[Email dan notifikasi]
+    S --> E
+    V --> D[Dattio jika diaktifkan]
+    S --> D
+    A --> G[Gerbang percakapan situs statis]
+    G --> D
+```
+
+Setiap instalasi menggunakan satu jalur penyimpanan. Aplikasi statis dapat memakai layanan percakapan terpisah. Pada layanan bersama, server memeriksa sesi, keanggotaan proyek dan revisi sebelum menyimpan perubahan. Jika dua orang mengirim salinan dari revisi yang sama, penyimpanan kedua dapat menerima respons 409 dan harus memuat data terbaru.
+
+| Bagian kode | Tanggung jawab |
+| --- | --- |
+| [Application](../src/Application.tsx), [Shell](../src/Shell.tsx), [access](../src/access) | Pemilihan mode akses, sesi, navigasi, formulir dan pemeriksaan sinkronisasi. |
+| [home](../src/home), [work](../src/work), [community](../src/community) | Beranda, tugas, anggota, bukti, profil dan pengaturan. |
+| [insights](../src/insights), [operations](../src/operations) | Perhitungan beban, risiko, laporan dan alat kerja. |
+| [knowledge](../src/knowledge), [chat](../src/chat), [gateway](../gateway) | Pengetahuan lokal, percakapan, lampiran dan gerbang layanan statis. |
+| [display](../src/display), [styles](../src/styles) | Pilihan tampilan, tata letak responsif dan komponen visual. |
+| [API](../api/teamour.js), [server](../server), [admin](../src/admin) | Pemrosesan permintaan, pemeriksaan hak, penyimpanan dan dukungan. |
+| [Pengujian](../tests), [skrip](../scripts) | Pengujian peramban, pengukuran beban, pemeriksaan hasil build dan pengemasan. |
+
+## Pemasangan
+
+Untuk mencoba situs publik, cukup gunakan [petunjuk di README](../README.md#5-alur-pengguna). Untuk mengembangkan aplikasi, gunakan Node.js 24.4 atau versi lebih baru dalam lini 24. Dari direktori utama, jalankan `npm ci` lalu `npm run dev`. Buka alamat yang diberikan Vite. Untuk menghasilkan situs statis, jalankan `npm run build` lalu `npm run preview`.
+
+### Vercel dan Neon
+
+1. Impor repositori dari cabang `main` ke Vercel. Pilih Vite, Node.js 24.x dan direktori akar proyek. [Konfigurasi proyek](../vercel.json) mengatur proses instalasi, perintah `npm run build:vercel`, keluaran `dist` dan perutean API.
+2. Hubungkan Neon PostgreSQL ke **Production** dengan kredensial kata sandi dan koneksi **Pooled**. Pastikan `DATABASE_URL` tersedia. Skema dibuat oleh server saat koneksi pertama berhasil. Gunakan basis data terpisah untuk pengujian.
+3. Untuk pendaftaran pemilik secara terbuka dan anggota melalui undangan, biarkan `TEAMOUR_SETUP_CODE` kosong. Nilai `0` pada `TEAMOUR_SIGNUPS_PER_HOUR` menjeda pembuatan ruang baru. Akun yang sudah ada tetap bisa masuk.
+4. Simpan konfigurasi pengirim `GMAIL_USER` dan `GMAIL_APP_PASSWORD` di server bila menggunakan Gmail. Gunakan sandi aplikasi. Aktifkan `DATTIO_API_KEY` untuk asisten daring dan `CRON_SECRET` untuk cadangan terjadwal bila diperlukan. Jangan memberikan awalan `VITE_` pada nilai rahasia.
+5. Terbitkan ulang versi Production dan buka `/cek-deploy.html`. Periksa status Neon, pendaftaran, pengirim email, asisten, notifikasi dan cadangan. Verifikasi pengiriman email serta akses dari perangkat kedua menggunakan akun uji. Status konfigurasi hanya menunjukkan bahwa pengaturan terbaca.
+6. Uji undangan, penyimpanan, pemulihan sandi dan isolasi antar-ruang. Lihat log fungsi dan pemakaian koneksi sebelum meningkatkan jumlah peserta. Cadangan otomatis menyimpan hingga tujuh salinan harian per ruang di basis data yang sama.
+
+### Server mandiri
+
+<!-- server:start -->
+
+Paket ZIP server menyediakan satu ruang privat untuk tim. Gunakan Node.js 24.4 atau versi lebih baru dalam lini 24. Aplikasi web sudah tersedia di `dist`. Gunakan folder baru, di luar direktori yang tersinkron ke layanan berbagi berkas.
+
+1. Ekstrak paket dan buka terminal di folder yang berisi `package.json`. Jalankan `npm ci --ignore-scripts`, lalu `npm test`. Pemeriksaan lokal membaca daftar integritas, memulai server sementara dan memeriksa halaman awal serta API kesehatan.
+2. Salin `env.example` menjadi `.env.local` tanpa menimpa konfigurasi sebelumnya. Atur `TEAMOUR_DATA` ke direktori privat yang persisten di luar aplikasi. Bawaan server adalah `~/.teamour/shared`. Gunakan satu proses per direktori. Batasi akses data dan konfigurasi ke pengelola server.
+3. Jalankan `npm start`. Pada instalasi awal, buka tautan penyiapan pribadi dari terminal dalam satu jam dan buat akun pemilik. Jangan membagikan log atau tautan tersebut. Jika kedaluwarsa sebelum ruang terbentuk, mulai ulang layanan.
+4. Buka `http://127.0.0.1:4280` pada komputer server. Periksa `/api/health`, undang satu anggota, beri akses ke proyek dan uji pengiriman bukti. Untuk akses jaringan, siapkan TLS, atur `TEAMOUR_HOST`, `TEAMOUR_PORT` dan `TEAMOUR_ORIGIN` ke alamat yang sesuai. Arahkan `TEAMOUR_CERT` dan `TEAMOUR_KEY` ke berkas PEM privat.
+5. Pilihan tambahan mencakup pengirim email, operator terverifikasi melalui `TEAMOUR_OPERATOR_ID`, percakapan melalui `DATTIO_API_KEY` dan notifikasi Web Push. Ikuti nama variabel di `env.example`. Rahasiakan semua nilai privat.
+6. Data kerja di `workspace.json` memerlukan perlindungan media penyimpanan. Gunakan `TEAMOUR_DAILY_BACKUP=1` untuk tujuh slot cadangan berkala. Untuk salinan manual, hentikan server lalu jalankan `npm run data -- save`. Gunakan `npm run data -- check <berkas>` untuk memeriksa salinan. Jalankan `npm run data -- restore <berkas> <folder-baru>` ke lokasi baru. Ganti penanda sudut dengan jalur sebenarnya. Uji hasilnya di lingkungan terpisah sebelum beralih. Terbitkan ulang undangan setelah pemulihan.
+
+Lisensi antarmuka ada di `dist/licenses/NOTICE.txt`. Lisensi pustaka server terdapat di `SERVER-LICENSES.txt`. [Penjelasan sistem dan cara memasang di Vercel](https://github.com/alzakki624-afk/TeamOur/blob/main/docs/PENJELASAN-SISTEM.md#vercel-dan-neon).
+
+<!-- server:end -->
+
+Pengembang dapat membangun ZIP server sendiri. Jalankan `npm run build` di akar repositori, lalu `node scripts/package-team.mjs dist tmp/TeamOur-Server.zip`. Petunjuk di atas ikut disertakan di dalam ZIP. Paket npm server dikelola secara privat. Akses paket tidak diperlukan untuk mencoba versi web.
+
+## Pengujian
+
+### Pemeriksaan versi 1.0.0
+
+| Lingkup | Hasil yang diperiksa | Hasil pengujian |
+| --- | --- | --- |
+| Situs publik | Dari akun baru, buat anggota dan dua tugas yang saling bergantung. Kirim bukti sebagai pelaksana dan setujui sebagai pemilik. | Situs merespons HTTP 200. Tugas kedua menampilkan prasyarat dan antrean mencatat satu bukti diterima. |
+| Aturan aplikasi | Perhitungan, izin, perubahan status, penyimpanan dan kasus batas yang tercakup pada pengujian unit. | 439 pengujian lulus dalam 36 berkas. |
+| Server dan penghubung | Akses akun, isolasi ruang, perubahan bersamaan, cadangan, pemulihan dan penghubung layanan. | 73 pengujian lulus. |
+| Interaksi peramban | Pembuatan ruang, validasi masuk, pencarian, fokus, hambatan, revisi dan keputusan dua peran. Termasuk Smart Knowledge, preferensi dan pembagian dana. | 12 skenario terpilih lulus. Alur penugasan dan bukti diuji pada 1440 × 900 dan 390 × 844 piksel. |
+| Distribusi | Bangun versi statis dan versi Vercel. Pasang server di folder terpisah dan periksa beranda, aset serta API kesehatan. | Kedua build lulus. Paket ZIP server dan hasil instalasi npm dapat dijalankan secara lokal. |
+
+### Mengulang pengujian
+
+Gunakan direktori akar dengan dependensi yang sudah terpasang. Unduh peramban Chromium untuk Playwright pada pemasangan pertama.
+
+```sh
+npm test
+npm run test:server
+npx playwright install chromium
+npm run test:e2e -- tests/workspace.spec.ts tests/flows.spec.ts tests/decision.spec.ts tests/operations.spec.ts tests/knowledge.spec.ts --workers=1
+npm run build:vercel
+npm run build
+```
+
+Kedua perintah build menulis ke folder `dist` yang sama. Perintah terakhir menghasilkan situs statis. Untuk penilaian manual, ulangi [skenario dua peran](#satu-skenario-dari-ruang-kosong). Periksa apakah fokus terlihat saat berpindah dengan `Tab`, dialog dapat ditutup dengan `Esc` dan kesalahan formulir menunjukkan tindakan yang perlu diperbaiki.
+
+### Beban dan perubahan bersamaan
+
+Pengukuran lokal menggunakan PostgreSQL 18.1, maksimal enam koneksi, 24 tugas per ruang, dan 600 sesi yang sudah disiapkan. Satu skenario menyebar anggota ke 30 ruang, skenario lain mengumpulkan semua anggota di satu ruang. Kolom p95 menyatakan waktu yang mencakup 95% permintaan pada tahap dengan 600 sesi serentak.
+
+| Susunan | Total permintaan terukur | HTTP 200 | Konflik HTTP 409 yang diharapkan | p95 tanpa perubahan | p95 membaca perubahan |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 30 ruang, masing-masing 20 anggota | 4.050 | 3.960 | 90 | 290 ms | 986 ms |
+| 1 ruang, 600 anggota | 3.789 | 3.786 | 3 | 379 ms | 3.182 ms |
+
+Empat sesi di setiap ruang mencoba menyimpan dari versi awal yang sama. Satu penyimpanan diterima, tiga lainnya mendapat respons konflik agar perubahan pertama tetap terjaga. Percobaan berikutnya memakai versi yang baru dimuat dan berhasil.
+
+Untuk mengulang pengukuran ini di Windows dengan PostgreSQL 18 pada lokasi bawaan, jalankan `npm run test:load -- --postgres` lalu `npm run test:load -- --postgres --one-room`. Skrip membuat lingkungan uji lokal terpisah. Tanpa opsi `--postgres`, pengujian menggunakan basis data tertanam.
+
+**Batas bukti.** Sesi sudah tersedia sebelum pengukuran dimulai. Hasil tersebut belum mengukur 600 proses masuk atau 600 penyimpanan serentak, latensi internet, maupun kapasitas produksi Vercel dan Neon. Sebelum dipakai bersama, uji ulang pada layanan tujuan dengan data latihan, perangkat fisik, pembaca layar dan koneksi yang mewakili peserta.
+
+## Manfaat dan batas penerapan
+
+Pada contoh pameran, keputusan pentingnya adalah kapan denah boleh dicetak. Tim dapat memeriksa waktu pengiriman, alasan revisi dan persetujuan terakhir sebelum meneruskan berkas. Cara serupa dapat diterapkan pada verifikasi pesanan, pemeriksaan laporan kegiatan dan penilaian kelompok.
+
+| Pertanyaan evaluasi | Cara mengukurnya | Batas penafsiran |
+| --- | --- | --- |
+| Apakah pemeriksaan lebih cepat? | Bandingkan median waktu dari pengiriman bukti sampai keputusan pertama pada dua periode dengan jenis pekerjaan sebanding. | Pisahkan waktu tunggu akibat akhir pekan dan pergantian peninjau. |
+| Apakah hambatan lebih cepat ditangani? | Catat durasi antara laporan hambatan dan tindakan pertama. Periksa berapa tugas yang ikut menunggu. | Satu hambatan yang memengaruhi banyak tugas perlu dilihat terpisah. |
+| Apakah alih tugas membantu? | Bandingkan jam melebihi kapasitas per anggota sebelum dan sesudah pemindahan. Lihat kembali tenggat yang terpenuhi. | Estimasi yang belum diisi membuat perbandingan kurang lengkap. |
+| Apakah tim dapat bekerja mandiri? | Minta pengguna baru membagi tugas, meminta revisi dan menyetujui hasil. Catat langkah yang perlu dibantu dan waktu penyelesaian. | Ulangi pada ponsel dan desktop bersama pengguna dengan kebutuhan berbeda. |
+
+Kumpulkan data awal pada proses lama, sepakati indikator dengan tim, lalu bandingkan pekerjaan sejenis setelah satu siklus pemakaian. Angka efisiensi dan tingkat adopsi perlu diukur bersama pengguna nyata. Catatan aktivitas saja belum cukup untuk menilai kualitas kontribusi seseorang.
+
+Untuk identitas karya, akses juri dan atribusi pustaka, lihat [README](../README.md#8-tautan-karya) dan [pemberitahuan pihak ketiga](../public/licenses/NOTICE.txt).

@@ -1,0 +1,67 @@
+name: Paket privat TeamOur
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: github.repository == 'alzakki624-afk/TeamOur' && github.ref_type == 'tag'
+    concurrency: teamour-npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          registry-url: https://npm.pkg.github.com
+          scope: '@alzakki624-afk'
+          package-manager-cache: false
+      - name: Bangun dari tag dan periksa paket
+        run: |
+          npm ci
+          npm run build
+          node scripts/package-release.mjs tmp/registry
+          cd tmp/registry/npm
+          npm pack --ignore-scripts --pack-destination "$RUNNER_TEMP"
+      - name: Uji pemasangan bersih dan jalankan perintah teamour
+        run: |
+          cd "$(mktemp -d)"
+          npm install --ignore-scripts --no-audit --no-fund --prefix . "$RUNNER_TEMP/alzakki624-afk-teamour-${GITHUB_REF_NAME#v}.tgz"
+          TEAMOUR_DATA="$PWD/data" node_modules/.bin/teamour >/dev/null &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --silent --show-error --fail --retry 5 --retry-connrefused http://127.0.0.1:4280/api/health >/dev/null
+          curl --silent --show-error --fail http://127.0.0.1:4280/ >/dev/null
+          kill -0 "$pid"
+      - name: Pastikan belum ada paket publik dengan nama yang sama
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const res = await fetch('https://api.github.com/users/alzakki624-afk/packages/npm/teamour', {
+            headers: { Authorization: 'Bearer ' + process.env.GH_TOKEN },
+          })
+          if (res.status !== 404 && (!res.ok || (await res.json()).visibility !== 'private')) {
+            throw Error('Visibilitas paket tidak aman atau gagal diperiksa. HTTP ' + res.status)
+          }
+          NODE
+      - name: Terbitkan ke GitHub Packages dengan akses terbatas
+        working-directory: tmp/registry/npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm publish "$RUNNER_TEMP/alzakki624-afk-teamour-${GITHUB_REF_NAME#v}.tgz" --ignore-scripts --registry=https://npm.pkg.github.com --access=restricted
+          npm view "@alzakki624-afk/teamour@${GITHUB_REF_NAME#v}" version --registry=https://npm.pkg.github.com
+      - name: Periksa visibilitas paket
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          visibility=$(gh api /users/alzakki624-afk/packages/npm/teamour --jq .visibility)
+          echo "Visibilitas paket TeamOur = $visibility"
+          test "$visibility" = private

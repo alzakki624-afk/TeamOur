@@ -32,3 +32,12 @@ output/
 
 # Generated Vercel server bundle
 /server/vercel-runtime.mjs
+
+# Hanya dua dokumen pengumpulan yang diterbitkan
+*.md
+*.mdx
+*.markdown
+!/README.md
+!/docs/PENJELASAN-SISTEM.md
+/docs/fix-*.json
+*.tgz

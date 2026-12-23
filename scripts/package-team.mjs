@@ -45,8 +45,13 @@ function source(name) {
   }
 }
 source('server/main.mjs')
-for (const name of ['check.mjs', 'maintenance.mjs', 'env.example', 'README.md'])
+for (const name of ['check.mjs', 'maintenance.mjs', 'env.example'])
   add(name, fromRoot('server/package/' + name))
+
+const guide = fromRoot('docs/PENJELASAN-SISTEM.md').toString('utf8')
+const instructions = guide.match(/<!-- server:start -->([\s\S]+?)<!-- server:end -->/)?.[1]?.trim()
+if (!instructions) throw Error('Petunjuk untuk paket server tidak ditemukan.')
+add('README.md', '# TeamOur - Server mandiri\n\n' + instructions + '\n')
 
 const lock = JSON.parse(fromRoot('package-lock.json')).packages
 const manifest = {
