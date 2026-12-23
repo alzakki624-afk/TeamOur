@@ -8,32 +8,41 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "start:team": "node --env-file-if-exists=.env.local server/main.mjs",
-    "test:server": "node --test gateway/worker.test.mjs server/server.test.mjs server/dattio.test.mjs server/coordination.test.mjs server/appearance.test.mjs server/device-alerts.test.mjs",
+    "test:server": "node --test --test-concurrency=1 gateway/worker.test.mjs \"server/*.test.mjs\"",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:layout": "node scripts/check-layout.mjs",
     "test:contrast": "node scripts/check-contrast.mjs",
-    "format": "prettier --write src tests server"
+    "format": "prettier --write src tests server",
+    "build:vercel": "tsc --noEmit && vite build --mode cloud && node scripts/build-cloud.mjs --page"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",
     "@fontsource-variable/plus-jakarta-sans": "^5.2.5",
+    "@vercel/functions": "4.0.7",
     "fflate": "0.8.4",
     "lucide-react": "^0.577.0",
+    "nodemailer": "11.1.0",
     "pdfjs-dist": "6.5.438",
+    "pg": "8.23.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "web-push": "4.0.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",
+    "@electric-sql/pglite": "0.6.4",
     "@playwright/test": "^1.58.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@vitejs/plugin-react": "^5.1.0",
+    "esbuild": "0.28.2",
     "prettier": "^3.7.0",
     "typescript": "~5.9.3",
     "vite": "^7.3.0",
     "vitest": "^4.0.0"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }

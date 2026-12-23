@@ -6,13 +6,17 @@
 | --- | --- |
 | Kategori | C - Collaborative Digital Enterprise Platform |
 | Identitas peserta | Disimpan terpisah dari repositori |
-| Status | Aplikasi publik dengan penyimpanan peramban. Mode tim memerlukan server terpisah. |
+| Status | Penyimpanan lokal di GitHub Pages atau ruang privat tersinkron di Vercel dengan Neon. |
 
 [Masuk](https://alzakki624-afk.github.io/TeamOur/#/login) · [Daftar](https://alzakki624-afk.github.io/TeamOur/#/daftar) · [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md)
 
 ![Beranda dengan ilustrasi pekerjaan sebuah tim](public/preview-clear.webp)
 
-## Akses dan navigasi
+## Deploy tim di Vercel
+
+Ikuti [panduan tanpa terminal](docs/VERCEL.md). Impor cabang main, hubungkan PostgreSQL Neon dan tambahkan konfigurasi pengirim Gmail di Vercel. Tabel disiapkan otomatis. Buka /cek-deploy.html pada domain produksi untuk memeriksa koneksi. Daftar untuk membuat ruang privat. Anggota tim bergabung melalui tautan undangan pemilik. Satu email hanya bisa aktif di satu ruang per database.
+
+## Akses dan navigasi di GitHub Pages
 
 Pengguna baru memilih **Daftar**. Pilih jenis ruang kerja sesuai kebutuhan, lalu buat akun. Saat kembali, gunakan **Masuk** dengan email dan kata sandi yang sama di profil peramban ini. Pilih nama pengguna untuk keluar. Gambar di samping formulir memperlihatkan contoh penggunaan fitur. Ruang baru dimulai tanpa proyek atau anggota tambahan.
 

@@ -1,8 +1,23 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ mode }) => ({
+  plugins: [
+    react(),
+    {
+      name: 'teamour-cloud',
+      transformIndexHtml() {
+        if (mode === 'cloud')
+          return [
+            {
+              tag: 'script',
+              children: 'window.__TEAMOUR_SHARED__=true;window.__TEAMOUR_CLOUD__=true;',
+              injectTo: 'head-prepend',
+            },
+          ]
+      },
+    },
+  ],
   base: './',
   server: {
     host: '127.0.0.1',
@@ -18,4 +33,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

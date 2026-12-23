@@ -10,7 +10,7 @@ export function requestChat(messages, options = {}) {
 }
 
 export function summaryService(options = {}) {
-  const times = new Map()
+  const times = options.times ?? new Map()
   return async (space, user, projectId, name, beforeSend) => {
     const project = space.projects.find((p) => p.id === projectId)
     if (

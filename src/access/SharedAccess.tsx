@@ -18,10 +18,20 @@ import {
 } from './syncPreview'
 import { getMode } from '../display/adaptive'
 import { ReadingPreferences } from '../display/ReadingPreferences'
-import { api, beginSave, type SharedSession, type Snapshot as BaseSnapshot } from '../shared'
-import { useApp } from '../app'
+import {
+  api,
+  beginSave,
+  cloud,
+  requestLimit,
+  requestLimitMB,
+  type SharedSession,
+  type Snapshot as BaseSnapshot,
+} from '../shared'
+import { DisplayContext, useApp } from '../app'
 import { Brand, Sheet } from '../ui'
-import { AppearanceButton, capacityLimits, spaceNameLimit } from './Welcome'
+import { ThemeButton, capacityLimits, spaceNameLimit } from './Welcome'
+import { AccessPreview } from './AccessPreview'
+import { CloudStart, type CloudConfig } from './CloudStart'
 import { read, remember } from '../store'
 import { suggestedHours } from '../community/requests'
 import { personalUpdate } from '../community/personal'
@@ -219,8 +229,10 @@ function CompareCopies({
   )
 }
 
-function AccessTheme() {
+function AccessTheme({ children }: { children?: ReactNode }) {
   const [mode, set] = useState(() => getMode(read('teamour.mode')))
+  const [dark, setDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
+  const theme = mode === 'system' ? (dark ? 'tinted' : 'clear') : mode
   const [open, show] = useState(false)
   const [temporary, warn] = useState(false)
   const close = () => show(false)
@@ -231,10 +243,7 @@ function AccessTheme() {
   }
   useEffect(() => {
     const scheme = matchMedia('(prefers-color-scheme: dark)')
-    const apply = () => {
-      document.documentElement.dataset.theme =
-        mode === 'tinted' || (mode === 'system' && scheme.matches) ? 'tinted' : 'clear'
-    }
+    const apply = () => setDark(scheme.matches)
     function sync(event: StorageEvent) {
       if (event.key === 'teamour.mode' || event.key === null) {
         set(getMode(read('teamour.mode')))
@@ -248,10 +257,13 @@ function AccessTheme() {
       scheme.removeEventListener('change', apply)
       removeEventListener('storage', sync)
     }
-  }, [mode])
+  }, [])
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
   return (
-    <>
-      <AppearanceButton mode={mode} onOpen={() => show(true)} />
+    <DisplayContext.Provider value={{ mode, theme, setMode: choose, open: () => show(true) }}>
+      {children ?? <ThemeButton />}
       {open &&
         createPortal(
           <Sheet
@@ -280,7 +292,7 @@ function AccessTheme() {
           </Sheet>,
           document.body,
         )}
-    </>
+    </DisplayContext.Provider>
   )
 }
 
@@ -403,12 +415,14 @@ export function EmailVerification() {
 
 function PasswordField({
   label,
+  help,
   confirm = false,
   current = false,
   mismatch = false,
   onEdit,
 }: {
   label: string
+  help?: ReactNode
   confirm?: boolean
   current?: boolean
   mismatch?: boolean
@@ -419,14 +433,27 @@ function PasswordField({
   const id = 'team-' + name
   return (
     <div className="field">
-      <label htmlFor={id}>{label}</label>
+      {help ? (
+        <div className="password-label">
+          <label htmlFor={id}>{label}</label>
+          {help}
+        </div>
+      ) : (
+        <label htmlFor={id}>{label}</label>
+      )}
       <div className="auth-control">
         <input
           id={id}
           name={name}
           type={visible ? 'text' : 'password'}
           autoComplete={current ? 'current-password' : 'new-password'}
-          placeholder={confirm ? 'Ketik ulang kata sandi' : 'Minimal 12 karakter'}
+          placeholder={
+            confirm
+              ? 'Ketik ulang kata sandi'
+              : current && cloud
+                ? 'Kata sandi Anda'
+                : 'Minimal 12 karakter'
+          }
           minLength={12}
           maxLength={256}
           required
@@ -608,29 +635,76 @@ function AccountHelp({
   )
 }
 
-function AccessForm({ onLogin }: { onLogin: (data: Snapshot) => void }) {
-  const [mode, setMode] = useState(() =>
-    /^(setup|invite)=/.test(location.hash.slice(1)) ? location.hash.slice(1).split('=') : [],
+function EntryLayout({ register, children }: { register: boolean; children: ReactNode }) {
+  if (!cloud) return <main className="atmosphere private-entry">{children}</main>
+  return (
+    <AccessTheme>
+      <main className="welcome access-screen" data-register={register}>
+        <AccessPreview register={register} />
+        <section className="local-entry cloud-entry">
+          <header>
+            <Brand />
+            <ThemeButton />
+          </header>
+          {children}
+        </section>
+      </main>
+    </AccessTheme>
   )
+}
+
+type AccessProps = { config?: CloudConfig; onLogin: (data: Snapshot) => void }
+
+function AccessForm(props: AccessProps) {
+  const [hash, change] = useState(location.hash)
+  useEffect(() => {
+    function sync() {
+      const invalid =
+        !location.hash ||
+        location.hash.startsWith('#setup=') ||
+        (location.hash === '#/daftar' && props.config?.registration === 'closed')
+      if (cloud && invalid) history.replaceState(null, '', '#/login')
+      change(location.hash)
+    }
+    sync()
+    window.addEventListener('hashchange', sync)
+    return () => window.removeEventListener('hashchange', sync)
+  }, [props.config])
+  return <EntryForm key={hash} hash={hash} {...props} />
+}
+
+function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
   const [error, fail] = useState('')
   const [busy, setBusy] = useState(false)
   const passwords = usePasswordCheck()
   const [help, setHelp] = useState(false)
-  const [flow, token] = mode
-  const register = !!token
-  const owner = flow === 'setup'
+  const [flow, token] = /^(setup|invite)=/.test(hash.slice(1)) ? hash.slice(1).split('=') : []
+  const canRegister = config && config.registration !== 'closed'
+  const owner = config ? canRegister && hash === '#/daftar' : flow === 'setup' && !!token
+  const register = !!owner || (flow === 'invite' && !!token)
   const [kind, setKind] = useState('Usaha')
   const [capacity, setCapacity] = useState<string>()
+  const emailHint = config && register
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (!config || help) return
+    document.title = (owner ? 'Daftar' : register ? 'Aktifkan akun' : 'Masuk') + ' | TeamOur'
+    heading.current?.focus({ preventScroll: true })
+  }, [config, help, owner, register])
   if (help) return <AccountHelp mode="request" close={() => setHelp(false)} />
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (busy) return
     fail('')
-    if (!passwords.check(e.currentTarget)) return
-    const fields = Object.fromEntries(new FormData(e.currentTarget))
+    const form = e.currentTarget
+    if (!passwords.check(form)) return
+    const fields = Object.fromEntries(new FormData(form))
     delete fields.confirm
+    if (register && token) fields.token = token
     setBusy(true)
     try {
-      const snapshot = await api<Snapshot>(register ? 'register' : 'login', { ...fields, token })
+      const snapshot = await api<Snapshot>(register ? 'register' : 'login', fields)
+      if (!form.isConnected) return
       if (!location.hash.startsWith('#/app/')) history.replaceState(null, '', '#/app/dashboard')
       onLogin(snapshot)
     } catch (err) {
@@ -640,20 +714,54 @@ function AccessForm({ onLogin }: { onLogin: (data: Snapshot) => void }) {
     }
   }
   return (
-    <main className="atmosphere private-entry">
-      <form className="glass stack" onSubmit={submit}>
-        <header>
-          <Brand />
-          <AccessTheme />
-        </header>
-        <h1>{owner ? 'Siapkan ruang kerja' : register ? 'Aktifkan akun' : 'Masuk ke ruang kerja'}</h1>
-        <p className="muted">
-          {owner
-            ? 'Buat akun pemilik untuk server ini.'
-            : register
-              ? 'Gunakan email yang didaftarkan pemilik ruang kerja.'
-              : 'Masuk dengan akun server tim. Akun lokal di peramban terpisah.'}
-        </p>
+    <EntryLayout register={register}>
+      <form className={config ? 'access-form' : 'glass stack'} onSubmit={submit} aria-busy={busy}>
+        {config ? (
+          <div className="access-heading">
+            <h1 ref={heading} tabIndex={-1}>
+              {owner ? 'Daftar akun' : register ? 'Aktifkan akun' : 'Masuk ke TeamOur'}
+            </h1>
+            <p className="muted small">
+              {owner
+                ? config.registration === 'private'
+                  ? 'Gunakan kode penyiapan dari pengelola untuk membuat akun pemilik.'
+                  : 'Buat ruang privat sendiri. Untuk bergabung dengan tim, buka tautan undangan dari pemilik.'
+                : register
+                  ? 'Gunakan alamat email yang diundang pemilik ruang kerja.'
+                  : 'Baru diundang? Aktifkan akun lewat tautan undangan.'}
+            </p>
+          </div>
+        ) : (
+          <>
+            <header>
+              <Brand />
+              <AccessTheme />
+            </header>
+            <h1>
+              {owner ? 'Siapkan ruang kerja' : register ? 'Aktifkan akun' : 'Masuk ke ruang kerja'}
+            </h1>
+            <p className="muted">
+              {owner
+                ? 'Buat akun pemilik untuk server ini.'
+                : register
+                  ? 'Gunakan email yang didaftarkan pemilik ruang kerja.'
+                  : 'Masuk dengan akun server tim. Akun lokal di peramban terpisah.'}
+            </p>
+          </>
+        )}
+        {owner && config?.registration === 'private' && (
+          <label className="field">
+            Kode penyiapan
+            <input
+              name="setupCode"
+              type="password"
+              autoComplete="off"
+              minLength={16}
+              maxLength={128}
+              required
+            />
+          </label>
+        )}
         {owner && (
           <>
             <label className="field">
@@ -687,7 +795,7 @@ function AccessForm({ onLogin }: { onLogin: (data: Snapshot) => void }) {
               </select>
             </label>
             <label className="field">
-              Jam kerja Anda per minggu
+              {config ? 'Jam kerja per minggu' : 'Jam kerja Anda per minggu'}
               <input
                 name="capacity"
                 type="number"
@@ -706,12 +814,34 @@ function AccessForm({ onLogin }: { onLogin: (data: Snapshot) => void }) {
         )}
         <label className="field">
           Email
-          <input type="email" name="email" autoComplete="username" maxLength={254} required />
+          <input
+            type="email"
+            name="email"
+            autoComplete="username"
+            autoCapitalize="none"
+            placeholder={config ? 'nama@contoh.id' : undefined}
+            maxLength={254}
+            aria-describedby={emailHint ? 'cloud-email-note' : undefined}
+            required
+          />
         </label>
+        {emailHint && (
+          <p id="cloud-email-note" className="muted small">
+            Satu email hanya untuk satu ruang kerja.
+            {config.mail && ' Setelah masuk, verifikasi email di Profil saya.'}
+          </p>
+        )}
         <PasswordField
-          key={flow ?? 'login'}
           label="Kata sandi"
           current={!register}
+          help={
+            !register &&
+            config?.mail && (
+              <button type="button" className="text-link" disabled={busy} onClick={() => setHelp(true)}>
+                Lupa kata sandi?
+              </button>
+            )
+          }
           onEdit={passwords.clear}
         />
         {register && (
@@ -730,28 +860,40 @@ function AccessForm({ onLogin }: { onLogin: (data: Snapshot) => void }) {
         <button disabled={busy} className="btn primary" type="submit">
           {busy ? 'Memeriksa akun' : owner ? 'Buat ruang kerja' : register ? 'Aktifkan akun' : 'Masuk'}
         </button>
-        {!register && (
+        {!register && !config && (
           <button className="btn ghost" type="button" disabled={busy} onClick={() => setHelp(true)}>
             Lupa kata sandi?
           </button>
         )}
-        {register && (
+        {config && (canRegister || register) && (
+          <div className="access-actions">
+            <p className="muted">
+              {register ? 'Sudah punya akun?' : 'Belum punya akun?'}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  if (token) location.replace('#/login')
+                  else location.hash = register ? '/login' : '/daftar'
+                }}
+              >
+                {register ? 'Masuk' : 'Daftar'}
+              </button>
+            </p>
+          </div>
+        )}
+        {!config && register && (
           <button
             className="btn ghost"
             type="button"
             disabled={busy}
-            onClick={() => {
-              history.replaceState(null, '', '#/login')
-              setMode([])
-              passwords.clear()
-              fail('')
-            }}
+            onClick={() => location.replace('#/login')}
           >
             Sudah punya akun? Masuk
           </button>
         )}
       </form>
-    </main>
+    </EntryLayout>
   )
 }
 
@@ -881,7 +1023,9 @@ export function SharedInvites() {
       <p className="muted">
         {db.archived
           ? 'Ruang diarsipkan. Anda tetap dapat mencabut tautan aktif.'
-          : 'Pilih penerima. Undangan berlaku sekali selama 24 jam.'}
+          : cloud
+            ? 'Gunakan email yang belum terdaftar di TeamOur. Undangan berlaku sekali selama 24 jam.'
+            : 'Pilih penerima. Undangan berlaku sekali selama 24 jam.'}
       </p>
       {!db.archived &&
         (account?.mailEnabled ? (
@@ -1062,6 +1206,7 @@ export function SharedInvites() {
 }
 
 export function SharedAccess({ children }: { children: (session: SharedSession) => ReactNode }) {
+  const [config, setConfig] = useState<CloudConfig>()
   const [session, set] = useState<Snapshot | null>()
   const [error, fail] = useState('')
   const [saving, pending] = useState(false)
@@ -1092,6 +1237,10 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
     if (!next || (live.current && !sameSession(next, live.current))) {
       closeCenter()
     }
+    if (next && config?.registration === 'private')
+      setConfig((value) =>
+        value?.registration === 'private' ? { ...value, registration: 'closed' } : value,
+      )
     version.current++
     live.current = next
     setOffline(false)
@@ -1137,15 +1286,21 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
     return () => window.removeEventListener('beforeunload', warn)
   }, [rejected.length, saving])
   useEffect(() => {
+    if (cloud && !config?.ready) return
     pull()
-    const interval = setInterval(pull, 4000)
+    const interval = setInterval(
+      () => {
+        if (!cloud || live.current) pull()
+      },
+      cloud ? 12000 : 4000,
+    )
     window.addEventListener('focus', pull)
     return () => {
       version.current++
       clearInterval(interval)
       window.removeEventListener('focus', pull)
     }
-  }, [])
+  }, [config?.ready])
   function commit(next: SharedSession['data']) {
     const current = live.current
     if (
@@ -1200,11 +1355,8 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
   function submit(current: Snapshot, next: SharedSession['data'], retry: boolean | 'merge' = false) {
     const { hiddenLoad: _, ...space } = next.spaces[0]
     const payload = { space, userId: current.userId, revision: current.data.revision }
-    if (
-      workspaceSize(space) > spaceLimit ||
-      new Blob([JSON.stringify(payload)]).size > 6 * 1024 * 1024
-    ) {
-      const message = 'Perubahan melebihi batas 6 MB per ruang. Gunakan tautan untuk berkas besar.'
+    if (workspaceSize(space) > spaceLimit || new Blob([JSON.stringify(payload)]).size > requestLimit) {
+      const message = `Perubahan melebihi batas ${requestLimitMB} MB per ruang. Gunakan tautan untuk berkas besar.`
       if (retry !== 'merge')
         retain((list) => enqueue(list, rememberChange(current, next, message, true)))
       fail(message)
@@ -1335,6 +1487,7 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
   }
   const invite = location.hash.startsWith('#invite=')
   const [challenge] = useState(() => location.hash.match(/^#(verify|recover|change)=([\w-]+)$/))
+  if (cloud && !config) return <CloudStart onReady={setConfig} />
   if (challenge)
     return (
       <AccountHelp
@@ -1362,7 +1515,7 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
           )}
         </main>
       ) : session === null ? (
-        <AccessForm onLogin={apply} />
+        <AccessForm config={config} onLogin={apply} />
       ) : invite ? (
         <main className="splash">
           <div className="card stack">

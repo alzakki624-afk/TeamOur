@@ -1,5 +1,5 @@
 import { canManageProject, today, uid, type Task, type Space } from '../model'
-import type { Snapshot } from '../shared'
+import { requestLimit, type Snapshot } from '../shared'
 import { sameSession, type Unsent } from '../community/pending'
 import { updateSpace } from '../store'
 import { checkAllocation, personLabel, scheduleWarnings } from '../work/schedule'
@@ -32,7 +32,7 @@ type Difference = {
   editable: boolean
 }
 
-export const spaceLimit = 6 * 1024 * 1024 - 32768
+export const spaceLimit = requestLimit - 32768
 export function workspaceSize(db: Space) {
   const { hiddenLoad: _, ...space } = db
   return new Blob([JSON.stringify(space)]).size

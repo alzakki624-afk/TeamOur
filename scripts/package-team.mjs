@@ -116,6 +116,8 @@ for (const name of readdirSync(built, { recursive: true })) {
 }
 for (const name of ['index.html', 'teamour-notices.js', 'licenses/NOTICE.txt', 'mark.svg'])
   if (!files['dist/' + name]) throw Error('Berkas aplikasi belum lengkap ' + name)
+if (Buffer.from(files['dist/index.html']).includes('__TEAMOUR_CLOUD__=true'))
+  throw Error('Bangun versi mandiri dengan npm run build sebelum membuat paket privat.')
 const hash = (value) => createHash('sha256').update(value).digest('hex')
 add(
   'SHA256SUMS.txt',

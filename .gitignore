@@ -29,3 +29,6 @@ output/
 /DESIGN.md
 /Prompt for Design - TeamOur.md
 /TeamOur_AXIS2026_Master_Blueprint.md
+
+# Generated Vercel server bundle
+/server/vercel-runtime.mjs

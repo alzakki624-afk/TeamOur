@@ -2,6 +2,10 @@
 
 Paket ini menjalankan satu ruang kerja untuk tim kecil. Gunakan Node.js 24.4 atau lebih baru pada lini 24 dan npm. Halaman web sudah dibangun di `dist`. Modul server dan kode aplikasi yang diperlukan Node ada di `server` dan `src`. Akun dan data yang dibuat di peramban pada situs publik tetap terpisah.
 
+## Ingin memakai Vercel?
+
+Buka [panduan Vercel dan Neon](https://github.com/alzakki624-afk/TeamOur/blob/main/docs/VERCEL.md). Impor cabang main dari GitHub. Langkah instalasi di bawah hanya untuk komputer yang menjalankan server sendiri. Simpan ZIP ini sebagai cadangan. Untuk email di server mandiri, isi GMAIL_USER dan GMAIL_APP_PASSWORD di .env.local dengan alamat pengirim dan sandi aplikasi khusus dari Google.
+
 ## Instalasi pertama
 
 1. Ekstrak ke folder privat baru. Jalankan perintah berikut dari folder yang memuat `package.json`. Instalasi pertama memerlukan akses ke registri npm atau cache dependensi. Periksa sumber arsip sebelum menjalankan kode.

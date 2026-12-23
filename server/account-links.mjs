@@ -28,10 +28,33 @@ export async function deliver(sendMail, message) {
 }
 
 // Raw links are handed to the configured mail transport once, never written to disk.
-export function accountLinks(sendMail, now = Date.now) {
+export function accountLinks(sendMail, now = Date.now, saved = [], accounts = []) {
   const tickets = new Map()
   const dispatching = new Set()
   const keyFor = (account, purpose) => account.id + '/' + purpose
+  // Bind each persisted ticket to the exact account version that requested it.
+  const version = (account) =>
+    fingerprint(
+      JSON.stringify([
+        account.id,
+        account.serviceId,
+        account.email,
+        account.hash,
+        account.verifiedAt,
+        account.suspendedAt,
+      ]),
+    )
+  for (const [key, { accountVersion, ...item }] of saved) {
+    const account = accounts.find((a) => keyFor(a, item.purpose) === key)
+    if (account && version(account) === accountVersion && item.expiresAt > now())
+      tickets.set(key, { ...item, account })
+  }
+  function snapshot(current) {
+    expire()
+    return Array.from(tickets)
+      .filter(([, item]) => current.includes(item.account))
+      .map(([key, { account, ...item }]) => [key, { ...item, accountVersion: version(account) }])
+  }
   function expire() {
     for (const [key, item] of tickets) if (item.expiresAt <= now()) tickets.delete(key)
   }
@@ -74,5 +97,5 @@ export function accountLinks(sendMail, now = Date.now) {
     tickets.delete(keyFor(item.account, purpose))
     return item.account
   }
-  return { request, claim }
+  return { request, claim, snapshot }
 }

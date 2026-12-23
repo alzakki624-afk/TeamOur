@@ -77,3 +77,19 @@ test('Langganan usang dibersihkan dan kegagalan tidak menggagalkan penyimpanan p
   await alerts.notify({ events: [] }, { users: [user], events: [change] }, now)
   assert.equal(alerts.settings(me, user).enabled, false)
 })
+
+test('Pengiriman cloud menunggu komit dan menandai waktu pengiriman sebelum antrean diproses', async () => {
+  const session = { ...account }
+  const queue = [],
+    calls = []
+  const alerts = deviceAlerts(new Map([['s', session]]), config, async (...args) => calls.push(args))
+  alerts.settings(session, user, registration)
+  const emit = () =>
+    alerts.notify({ events: [] }, { users: [user], events: [change] }, now, (job) => queue.push(job))
+  await emit()
+  await emit()
+  assert.equal(queue.length, 1)
+  assert.equal(calls.length, 0)
+  await queue[0].send()
+  assert.equal(calls.length, 1)
+})

@@ -1,4 +1,8 @@
-# TeamOur untuk uji kolaborasi privat
+# Server TeamOur
+
+Untuk akses antargawai tanpa instalasi Linux, ikuti [Vercel, Neon dan Gmail](../docs/VERCEL.md). Server cloud menggunakan satu fungsi di api/teamour.js dan menyimpan data di PostgreSQL. Langkah berikut berlaku untuk server mandiri pada satu komputer.
+
+## TeamOur untuk uji kolaborasi privat
 
 [Perubahan terbaru dan penggunaan Dattio di mode server](../docs/PERUBAHAN.md)
 

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <link rel="icon" href="/mark.svg" />
+    <title>Periksa instalasi | TeamOur</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        color-scheme: light dark;
+        --base: #eff3f9;
+        --panel: #ffffffd9;
+        --ink: #13223b;
+        --note: #405574;
+        --line: #dce4f0;
+        --ok: #006247;
+        --warn: #895300;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --base: #0f1829;
+          --panel: #1a2841;
+          --ink: #f1f6ff;
+          --note: #c2cfe5;
+          --line: #354865;
+          --ok: #82e6c2;
+          --warn: #ffcd80;
+        }
+      }
+      body {
+        background: var(--base);
+        color: var(--ink);
+        font:
+          1rem/1.55 system-ui,
+          sans-serif;
+        margin: 0;
+      }
+      main {
+        max-width: 46rem;
+        padding: clamp(1rem, 4vw, 2.5rem);
+        margin: auto;
+      }
+      header,
+      footer,
+      li {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+      }
+      header {
+        font-size: 1.13rem;
+        font-weight: 700;
+      }
+      header a {
+        margin-left: auto;
+      }
+      h1 {
+        margin: 1.5rem 0 0.3rem;
+        font-size: clamp(1.5rem, 5vw, 2rem);
+        line-height: 1.22;
+        letter-spacing: -0.04em;
+      }
+      p {
+        color: var(--note);
+        margin: 0;
+      }
+      ul {
+        padding: 0 1.25rem;
+        border-radius: 1rem;
+        background: var(--panel);
+        box-shadow: 0 7px 24px #13223b0b;
+        list-style: none;
+      }
+      li {
+        padding: 0.89rem 0;
+        gap: 0.25rem 1rem;
+        justify-content: space-between;
+      }
+      li + li {
+        border-top: 1px solid var(--line);
+      }
+      li p {
+        font-size: 0.91rem;
+        width: 100%;
+        overflow-wrap: anywhere;
+      }
+      span {
+        color: var(--warn);
+        font-weight: 650;
+        font-size: 0.88rem;
+      }
+      .ok {
+        color: var(--ok);
+      }
+      button,
+      a {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        font-size: 0.94rem;
+      }
+      button {
+        padding: 0.6rem 1.15rem;
+        border-radius: 30px;
+        border: 1px solid #ffffff40;
+        background: #111723;
+        color: white;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #273850;
+      }
+      button:disabled {
+        opacity: 0.65;
+        cursor: wait;
+      }
+      a:focus-visible,
+      button:focus-visible {
+        outline: 3px solid var(--ink);
+        outline-offset: 3px;
+      }
+      footer {
+        gap: 1rem;
+      }
+      aside {
+        font-size: 0.89rem;
+        color: var(--note);
+        margin-top: 1.1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <img alt="" src="/mark.svg" width="32" height="32" />TeamOur<a href="/">Buka aplikasi</a>
+      </header>
+      <h1>Periksa instalasi</h1>
+      <p id="result" role="status">Memeriksa koneksi ke server dan database...</p>
+      <ul id="checks"></ul>
+      <footer>
+        <button type="button" id="reload">Periksa lagi</button>
+        <a href="https://github.com/alzakki624-afk/TeamOur/blob/main/docs/VERCEL.md" rel="noreferrer"
+          >Panduan pengaturan</a
+        >
+      </footer>
+      <aside>
+        Pemeriksaan ini tidak mengirim email, notifikasi, atau pertanyaan ke AI. Setelah mengubah
+        variabel di Vercel, buka Deployments, pilih versi Production terbaru lalu klik Redeploy. Tunggu
+        sampai Ready dan periksa lagi.
+      </aside>
+    </main>
+    <script>
+      const result = document.querySelector('#result')
+      const reload = document.querySelector('#reload')
+      const checks = document.querySelector('#checks')
+      const issues = {
+        database_missing:
+          'Buka Storage di Vercel. Hubungkan Neon ke proyek ini untuk Production agar DATABASE_URL terisi.',
+        database_unavailable:
+          'Periksa apakah Neon aktif, menggunakan Password dan terhubung ke proyek yang benar.',
+        preview_disabled:
+          'Buka alamat Production di Settings, lalu Domains. Pratinjau dipisahkan dari data tim.',
+        setup_code: 'Kosongkan TEAMOUR_SETUP_CODE untuk pendaftaran umum.',
+        settings: 'Periksa TEAMOUR_ORIGIN serta batas harian AI di Environment Variables.',
+      }
+      function row(name, ok, label, hint) {
+        const item = document.createElement('li')
+        const title = document.createElement('strong')
+        const state = document.createElement('span')
+        const p = document.createElement('p')
+        title.textContent = name
+        state.textContent = label
+        state.classList.toggle('ok', ok)
+        p.textContent = hint
+        item.append(title, state, p)
+        checks.append(item)
+      }
+      async function check() {
+        reload.disabled = true
+        checks.replaceChildren()
+        result.textContent = 'Memeriksa koneksi ke server dan database...'
+        try {
+          const res = await fetch('/api/config', {
+            credentials: 'omit',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(25000),
+          })
+          if (!res.ok) throw Error()
+          const cfg = await res.json()
+          if (!cfg.ready) {
+            result.textContent = 'Selesaikan langkah berikut sebelum masuk.'
+            row(
+              'Server tim',
+              false,
+              'Perlu diperiksa',
+              issues[cfg.issue] || 'Periksa koneksi database dan ulangi pemeriksaan.',
+            )
+            return
+          }
+          result.textContent =
+            'Server terhubung. Coba alur kerja dari dua perangkat untuk memastikan data tersimpan.'
+          row('Neon PostgreSQL', true, 'Terhubung', 'Tabel untuk akun dan proyek sudah tersedia.')
+          row(
+            'Pendaftaran',
+            true,
+            cfg.registration === 'public'
+              ? 'Terbuka'
+              : cfg.registration === 'private'
+                ? 'Pakai kode'
+                : 'Undangan saja',
+            cfg.registration === 'public'
+              ? 'Daftar untuk membuat ruang sendiri. Gunakan tautan undangan untuk bergabung ke tim yang sudah ada.'
+              : 'Ruang tunggal diatur melalui TEAMOUR_SETUP_CODE.',
+          )
+          row(
+            'Email',
+            cfg.mail,
+            cfg.mail ? 'Diatur' : 'Belum diatur',
+            cfg.mail
+              ? 'Coba kirim verifikasi dari Profil saya dan periksa kotak masuk.'
+              : 'Isi GMAIL_USER dan GMAIL_APP_PASSWORD di Vercel.',
+          )
+          row(
+            'Asisten daring',
+            cfg.ai && cfg.mail,
+            cfg.ai ? 'Kunci terpasang' : 'Lokal saja',
+            !cfg.ai
+              ? 'Isi DATTIO_API_KEY dengan kunci baru untuk mengaktifkan AI daring.'
+              : cfg.mail
+                ? 'Verifikasi email lalu uji satu pesan tanpa data sensitif.'
+                : 'Aktifkan email agar pengguna bisa memverifikasi akun sebelum memakai AI daring.',
+          )
+          row(
+            'Notifikasi perangkat',
+            cfg.push,
+            cfg.push ? 'Kunci tersedia' : 'Periksa kunci',
+            'Aktifkan di Pengaturan dan izinkan notifikasi di perangkat yang mendukungnya.',
+          )
+          row(
+            'Cadangan di Neon',
+            cfg.backup,
+            cfg.scheduledBackup ? 'Otomatis dan terjadwal' : 'Saat ada perubahan',
+            cfg.scheduledBackup
+              ? 'Periksa riwayat Cron Jobs setelah jadwal pertama.'
+              : 'Isi CRON_SECRET untuk menambah cadangan harian saat tim tidak aktif.',
+          )
+        } catch {
+          result.textContent = 'Server belum menjawab.'
+          row(
+            'Koneksi',
+            false,
+            'Periksa kembali',
+            'Pastikan internet aktif dan Vercel sudah menampilkan Ready untuk versi Production terbaru. Coba lagi.',
+          )
+        } finally {
+          reload.disabled = false
+        }
+      }
+      reload.addEventListener('click', check)
+      check()
+    </script>
+  </body>
+</html>

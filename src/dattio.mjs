@@ -52,7 +52,7 @@ async function complete(
   let response, selected
   for (const choice of eligible) {
     selected = choice
-    beforeSend?.()
+    await beforeSend?.()
     response = await request((legacy ? legacyBase : base) + '/chat/completions', {
       method: 'POST',
       redirect: 'error',

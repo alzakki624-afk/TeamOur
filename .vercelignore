@@ -1,0 +1,18 @@
+output/
+Dokumen Pendukung/
+tmp/
+dist/
+node_modules/
+test-results/
+playwright-report/
+blob-report/
+.env*
+.teamour/
+*.key
+*.pem
+workspace*.json
+*.zip
+*.webm
+*.pdf
+*.jpeg
+server/vercel-runtime.mjs

@@ -67,10 +67,10 @@ export function deviceAlerts(sessions, env = process.env, deliver = sendNotifica
       enabled: available && !!session.push,
     }
   }
-  async function notify(previous, space, date = new Date()) {
+  async function notify(previous, space, date = new Date(), enqueue) {
     if (!available || !previous || space.archived) return
     const existing = new Set(previous.events.map((e) => e.id))
-    for (const session of sessions.values()) {
+    for (const [key, session] of sessions) {
       const push = session.push
       if (!push || session.until <= date.getTime() || date.getTime() - (push.last ?? 0) < 30000) continue
       const user = space.users.find((u) => u.id === session.id)
@@ -87,15 +87,19 @@ export function deviceAlerts(sessions, env = process.env, deliver = sendNotifica
       if (!relevant) continue
       push.last = date.getTime()
       // No project names or event contents travel to the push service.
-      try {
-        await deliver(push.subscription, null, {
-          TTL: 120,
-          timeout: 6500,
-          vapidDetails: { subject, publicKey, privateKey },
-        })
-      } catch (error) {
-        if (session.push === push && [404, 410].includes(error?.statusCode)) delete session.push
+      const send = async () => {
+        try {
+          await deliver(push.subscription, null, {
+            TTL: 120,
+            timeout: 6500,
+            vapidDetails: { subject, publicKey, privateKey },
+          })
+        } catch (error) {
+          if (session.push === push && [404, 410].includes(error?.statusCode)) delete session.push
+        }
       }
+      if (enqueue) enqueue({ key, session, push, send })
+      else await send()
     }
   }
   return { settings, notify }

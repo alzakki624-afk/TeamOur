@@ -1,7 +1,7 @@
 import { useMemo, useEffect, useRef, useState } from 'react'
 import { useApp } from '../app'
 import { workspaceSize, spaceLimit } from '../access/syncPreview'
-import { shared } from '../shared'
+import { requestLimitMB, shared } from '../shared'
 import { FileDown, Trash2 } from 'lucide-react'
 import type { Evidence } from '../model'
 type Attachment = NonNullable<Evidence['attachment']>
@@ -89,8 +89,8 @@ function SpaceUsage({ files }: { files: Attachment[] }) {
   return (
     <p className={near ? 'error' : 'muted small'} role={near ? 'alert' : undefined}>
       Perkiraan data ruang beserta lampiran ini{' '}
-      {(size / 1024 / 1024).toLocaleString('id-ID', { maximumFractionDigits: 2 })} MB dari batas kirim 6
-      MB.
+      {(size / 1024 / 1024).toLocaleString('id-ID', { maximumFractionDigits: 2 })} MB dari batas kirim{' '}
+      {requestLimitMB} MB.
       {size > spaceLimit
         ? ' Data terlalu besar. Hapus lampiran dan gunakan tautan.'
         : near

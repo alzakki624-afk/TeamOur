@@ -297,6 +297,36 @@
 .local-entry .field .auth-control input {
   padding-inline: 46px;
 }
+.cloud-entry .field .auth-control input {
+  padding-inline-start: 13px;
+}
+.cloud-entry .password-label {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.cloud-entry #cloud-email-note {
+  margin-top: -6px;
+}
+.cloud-setup {
+  width: min(100%, 34rem);
+  padding: clamp(18px, 4vw, 32px);
+  font-size: max(16px, 1rem);
+}
+.cloud-setup h1 {
+  font-size: clamp(1.45rem, 5vw, 1.75rem);
+}
+@media (min-width: 390px) {
+  .cloud-entry .access-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cloud-entry .access-form > * {
+    grid-column: 1 / -1;
+  }
+  .cloud-entry .access-form > .field:has([name='type'], [name='capacity']) {
+    grid-column: auto;
+    justify-content: end;
+  }
+}
 .password-label:has(button) {
   margin-block: -10px;
 }
