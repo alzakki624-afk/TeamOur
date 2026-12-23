@@ -582,8 +582,8 @@
   border-radius: 10px;
   margin-bottom: 12px;
 }
-.saving-status,
-.unsaved-notice {
+.saving-status {
+  pointer-events: none;
   position: fixed;
   top: max(12px, env(safe-area-inset-top));
   left: 50%;
@@ -602,8 +602,24 @@
   font-size: 0.875rem;
 }
 .unsaved-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  text-align: start;
+  margin-bottom: 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 0.9rem;
   background: var(--red-bg);
   color: var(--red);
+}
+.unsaved-notice strong {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .route-loading {
   display: grid;

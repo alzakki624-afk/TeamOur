@@ -22,7 +22,7 @@ import { validateSpace } from '../src/validation.ts'
 const secret = () => randomBytes(32).toString('base64url')
 const digest = (value) => createHash('sha256').update(value).digest('hex')
 const encode = promisify(scrypt)
-const derive = (pass, salt) =>
+export const derive = (pass, salt) =>
   encode(pass, salt, 64, { N: 2 ** 16, r: 8, p: 1, maxmem: 96 * 1024 * 1024 })
 const hour = 3600000
 async function body(req, limitMB = 6) {
@@ -118,9 +118,10 @@ export function createTeamHandler({
       function bundle(user) {
         const account = state.accounts.find((a) => a.id === user.id)
         const visible = view(state.space, user)
-        const pending = state.space.users
-          .filter((u) => !state.accounts.some((a) => a.id === u.id))
-          .map((u) => u.id)
+        const activeAccounts = new Set(state.accounts.map((a) => a.id))
+        const pending = new Set(
+          state.space.users.filter((u) => !activeAccounts.has(u.id)).map((u) => u.id),
+        )
         return {
           userId: user.id,
           appearance: state.privateAppearances?.find((row) => row.userId === user.id)?.value,
@@ -136,7 +137,7 @@ export function createTeamHandler({
             spaces: [
               {
                 ...visible,
-                users: visible.users.map((u) => (pending.includes(u.id) ? { ...u, pending: true } : u)),
+                users: visible.users.map((u) => (pending.has(u.id) ? { ...u, pending: true } : u)),
                 events:
                   user.role === 'Owner'
                     ? visible.events
@@ -152,17 +153,16 @@ export function createTeamHandler({
           },
           invites:
             user.role === 'Owner' ? Object.fromEntries(state.invites.map((i) => [i.id, i.until])) : {},
-          pending:
-            user.role === 'Owner'
-              ? state.space.users
-                  .filter((u) => !state.accounts.some((a) => a.id === u.id))
-                  .map((u) => u.id)
-              : [],
+          pending: user.role === 'Owner' ? [...pending] : [],
         }
       }
       function login(id) {
         const token = secret()
         sessions.delete(key)
+        const devices = [...sessions]
+          .filter(([, entry]) => entry.id === id)
+          .sort((a, b) => a[1].until - b[1].until)
+        for (const [old] of devices.slice(0, Math.max(0, devices.length - 9))) sessions.delete(old)
         sessions.set(digest(token), { id, until: Date.now() + 8 * hour })
         res.setHeader('Set-Cookie', cookie(token, 8 * 3600))
         send(bundle(state.space.users.find((u) => u.id === id)))
@@ -192,7 +192,10 @@ export function createTeamHandler({
           'POST /api/reset-password',
         ].includes(route)
       ) {
-        const source = 'mail/' + req.socket.remoteAddress
+        const source =
+          'mail/' +
+          req.socket.remoteAddress +
+          (cloud ? '/' + (me?.id ?? digest(String(payload.email ?? payload.token))) : '')
         const guard = attempts.get(source) ?? { until: Date.now() + 60000, n: 0 }
         attempts.set(source, guard)
         requireThat(++guard.n <= 12, 'Tunggu satu menit sebelum mencoba lagi.', 429)
@@ -327,15 +330,16 @@ export function createTeamHandler({
           'Isi email dan kata sandi 12 hingga 256 karakter.',
           400,
         )
-        const ip = req.socket.remoteAddress
+        const ip = cloud ? digest(email + '/' + req.socket.remoteAddress) : req.socket.remoteAddress
         const guard = attempts.get(ip) ?? { until: Date.now() + 60000, n: 0 }
         attempts.set(ip, guard)
         requireThat(++guard.n <= 12, 'Terlalu banyak percobaan. Coba lagi dalam satu menit.', 429)
         if (route === 'POST /api/login') {
           const account = state.accounts.find((a) => a.email === email)
-          const hashed = await derive(password, account?.salt ?? secret())
+          const hashed = cloud?.credentials?.hash ?? (await derive(password, account?.salt ?? secret()))
           requireThat(
             account &&
+              (!cloud || cloud.credentials?.salt === account.salt) &&
               state.accounts.includes(account) &&
               timingSafeEqual(hashed, Buffer.from(account.hash, 'hex')),
             'Email atau kata sandi tidak cocok.',
@@ -350,8 +354,8 @@ export function createTeamHandler({
           (i) => i.token === digest(token) && i.until > Date.now() && i.email === email,
         )
         requireThat(owner || invitation, 'Email tidak cocok atau tautan sudah tidak berlaku.', 400)
-        const salt = secret()
-        const hash = (await derive(password, salt)).toString('hex')
+        const salt = cloud?.credentials?.salt ?? secret()
+        const hash = (cloud?.credentials?.hash ?? (await derive(password, salt))).toString('hex')
         let space = state.space
         const id = owner ? randomUUID() : invitation.id
         if (owner) {
@@ -510,14 +514,18 @@ export function createTeamHandler({
             }
           }
           if (lookup) {
-            const { models } = await catalog(request, undefined, process.env.DATTIO_LEGACY === '1')
+            const { models } = await catalog(
+              request,
+              undefined,
+              !cloud && process.env.DATTIO_LEGACY === '1',
+            )
             checkCurrent()
             return send({ models: models.map(({ name, id }) => ({ name, available: !!id })) })
           }
           const response = chat
             ? await requestChat(payload.messages, {
                 name: payload.model,
-                legacy: process.env.DATTIO_LEGACY === '1',
+                legacy: !cloud && process.env.DATTIO_LEGACY === '1',
                 attachments: payload.attachments,
                 request,
                 beforeSend,
@@ -751,6 +759,11 @@ export function createTeamHandler({
           'Versi berubah. Periksa data terbaru sebelum mengulangi.',
           409,
         )
+        requireThat(
+          Array.isArray(payload.space?.users) && Array.isArray(payload.space.events),
+          'Data ruang tidak lengkap. Muat ulang dan periksa perubahan.',
+          400,
+        )
         // Personal edits have their own revision and must survive concurrent work saves.
         const events = new Map(state.space.events.map((e) => [e.id, e]))
         for (const e of payload.space.events) {
@@ -790,6 +803,7 @@ export function createTeamHandler({
             }
           }
         persist({
+          ...state,
           space,
           revision: randomUUID(),
           accounts: state.accounts.filter((a) => active.has(a.id)),

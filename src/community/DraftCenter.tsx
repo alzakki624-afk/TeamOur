@@ -164,7 +164,7 @@ export function DraftCenter() {
           <p>
             {sync.count
               ? sync.count + ' perubahan belum dikonfirmasi server.'
-              : 'Tidak ada perubahan yang tertunda di server.'}
+              : sync.issue || 'Tidak ada perubahan yang tertunda di server.'}
           </p>
           <button className="btn" onClick={sync.open}>
             {sync.count > 0 && <CloudOff size={18} />}

@@ -12,7 +12,8 @@ export async function testStore() {
     available = new Promise((resolve) => (release = resolve))
     await ready
     return {
-      query: (sql, params) => (sql.includes('CREATE TABLE') ? db.exec(sql) : db.query(sql, params)),
+      query: (sql, params) =>
+        sql.includes('CREATE TABLE') || sql.startsWith('BEGIN;') ? db.exec(sql) : db.query(sql, params),
       release,
     }
   }

@@ -1,5 +1,11 @@
 import { createHash } from 'node:crypto'
 
+const ready = `
+  SELECT 1 FROM pg_catalog.pg_attribute
+  WHERE attrelid = to_regclass('teamour_private.workspaces')
+    AND attname = 'poll_xid' AND NOT attisdropped
+`
+
 // Serialize DDL across simultaneous cold starts. The lock ends with the
 // transaction, so pooled connections do not retain any session-level locks.
 const schema = `
@@ -40,6 +46,12 @@ const schema = `
     public_key text NOT NULL,
     private_key text NOT NULL
   );
+  ALTER TABLE teamour_private.lookup
+    ADD COLUMN IF NOT EXISTS session_user_id text,
+    ADD COLUMN IF NOT EXISTS personal_revision text;
+  ALTER TABLE teamour_private.workspaces
+    ADD COLUMN IF NOT EXISTS revision text,
+    ADD COLUMN IF NOT EXISTS poll_xid xid;
 `
 
 export class CloudStoreError extends Error {
@@ -55,19 +67,71 @@ const normalizeEmail = (email) => email.trim().toLowerCase()
 // no email address. Only activating an account acquires the unique email key.
 function lookupRows({ state, runtime }) {
   const rows = []
-  for (const { email } of state.accounts) rows.push({ kind: 'email', lookup_key: normalizeEmail(email) })
-  for (const [hash, session] of runtime.sessions ?? [])
-    rows.push({ kind: 'session', lookup_key: hash, expires_at: session.until })
+  const personal = new Map(runtime.personalRevision)
+  const active = new Set()
+  const members = new Set((state.space?.users ?? state.accounts).map((u) => u.id))
+  for (const { email, id, suspendedAt } of state.accounts) {
+    rows.push({ kind: 'email', lookup_key: normalizeEmail(email) })
+    if (!suspendedAt && members.has(id)) active.add(id)
+  }
+  for (const [hash, session] of runtime.sessions ?? []) {
+    if (!active.has(session.id)) continue
+    rows.push({
+      kind: 'session',
+      lookup_key: hash,
+      expires_at: session.until,
+      session_user_id: session.id,
+      personal_revision: personal.get(session.id) ?? '',
+    })
+  }
   for (const [, item] of runtime.links ?? [])
     rows.push({ kind: 'link', lookup_key: item.hash, expires_at: item.expiresAt })
   for (const invite of state.invites ?? [])
     rows.push({ kind: 'link', lookup_key: invite.token, expires_at: invite.until })
-  return JSON.stringify(rows)
+  return rows
+}
+
+// Change only affected index entries. Never upsert another workspace's keys.
+async function updateLookup(client, id, before, after) {
+  let add = after
+  if (before) {
+    const key = (r) => r.kind + '/' + r.lookup_key
+    const removed = new Map(before.map((r) => [key(r), r]))
+    add = after.filter((r) => {
+      const previous = removed.get(key(r))
+      if (
+        !previous ||
+        previous.expires_at !== r.expires_at ||
+        previous.session_user_id !== r.session_user_id ||
+        previous.personal_revision !== r.personal_revision
+      )
+        return true
+      removed.delete(key(r))
+      return false
+    })
+    if (removed.size)
+      await client.query(
+        `DELETE FROM teamour_private.lookup l
+       USING json_to_recordset($2::json) AS old(kind text, lookup_key text)
+       WHERE l.workspace_id = $1 AND l.kind = old.kind AND l.lookup_key = old.lookup_key`,
+        [id, JSON.stringify([...removed.values()])],
+      )
+  }
+  if (add.length)
+    await client.query(
+      `INSERT INTO teamour_private.lookup
+       (workspace_id, kind, lookup_key, expires_at, session_user_id, personal_revision)
+     SELECT $1, kind, lookup_key, expires_at, session_user_id, personal_revision
+       FROM json_to_recordset($2::json) AS items(
+         kind text, lookup_key text, expires_at bigint, session_user_id text, personal_revision text)
+       ORDER BY kind, lookup_key`,
+      [id, JSON.stringify(add)],
+    )
 }
 
 async function load(client, id, lock = false) {
   const { rows } = await client.query(
-    `SELECT state::text, runtime::text, saved_at AS saved,
+    `SELECT state::text, runtime::text, saved_at AS saved, w.poll_xid = w.xmin AS indexed,
             day = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date AS backed_up
      FROM teamour_private.workspaces w
      LEFT JOIN (
@@ -128,7 +192,7 @@ export function createCloudStore(pool) {
     const client = await pool.connect()
     let discard = false
     try {
-      await client.query('BEGIN')
+      await client.query("BEGIN; SET LOCAL lock_timeout = '4s'; SET LOCAL statement_timeout = '15s'")
       const result = await work(client)
       await client.query('COMMIT')
       return result
@@ -142,6 +206,11 @@ export function createCloudStore(pool) {
         throw new CloudStoreError(409, 'Ruang kerja, email, atau tautan sudah digunakan.')
       if (['22P05', '22P02', '22021'].includes(error.code))
         throw new CloudStoreError(400, 'Periksa teks yang berisi karakter tidak didukung.')
+      if (['55P03', '57014', '40P01', '40001'].includes(error.code))
+        throw new CloudStoreError(
+          503,
+          'Ruang kerja sedang sibuk. Tunggu sebentar dan periksa perubahan terbaru.',
+        )
       throw error
     } finally {
       client.release(discard)
@@ -150,9 +219,15 @@ export function createCloudStore(pool) {
 
   let initializing
   function init() {
-    return (initializing ??= transaction(async (client) => {
-      await client.query(schema)
-    }).catch((error) => {
+    return (initializing ??= (async () => {
+      const client = await pool.connect()
+      try {
+        if ((await client.query(ready)).rows.length) return
+      } finally {
+        client.release()
+      }
+      await transaction((conn) => conn.query(schema))
+    })().catch((error) => {
       initializing = undefined
       throw error
     }))
@@ -168,6 +243,39 @@ export function createCloudStore(pool) {
     return rows[0]?.workspace_id ?? null
   }
 
+  // Only share an in-flight read of the same database row version. Each session
+  // still gets its own permission checks and filtered response in the handler.
+  const pendingReads = new Map()
+  function readVersion(id, version) {
+    const key = id + '/' + version
+    if (!pendingReads.has(key)) {
+      const pending = load(pool, id)
+        .then(decode)
+        .finally(() => pendingReads.delete(key))
+      pendingReads.set(key, pending)
+    }
+    return pendingReads.get(key)
+  }
+
+  // xmin changes on every row replacement. Legacy and restored rows safely
+  // fall back to the full handler until this version has rebuilt their index.
+  async function pollSession(hash, { user, revision, personal, loadChanges = false }) {
+    await init()
+    const { rows } = await pool.query(
+      `SELECT w.id, w.xmin::text AS version, (w.poll_xid = w.xmin AND w.revision = $2
+                AND l.session_user_id = $3 AND l.personal_revision = $4) IS TRUE AS unchanged
+       FROM teamour_private.lookup l
+       JOIN teamour_private.workspaces w ON w.id = l.workspace_id
+       WHERE l.kind = 'session' AND l.lookup_key = $1
+         AND l.expires_at > GREATEST(extract(epoch FROM statement_timestamp()) * 1000, $5::bigint)`,
+      [hash, revision, user, personal ?? '', Date.now()],
+    )
+    if (!rows.length) return null
+    const { id, version, unchanged } = rows[0]
+    if (loadChanges && !unchanged) return { id, unchanged, record: await readVersion(id, version) }
+    return { id, unchanged }
+  }
+
   async function mutate(id, change, { create = false, onlyIfEmpty = false } = {}) {
     await init()
     return transaction(async (client) => {
@@ -180,7 +288,7 @@ export function createCloudStore(pool) {
       if (create && row) throw new CloudStoreError(409, 'Ruang kerja sudah dibuat.')
       if (!create && !row) throw new CloudStoreError(404, 'Ruang kerja tidak ditemukan.')
       const previous = decode(row)
-      const oldIndex = previous && lookupRows(previous)
+      const oldIndex = row?.indexed ? lookupRows(previous) : null
       const { record, result } = await change(previous)
       if (!record) return result
 
@@ -191,28 +299,23 @@ export function createCloudStore(pool) {
       if (create || state !== row.state) {
         await client.query(
           create
-            ? 'INSERT INTO teamour_private.workspaces (id, state, runtime) VALUES ($1, $2, $3)'
-            : 'UPDATE teamour_private.workspaces SET state = $2, runtime = $3 WHERE id = $1',
-          [id, state, runtime],
+            ? `INSERT INTO teamour_private.workspaces (id, state, runtime, revision, poll_xid)
+               VALUES ($1, $2, $3, $4, pg_current_xact_id()::xid)`
+            : `UPDATE teamour_private.workspaces
+               SET state = $2, runtime = $3, revision = $4, poll_xid = pg_current_xact_id()::xid
+               WHERE id = $1`,
+          [id, state, runtime, record.state.revision],
         )
-      } else if (runtime !== row.runtime) {
-        await client.query('UPDATE teamour_private.workspaces SET runtime = $2 WHERE id = $1', [
-          id,
-          runtime,
-        ])
-      } else return result
-      const index = lookupRows(record)
-      if (index !== oldIndex) {
-        if (!create)
-          await client.query('DELETE FROM teamour_private.lookup WHERE workspace_id = $1', [id])
+      } else if (runtime !== row.runtime || !row.indexed) {
         await client.query(
-          `INSERT INTO teamour_private.lookup (workspace_id, kind, lookup_key, expires_at)
-           SELECT $1, kind, lookup_key, expires_at
-           FROM json_to_recordset($2::json) AS items(kind text, lookup_key text, expires_at bigint)
-           ORDER BY kind, lookup_key`,
-          [id, index],
+          `UPDATE teamour_private.workspaces
+           SET runtime = $2, revision = $3, poll_xid = pg_current_xact_id()::xid WHERE id = $1`,
+          [id, runtime, record.state.revision],
         )
-      }
+      } else return result
+      if (!create && !oldIndex)
+        await client.query('DELETE FROM teamour_private.lookup WHERE workspace_id = $1', [id])
+      await updateLookup(client, id, oldIndex, lookupRows(record))
       if (!row?.backed_up) await snapshot(client, id)
       return result
     })
@@ -268,6 +371,7 @@ export function createCloudStore(pool) {
     init,
     findEmail: (email) => find('email', normalizeEmail(email)),
     findSession: (hash) => find('session', hash),
+    pollSession,
     findLink: (hash) => find('link', hash),
     async isEmpty() {
       await init()

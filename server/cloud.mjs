@@ -1,8 +1,10 @@
-import { createHash, randomUUID, timingSafeEqual } from 'node:crypto'
+import { attachDatabasePool } from '@vercel/functions'
+import { cloudMail } from './cloud-mail.mjs'
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import pg from 'pg'
 import { generateVAPIDKeys } from 'web-push'
-import { createTeamHandler } from './team-handler.mjs'
+import { createTeamHandler, derive } from './team-handler.mjs'
 import { RequestError, requireThat } from './access.mjs'
 import { createCloudStore, CloudStoreError } from './cloud-store.mjs'
 import { createMailer } from './mailer.mjs'
@@ -21,6 +23,65 @@ const invalidLogin = () => json({ error: 'Email atau kata sandi tidak cocok.' },
 const invalidLink = () =>
   json({ error: 'Tautan tidak berlaku atau sudah digunakan. Minta tautan baru.' }, 400)
 
+const routes = {
+  GET: new Set(['session', 'admin', 'device-alerts', 'support', 'backup', 'health', 'config']),
+  POST: new Set([
+    'admin/access',
+    'admin/resolve',
+    'appearance',
+    'change-email',
+    'chat',
+    'chat-models',
+    'confirm-change',
+    'confirm-email',
+    'device-alerts',
+    'invite',
+    'invite-email',
+    'login',
+    'logout',
+    'notices',
+    'personal-plan',
+    'project-advice',
+    'project-advice-models',
+    'register',
+    'request-reset',
+    'reset-password',
+    'support',
+    'verify-email',
+  ]),
+  PUT: new Set(['workspace']),
+}
+const envLimit = (value, fallback, max) => {
+  const n = Number(value?.trim() || fallback)
+  return Number.isSafeInteger(n) && n >= 1 && n <= max ? n : fallback
+}
+const tooBusy = () =>
+  json({ error: 'Server sedang sibuk. Coba lagi sebentar.' }, 503, { 'Retry-After': '5' })
+
+// Keep password work outside transactions. The handler checks the salt again under the write lock.
+let deriving = 0
+async function credentials(password, salt = randomBytes(32).toString('base64url')) {
+  requireThat(
+    typeof password === 'string' && password.length >= 12 && password.length <= 256,
+    'Gunakan kata sandi 12 sampai 256 karakter.',
+    400,
+  )
+  requireThat(deriving < 20, 'Proses masuk sedang ramai. Silakan coba lagi.', 503)
+  deriving++
+  try {
+    return { salt, hash: await derive(password, salt) }
+  } finally {
+    deriving--
+  }
+}
+
+function connectionStatus(env) {
+  const connectionString = env.DATABASE_URL?.trim() || env.POSTGRES_URL?.trim()
+  if (!connectionString || !URL.canParse(connectionString)) return {}
+  const host = new URL(connectionString).hostname
+  return host.endsWith('.neon.tech') ? { pooled: host.split('.')[0].endsWith('-pooler') } : {}
+}
+
 export function connectedStore(env) {
   const connectionString = env.DATABASE_URL?.trim() || env.POSTGRES_URL?.trim()
   if (!connectionString) return null
@@ -32,11 +93,12 @@ export function connectedStore(env) {
   }
   const pool = new pg.Pool({
     connectionString: db.href,
-    max: 3,
-    idleTimeoutMillis: 10000,
+    max: envLimit(env.TEAMOUR_DB_POOL_MAX, 6, 20),
+    idleTimeoutMillis: 5000,
     connectionTimeoutMillis: 8000,
     allowExitOnIdle: true,
   })
+  if (env.VERCEL) attachDatabasePool(pool)
   pool.on('error', () => console.warn('Koneksi database terputus.'))
   return createCloudStore(pool)
 }
@@ -60,14 +122,34 @@ async function readPayload(request, url, route) {
     'Gunakan JSON.',
     415,
   )
-  const max = (route === 'chat' ? 2.5 : 4) * 1024 * 1024
+  const max =
+    (route === 'chat'
+      ? 2560
+      : route === 'workspace'
+        ? 4096
+        : ['notices', 'personal-plan'].includes(route)
+          ? 512
+          : 32) * 1024
   requireThat(
     Number(request.headers.get('content-length') || 0) <= max,
     'Data terlalu besar. Gunakan tautan.',
     413,
   )
-  const raw = await request.arrayBuffer()
-  requireThat(raw.byteLength <= max, 'Data terlalu besar. Gunakan tautan.', 413)
+  requireThat(request.body, 'Isi permintaan kosong.', 400)
+  const stream = request.body.getReader()
+  const chunks = []
+  let size = 0
+  for (;;) {
+    const { done, value } = await stream.read()
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await stream.cancel().catch(() => {})
+      throw new RequestError(413, 'Data terlalu besar. Gunakan tautan.')
+    }
+    chunks.push(value)
+  }
+  const raw = Buffer.concat(chunks, size)
   let payload
   try {
     payload = JSON.parse(new TextDecoder().decode(raw))
@@ -134,8 +216,10 @@ async function dispatch(record, options, request, url, route, client) {
   }
   requireThat(status && body, 'Respons layanan tidak tersedia.', 503)
   requireThat(Buffer.byteLength(body) < 4400000, 'Data ruang terlalu besar. Hubungi pemilik ruang.', 413)
+  if (status === 429 && !headers.has('Retry-After')) headers.set('Retry-After', '60')
+  if (status === 503 && !headers.has('Retry-After')) headers.set('Retry-After', '5')
   const result = new Response(body, { status, headers })
-  return { record: options.create && !result.ok ? null : app.snapshot(), result }
+  return { record: result.ok && request.method !== 'GET' ? app.snapshot() : null, result }
 }
 
 // Deliver only after committing the workspace. Remove expired subscriptions
@@ -177,6 +261,8 @@ export function createCloudApp({
   const cron = env.CRON_SECRET?.trim()
   const backup = !!cron && cron.length >= 16
   const ai = !!env.DATTIO_API_KEY?.trim()
+  const signupLimit =
+    env.TEAMOUR_SIGNUPS_PER_HOUR?.trim() === '0' ? 0 : envLimit(env.TEAMOUR_SIGNUPS_PER_HOUR, 60, 2000)
   const previewDisabled = env.VERCEL_ENV === 'preview' && env.TEAMOUR_ALLOW_PREVIEW !== '1'
   function pushConfig(origin) {
     const contact =
@@ -207,7 +293,8 @@ export function createCloudApp({
       const url = new URL(request.url)
       route = getPath(url)
       const method = request.method
-      if (!['GET', 'POST', 'PUT'].includes(method)) return json({ error: 'Metode tidak tersedia.' }, 405)
+      if (!Object.hasOwn(routes, method)) return json({ error: 'Metode tidak tersedia.' }, 405)
+      if (!routes[method].has(route)) return json({ error: 'Alamat layanan tidak ditemukan.' }, 404)
       const config = method === 'GET' && route === 'config'
       const health = method === 'GET' && route === 'health'
       function unavailable(issue) {
@@ -244,15 +331,28 @@ export function createCloudApp({
       if (!store) return unavailable('database_missing')
       await store.init()
       if (route === 'backup') return json({ ok: true, saved: await store.backup() })
-      const push = await pushConfig(url.origin)
+      const needPush = config || health || route === 'device-alerts' || route === 'workspace'
+      const push = needPush
+        ? await pushConfig(url.origin).catch(() => {
+            console.warn('Konfigurasi notifikasi belum tersedia.')
+            return {}
+          })
+        : {}
       if (config || health) {
         const empty = await store.isEmpty()
-        const registration = setupCode ? (empty ? 'private' : 'closed') : 'public'
+        const registration = !signupLimit
+          ? 'closed'
+          : setupCode
+            ? empty
+              ? 'private'
+              : 'closed'
+            : 'public'
         const flags = {
           mail: !!sendMail,
           push: !!push.TEAMOUR_PUSH_PUBLIC,
           backup: true,
           scheduledBackup: backup,
+          ...connectionStatus(env),
         }
         return json(
           config ? { ...flags, ready: true, registration, ai } : { ...flags, ok: true, chat: ai },
@@ -278,21 +378,12 @@ export function createCloudApp({
       if (auth) {
         requireThat(method === 'POST', 'Gunakan formulir akun.', 405)
         requireThat(
-          await store.throttle('access/' + client, 30, 60),
+          await store.throttle('access/' + client, 900, 60),
           'Tunggu satu menit sebelum mencoba lagi.',
           429,
         )
       }
-      let id,
-        create = false
-      if (route === 'register' && payload.token === undefined) {
-        if (setupCode)
-          requireThat(matches(payload.setupCode, setupCode), 'Kode penyiapan tidak sesuai.', 403)
-        requireThat(
-          await store.throttle('signup/' + client, 10, 3600),
-          'Batas pendaftaran tercapai. Coba lagi nanti.',
-          429,
-        )
+      if (route === 'login' || route === 'request-reset' || route === 'register') {
         requireThat(
           email.length <= 254 &&
             /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(email) &&
@@ -300,19 +391,58 @@ export function createCloudApp({
           'Periksa alamat email.',
           400,
         )
+        const limit = route === 'request-reset' ? 3 : route === 'register' ? 6 : 12
+        requireThat(
+          await store.throttle(route + '/' + email, limit, 60),
+          'Tunggu satu menit sebelum mencoba lagi.',
+          429,
+        )
+      }
+      let id,
+        proof,
+        sessionRecord,
+        create = false
+      if (route === 'register' && payload.token === undefined) {
+        requireThat(
+          signupLimit > 0,
+          'Pendaftaran ruang baru dijeda. Gunakan undangan atau masuk ke akun Anda.',
+          403,
+        )
+        if (setupCode)
+          requireThat(matches(payload.setupCode, setupCode), 'Kode penyiapan tidak sesuai.', 403)
+        requireThat(
+          await store.throttle('signup/' + client, signupLimit, 3600),
+          'Batas pendaftaran tercapai. Coba lagi nanti.',
+          429,
+        )
         id = randomUUID()
         create = true
       } else if (route === 'login' || route === 'request-reset') {
         if (route === 'request-reset' && !sendMail)
           return json({ error: 'Layanan email belum diaktifkan.' }, 503)
-        id = email.length <= 254 && email ? await store.findEmail(email) : null
+        id = await store.findEmail(email)
+        if (route === 'login') {
+          const row = id ? await store.read(id) : null
+          const salt = row?.state.accounts.find((a) => a.email === email)?.salt
+          proof = await credentials(payload.password, salt)
+        }
         if (!id) return route === 'login' ? invalidLogin() : json(null)
       } else if (auth) {
         if (typeof payload.token !== 'string' || payload.token.length !== 43) return invalidLink()
         id = await store.findLink(digest(payload.token))
         if (!id) return invalidLink()
       } else {
-        id = token ? await store.findSession(key) : null
+        if (token && route === 'session') {
+          const poll = await store.pollSession(key, {
+            user: url.searchParams.get('user'),
+            revision: url.searchParams.get('revision'),
+            personal: url.searchParams.get('personal'),
+            loadChanges: true,
+          })
+          if (poll?.unchanged) return json({ unchanged: true })
+          id = poll?.id
+          sessionRecord = poll?.record
+        } else id = token ? await store.findSession(key) : null
         if (!id) {
           if (method === 'GET' && route === 'session') return json(null)
           if (method === 'POST' && route === 'logout')
@@ -322,18 +452,21 @@ export function createCloudApp({
           return json({ error: 'Silakan masuk kembali.' }, 401)
         }
       }
+      if (route === 'register') proof = await credentials(payload.password)
+      const mail = cloudMail(sendMail)
       const jobs = []
       const options = {
         payload,
         create,
         push,
-        sendMail,
+        credentials: proof,
+        sendMail: mail.enqueue,
         accountLimit,
         serverLimit,
         enqueue: (job) => jobs.push(job),
       }
       const execute = (record) => dispatch(record, options, request, url, route, client)
-      if (method === 'GET') return (await execute(await store.read(id))).result
+      if (method === 'GET') return (await execute(sessionRecord ?? (await store.read(id)))).result
       if (['chat', 'chat-models', 'project-advice', 'project-advice-models'].includes(route)) {
         const record = await store.read(id)
         const user = record?.runtime.sessions.find(([hash]) => hash === key)?.[1]?.id
@@ -349,6 +482,8 @@ export function createCloudApp({
         )
         // Reserve usage atomically, but release the row before contacting the model.
         options.reserve = async (ops, me, sessionKey, revision) => {
+          // Reject a spent account before reserving a slot in the global budget.
+          ops.reserve(record.state, me)
           const limit = serverLimit
           const now = Math.floor(Date.now() / 1000)
           requireThat(
@@ -374,10 +509,20 @@ export function createCloudApp({
         if (waitUntil) waitUntil(delivery)
         else await delivery
       }
-      return result
+      return await mail.complete(store, id, result, waitUntil)
     } catch (error) {
-      if (error instanceof RequestError || error instanceof CloudStoreError)
-        return json({ error: error.message }, error.status || error.statusCode || 400)
+      if (error instanceof RequestError || error instanceof CloudStoreError) {
+        const status = error.status || error.statusCode || 400
+        return json(
+          { error: error.message },
+          status,
+          status === 503
+            ? { 'Retry-After': '5' }
+            : status === 429
+              ? { 'Retry-After': String(error.retryAfter || 60) }
+              : {},
+        )
+      }
       if (route === 'config')
         return json({
           ready: false,
@@ -388,7 +533,7 @@ export function createCloudApp({
           push: false,
           backup: false,
         })
-      return json({ error: 'Layanan belum siap. Periksa sambungan dan konfigurasi server.' }, 503)
+      return tooBusy()
     }
   }
 }

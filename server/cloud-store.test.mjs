@@ -191,6 +191,172 @@ test('Menghapus sesi hanya memperbarui data sementara dan indeks sesi', async ()
   assert.equal(await store.findEmail('a@example.org'), 'a')
 })
 
+test('Seratus pemeriksaan sesi serentak hanya membaca versi, tanpa isi ruang ataupun sesi lain', async () => {
+  const a = workspace('a')
+  a.state.revision = 'v1'
+  a.state.space.note = 'a'.repeat(1024 * 1024)
+  a.runtime.sessions = Array.from({ length: 100 }, (_, n) => [
+    'device-' + n,
+    { id: 'owner', until: Date.now() + 60000 },
+  ])
+  await create('a', a)
+  let calls = 0
+  const reader = createCloudStore({
+    ...pool,
+    async query(sql, args) {
+      calls++
+      assert.doesNotMatch(sql, /\b(state|runtime)\b|SELECT\s+\*/i)
+      return pool.query(sql, args)
+    },
+  })
+  await reader.init()
+  const result = await Promise.all(
+    a.runtime.sessions.map(([key]) =>
+      reader.pollSession(key, {
+        user: 'owner',
+        revision: 'v1',
+        personal: null,
+      }),
+    ),
+  )
+  assert.equal(calls, 100)
+  for (const item of result) assert.deepEqual(item, { id: 'a', unchanged: true })
+})
+
+test('Baca bersamaan berbagi satu kueri sampai versi baris berubah atau kueri selesai', async () => {
+  await create('a')
+  await create('b')
+  let reads = 0
+  const started = Promise.withResolvers()
+  const second = Promise.withResolvers()
+  const finish = Promise.withResolvers()
+  let checks = 0
+  const reader = createCloudStore({
+    ...pool,
+    async query(sql, args) {
+      const result = await pool.query(sql, args)
+      if (sql.includes('AS unchanged') && ++checks === 2) second.resolve()
+      if (sql.includes('SELECT state::text') && ++reads === 1) {
+        started.resolve()
+        await finish.promise
+      }
+      return result
+    },
+  })
+  const poll = (id) => reader.pollSession('session-' + id, { loadChanges: true })
+  const first = poll('a')
+  await started.promise
+  const other = poll('a')
+  await second.promise
+  assert.equal((await poll('b')).record.state.space.name, 'b')
+  assert.equal(reads, 2)
+  await store.mutate('a', async (record) => {
+    record.state.space.name = 'baru'
+    return { record }
+  })
+  assert.equal((await poll('a')).record.state.space.name, 'baru')
+  finish.resolve()
+  for (const item of await Promise.all([first, other])) assert.equal(item.record.state.space.name, 'a')
+  assert.equal(reads, 3)
+  assert.equal((await poll('a')).record.state.space.name, 'baru')
+  assert.equal(reads, 4)
+  assert.equal(await poll('missing'), null)
+})
+
+test('Versi privat, revisi ruang, kedaluwarsa, logout, dan penangguhan membatalkan hasil lama', async () => {
+  const a = workspace('a')
+  a.state.revision = 'v1'
+  a.state.accounts.push({ id: 'member', email: 'member@example.org' })
+  a.state.space.users = a.state.accounts.map(({ id }) => ({ id }))
+  a.runtime.sessions.push(
+    ['another', { id: 'member', until: Date.now() + 60000 }],
+    ['expired', { id: 'owner', until: 1 }],
+  )
+  await create('a', a)
+  const check = (key = 'session-a', user = 'owner', revision = 'v1', personal = '') =>
+    store.pollSession(key, { user, revision, personal })
+  const changed = { id: 'a', unchanged: false }
+  const same = { id: 'a', unchanged: true }
+  assert.deepEqual(await check(), same)
+  assert.deepEqual(await check('another', 'owner'), changed)
+  assert.deepEqual(await check('session-a', 'owner', null), changed)
+  assert.equal(await check('expired'), null)
+  assert.equal(await check('missing'), null)
+  const first = await pool.query('SELECT lookup_key, xmin::text AS xid FROM teamour_private.lookup')
+  await store.mutate('a', async (record) => {
+    record.runtime.personalRevision = [['member', 'p1']]
+    return { record }
+  })
+  assert.deepEqual(await check(), same)
+  assert.deepEqual(await check('another', 'member'), changed)
+  assert.deepEqual(await check('another', 'member', 'v1', 'p1'), same)
+  // Changing one preference must not refresh every device and invitation.
+  const after = await pool.query('SELECT lookup_key, xmin::text AS xid FROM teamour_private.lookup')
+  for (const row of first.rows) {
+    const current = after.rows.find((r) => r.lookup_key === row.lookup_key)
+    assert.equal(current.xid === row.xid, row.lookup_key !== 'another')
+  }
+  await store.mutate('a', async (record) => {
+    record.state.revision = 'v2'
+    return { record }
+  })
+  assert.deepEqual(await check(), changed)
+  assert.deepEqual(await check('another', 'member', 'v1', 'p1'), changed)
+  assert.deepEqual(await check('session-a', 'owner', 'v2'), same)
+  await store.mutate('a', async (record) => {
+    record.state.accounts[1].suspendedAt = Date.now()
+    record.runtime.sessions = record.runtime.sessions.filter(([key]) => key !== 'session-a')
+    return { record }
+  })
+  assert.equal(await check('another', 'member', 'v2', 'p1'), null)
+  assert.equal(await store.findSession('another'), null)
+  assert.equal(await check('session-a', 'owner', 'v2'), null)
+})
+
+test('Pembaruan skema mempertahankan data lama dan bisa berdampingan dengan versi terdahulu', async () => {
+  const a = workspace('a')
+  a.state.revision = 'v1'
+  await create('a', a)
+  await pool.query('ALTER TABLE teamour_private.workspaces DROP COLUMN revision, DROP COLUMN poll_xid')
+  await pool.query(
+    'ALTER TABLE teamour_private.lookup DROP COLUMN personal_revision, DROP COLUMN session_user_id',
+  )
+  const migrated = createCloudStore(pool)
+  await migrated.init()
+  const check = (revision) => migrated.pollSession('session-a', { user: 'owner', revision })
+  assert.deepEqual(await check('v1'), { id: 'a', unchanged: false })
+  assert.equal(await migrated.findLink('invite-a'), 'a')
+  assert.equal(await migrated.findEmail('a@example.org'), 'a')
+  assert.deepEqual((await migrated.read('a')).state, a.state)
+  await migrated.mutate('a', async (record) => ({ record }))
+  assert.deepEqual(await check('v1'), { id: 'a', unchanged: true })
+  // A write by the previous application knows nothing about the new columns.
+  await pool.query('UPDATE teamour_private.workspaces SET state = $1 WHERE id=$2', [
+    JSON.stringify({ ...a.state, revision: 'v2' }),
+    'a',
+  ])
+  assert.deepEqual(await check('v1'), { id: 'a', unchanged: false })
+  await migrated.mutate('a', async (record) => ({ record }))
+  assert.deepEqual(await check('v2'), { id: 'a', unchanged: true })
+})
+
+test('Jika ruang sibuk, pengguna dapat mencoba lagi tanpa melihat rincian SQL', async () => {
+  for (const code of ['55P03', '57014', '40P01', '40001']) {
+    const err = Object.assign(new Error('SQL pengujian'), { code })
+    await assert.rejects(
+      store.mutate(
+        'baru',
+        async () => {
+          throw err
+        },
+        { create: true },
+      ),
+      { statusCode: 503, message: /sedang sibuk/ },
+    )
+  }
+  assert.equal(await store.isEmpty(), true)
+})
+
 test('Inisialisasi serentak berbagi koneksi dan bisa dicoba lagi setelah gangguan', async () => {
   let calls = 0
   const next = createCloudStore({

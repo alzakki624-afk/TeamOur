@@ -115,6 +115,9 @@
         color: white;
         cursor: pointer;
       }
+      [hidden] {
+        display: none !important;
+      }
       button:hover {
         background: #273850;
       }
@@ -147,20 +150,34 @@
       <ul id="checks"></ul>
       <footer>
         <button type="button" id="reload">Periksa lagi</button>
+        <button type="button" id="copy" hidden>Salin hasil</button>
         <a href="https://github.com/alzakki624-afk/TeamOur/blob/main/docs/VERCEL.md" rel="noreferrer"
           >Panduan pengaturan</a
         >
       </footer>
       <aside>
-        Pemeriksaan ini tidak mengirim email, notifikasi, atau pertanyaan ke AI. Setelah mengubah
-        variabel di Vercel, buka Deployments, pilih versi Production terbaru lalu klik Redeploy. Tunggu
-        sampai Ready dan periksa lagi.
+        Tombol Salin hasil hanya menyalin status dan waktu pemeriksaan. Pemeriksaan ini tidak mengirim
+        email, notifikasi, atau pertanyaan ke AI. Setelah mengubah variabel di Vercel, buka Deployments,
+        pilih versi Production terbaru lalu klik Redeploy. Tunggu sampai Ready dan periksa lagi.
       </aside>
     </main>
     <script>
       const result = document.querySelector('#result')
       const reload = document.querySelector('#reload')
       const checks = document.querySelector('#checks')
+      const copy = document.querySelector('#copy')
+      copy.addEventListener('click', async () => {
+        const rows = Array.from(
+          checks.children,
+          (li) => li.querySelector('strong').textContent + ' - ' + li.querySelector('span').textContent,
+        )
+        try {
+          await navigator.clipboard.writeText(['TeamOur', new Date().toISOString(), ...rows].join('\n'))
+          copy.textContent = 'Hasil disalin'
+        } catch {
+          copy.textContent = 'Izin salin ditolak'
+        }
+      })
       const issues = {
         database_missing:
           'Buka Storage di Vercel. Hubungkan Neon ke proyek ini untuk Production agar DATABASE_URL terisi.',
@@ -184,6 +201,9 @@
         checks.append(item)
       }
       async function check() {
+        const start = performance.now()
+        copy.hidden = true
+        copy.textContent = 'Salin hasil'
         reload.disabled = true
         checks.replaceChildren()
         result.textContent = 'Memeriksa koneksi ke server dan database...'
@@ -208,6 +228,21 @@
           result.textContent =
             'Server terhubung. Coba alur kerja dari dua perangkat untuk memastikan data tersimpan.'
           row('Neon PostgreSQL', true, 'Terhubung', 'Tabel untuk akun dan proyek sudah tersedia.')
+          if (typeof cfg.pooled === 'boolean')
+            row(
+              'Koneksi Neon',
+              cfg.pooled,
+              cfg.pooled ? 'Pooled' : 'Langsung',
+              cfg.pooled
+                ? 'Koneksi ke Neon dapat digunakan bergantian oleh banyak permintaan.'
+                : 'Pilih koneksi Pooled di Neon untuk DATABASE_URL di Production, lalu terbitkan ulang.',
+            )
+          row(
+            'Waktu respons',
+            true,
+            Math.round(performance.now() - start) + ' ms',
+            'Satu pengukuran dari perangkat ini. Hasil ini tidak menunjukkan kapasitas pengguna serentak.',
+          )
           row(
             'Pendaftaran',
             true,
@@ -218,7 +253,7 @@
                 : 'Undangan saja',
             cfg.registration === 'public'
               ? 'Daftar untuk membuat ruang sendiri. Gunakan tautan undangan untuk bergabung ke tim yang sudah ada.'
-              : 'Ruang tunggal diatur melalui TEAMOUR_SETUP_CODE.',
+              : 'Untuk tim yang sudah ada, buka undangan dari pemilik. Periksa TEAMOUR_SETUP_CODE dan TEAMOUR_SIGNUPS_PER_HOUR bila ingin membuka pendaftaran.',
           )
           row(
             'Email',
@@ -261,6 +296,7 @@
             'Pastikan internet aktif dan Vercel sudah menampilkan Ready untuk versi Production terbaru. Coba lagi.',
           )
         } finally {
+          copy.hidden = false
           reload.disabled = false
         }
       }

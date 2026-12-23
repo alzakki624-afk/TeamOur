@@ -51,6 +51,7 @@ import { Settings, ProfilePage, Workspace, Team, Activity, Notifications } from 
 import { Projects, ProjectDetail, MyTasks, EvidenceCenter, WorkSheet } from './work'
 import { inboxFor } from './community/inbox'
 import { shared } from './shared'
+import { useSyncCenter } from './access/SharedAccess'
 import { localAccount } from './access/localAccounts'
 import { stats } from './insights/engine'
 import { Dashboard, GlobalSearch, ActivityPanel } from './home/Dashboard'
@@ -699,6 +700,7 @@ export function Shell(props: ShellProps) {
       <SideNav />
       {props.notification}
       <main className="app-main" id="konten" tabIndex={-1}>
+        <SyncNotice />
         {db.archived && (
           <div className="archive-banner">
             Ruang kerja diarsipkan. Perubahan proyek dinonaktifkan.{' '}
@@ -795,5 +797,16 @@ export function Shell(props: ShellProps) {
       {shortcuts && <ShortcutGuide close={() => showShortcuts(false)} />}
       <WorkSheet />
     </div>
+  )
+}
+
+function SyncNotice() {
+  const sync = useSyncCenter()
+  if (!sync || (!sync.count && !sync.issue)) return null
+  return (
+    <button className="unsaved-notice" onClick={sync.open}>
+      {sync.count ? 'Perubahan belum tersimpan (' + sync.count + ')' : 'Sinkronisasi tertunda'}
+      <strong>Periksa</strong>
+    </button>
   )
 }

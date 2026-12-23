@@ -41,6 +41,22 @@ export type Snapshot = Pick<SharedSession, 'data' | 'userId' | 'appearance'> & {
   pending: string[]
   invites?: Record<string, number>
 }
+
+export class ApiError extends Error {
+  readonly retryAt: number
+
+  constructor(
+    message: string,
+    readonly status: number,
+    retryAfter: string | null,
+  ) {
+    super(message)
+    const value = retryAfter?.trim() || ''
+    const retryAt = /^\d+$/.test(value) ? Date.now() + Number(value) * 1000 : Date.parse(value)
+    this.retryAt = Number.isFinite(retryAt) && retryAt > Date.now() ? retryAt : 0
+  }
+}
+
 export async function api<T>(path: string, payload?: object, signal?: AbortSignal): Promise<T> {
   const timeout = AbortSignal.timeout(path === 'project-advice' || path === 'chat' ? 43000 : 15000)
   const body = payload ? JSON.stringify(payload) : undefined
@@ -53,7 +69,20 @@ export async function api<T>(path: string, payload?: object, signal?: AbortSigna
     cache: 'no-store',
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
-  const result = await response.json()
-  if (!response.ok) throw Error(result.error ?? 'Server belum tersedia.')
-  return result
+  if (!response.ok) {
+    // A proxy may return plain text or HTML during maintenance or rate limiting.
+    const failure = await response.json().catch(() => null)
+    const reason =
+      response.status === 429
+        ? 'Terlalu banyak permintaan. Tunggu sebentar sebelum mencoba lagi.'
+        : response.status === 413
+          ? 'Kiriman terlalu besar. Kurangi lampiran atau gunakan tautan.'
+          : 'Server belum tersedia. Coba lagi nanti.'
+    throw new ApiError(
+      typeof failure?.error === 'string' ? failure.error : reason,
+      response.status,
+      response.headers.get('Retry-After'),
+    )
+  }
+  return response.json()
 }

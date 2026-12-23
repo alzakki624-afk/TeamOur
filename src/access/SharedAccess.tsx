@@ -32,6 +32,7 @@ import { Brand, Sheet } from '../ui'
 import { ThemeButton, capacityLimits, spaceNameLimit } from './Welcome'
 import { AccessPreview } from './AccessPreview'
 import { CloudStart, type CloudConfig } from './CloudStart'
+import { watchSession } from './sessionPolling'
 import { read, remember } from '../store'
 import { suggestedHours } from '../community/requests'
 import { personalUpdate } from '../community/personal'
@@ -61,7 +62,9 @@ type Snapshot = BaseSnapshot & {
 }
 const Account = createContext<Snapshot['accountInfo']>(undefined)
 export const useServiceAccount = () => useContext(Account)
-const SyncCenter = createContext<{ count: number; open: () => void } | undefined>(undefined)
+const SyncCenter = createContext<{ count: number; issue: string; open: () => void } | undefined>(
+  undefined,
+)
 export function useSyncCenter() {
   return useContext(SyncCenter)
 }
@@ -1216,8 +1219,8 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
   const [status, report] = useState('')
   const [leaving, setLeaving] = useState(false)
   const [discard, setDiscard] = useState('')
-  const mutedFailure = useRef('')
-  const [offline, setOffline] = useState(false)
+  const polling = useRef<ReturnType<typeof watchSession> | undefined>(undefined)
+  const [syncIssue, setSyncIssue] = useState('')
   const lastSync = useRef(0)
   const personalQueue = useRef(Promise.resolve())
   const waiting = useRef(0)
@@ -1233,7 +1236,7 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
     report('')
     fail('')
   }
-  function apply(next: Snapshot | null) {
+  function apply(next: Snapshot | null, fromPoll = false) {
     if (!next || (live.current && !sameSession(next, live.current))) {
       closeCenter()
     }
@@ -1243,11 +1246,12 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
       )
     version.current++
     live.current = next
-    setOffline(false)
+    setSyncIssue('')
     lastSync.current = Date.now()
+    if (!fromPoll) polling.current?.restart()
     set(next)
   }
-  async function pull() {
+  async function pull(signal: AbortSignal) {
     if (busy.current || waiting.current || document.hidden) return
     const stamp = version.current
     const current = live.current
@@ -1260,20 +1264,14 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
         })
       : ''
     try {
-      const next = await api<Snapshot | { unchanged: true } | null>('session' + query)
-      if (version.current !== stamp || busy.current) return
-      mutedFailure.current = ''
-      setOffline(false)
+      const next = await api<Snapshot | { unchanged: true } | null>('session' + query, undefined, signal)
+      if (signal.aborted || version.current !== stamp || busy.current) return
+      setSyncIssue('')
       lastSync.current = Date.now()
       if (next && 'unchanged' in next) return
-      apply(next)
+      apply(next, true)
     } catch (err) {
-      const reason = describe(err)
-      if (version.current === stamp) setOffline(true)
-      if (version.current === stamp && reason !== mutedFailure.current) {
-        mutedFailure.current = reason
-        fail(reason)
-      }
+      if (version.current === stamp) throw err
     }
   }
   useEffect(() => {
@@ -1287,18 +1285,17 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
   }, [rejected.length, saving])
   useEffect(() => {
     if (cloud && !config?.ready) return
-    pull()
-    const interval = setInterval(
-      () => {
-        if (!cloud || live.current) pull()
-      },
-      cloud ? 12000 : 4000,
-    )
-    window.addEventListener('focus', pull)
+    const watcher = watchSession({
+      cloud,
+      signedIn: () => !!live.current,
+      read: pull,
+      onFailure: (err) => setSyncIssue(describe(err)),
+    })
+    polling.current = watcher
     return () => {
       version.current++
-      clearInterval(interval)
-      window.removeEventListener('focus', pull)
+      watcher.stop()
+      polling.current = undefined
     }
   }, [config?.ready])
   function commit(next: SharedSession['data']) {
@@ -1391,7 +1388,7 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
         pending(!!waiting.current)
         busy.current = false
         fail('Perubahan belum dikonfirmasi. ' + reason)
-        pull()
+        void polling.current?.refresh()
       })
     return true
   }
@@ -1407,8 +1404,8 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
     showCenter(true)
     const prior = live.current
     try {
-      const current = await api<Snapshot | null>('session')
-      mutedFailure.current = ''
+      if (!polling.current) throw Error('Tunggu hingga koneksi tersedia.')
+      const current = await polling.current.inspect(() => api<Snapshot | null>('session'))
       apply(current)
       if (!current || (prior && !sameSession(current, prior))) return
       if (!item) {
@@ -1503,9 +1500,10 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
     <>
       {session === undefined ? (
         <main className="splash">
-          {mutedFailure.current ? (
+          {syncIssue ? (
             <div className="card stack">
-              <p role="status">{mutedFailure.current}</p>
+              <p role="status">{syncIssue}</p>
+              <p className="small muted">Kami akan memeriksa sambungan lagi secara otomatis.</p>
               <button className="btn primary" onClick={() => inspect()} disabled={checking}>
                 Periksa server
               </button>
@@ -1537,10 +1535,16 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
       ) : (
         <Account.Provider value={session.accountInfo}>
           <Invites.Provider
-            value={{ active: session.invites ?? {}, log: session.invitationLog ?? {}, refresh: pull }}
+            value={{
+              active: session.invites ?? {},
+              log: session.invitationLog ?? {},
+              refresh: async () => polling.current?.refresh(),
+            }}
           >
             <Pending.Provider value={session.pending}>
-              <SyncCenter.Provider value={{ count: items.length, open: () => showCenter(true) }}>
+              <SyncCenter.Provider
+                value={{ count: items.length, issue: syncIssue, open: () => showCenter(true) }}
+              >
                 <Saving.Provider value={saving}>
                   {children({
                     userId: session.userId,
@@ -1555,30 +1559,34 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
           </Invites.Provider>
         </Account.Provider>
       )}
-      {offline && session && !error && (
-        <button className="unsaved-notice" onClick={() => inspect()}>
-          Koneksi terputus · Terakhir tersambung {timestamp(lastSync.current)} · Periksa lagi
-        </button>
+      {session && (
+        <span className="sr-only" role="status">
+          {syncIssue ? 'Sinkronisasi tertunda. ' + syncIssue : 'Terhubung ke server.'}
+        </span>
       )}
       {saving && (
         <div role="status" className="saving-status">
           Menyimpan ke server...
         </div>
       )}
-      {items.length > 0 && !offline && !error && !center && !saving && (
-        <button className="unsaved-notice" onClick={() => showCenter(true)}>
-          Perubahan belum tersimpan ({items.length})
-        </button>
-      )}
       {(center || error) && (
         <Sheet title="Periksa sinkronisasi" onClose={closeCenter}>
           {error && <p role="alert">{error}</p>}
+          {syncIssue && session && (
+            <div className="cm-inset stack" role="status">
+              <p>{syncIssue}</p>
+              <p className="small muted">
+                Terakhir tersambung {timestamp(lastSync.current)}. Kami akan memeriksa lagi secara
+                otomatis. Biarkan tab ini terbuka agar isian Anda tidak hilang.
+              </p>
+            </div>
+          )}
           {status && (
             <p className="cm-inset" role="status">
               {status}
             </p>
           )}
-          {session && items.length === 0 && !error && !status && (
+          {session && items.length === 0 && !syncIssue && !error && !status && (
             <p>Tidak ada perubahan yang menunggu konfirmasi server.</p>
           )}
           {items.length > 0 && (

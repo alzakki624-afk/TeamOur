@@ -113,8 +113,12 @@ test('Pendaftaran umum, isolasi dua tim, verifikasi, undangan sekali pakai dan p
   const invite = await a('invite', { id: member.id, email: member.email, deliver: true })
   assert.equal(invite.status.delivery, 'accepted')
   assert.equal(sent.shift().url, invite.url)
+  const paused = device({ ...options, env: { ...env, TEAMOUR_SIGNUPS_PER_HOUR: '0' } })
+  assert.equal((await paused('config')).registration, 'closed')
+  await paused('register', account('Baru'), 403)
   const signup = { email: member.email, password: password(), token: link(invite) }
-  const joined = await guest('register', signup)
+  const joined = await paused('register', signup)
+  await guest('login', { email: signup.email, password: signup.password })
   assert.equal(joined.data.spaces[0].id, space.id)
   await b('register', signup, 400)
   await guest('admin', undefined, 403)
@@ -195,6 +199,99 @@ test('AI daring hanya untuk email terverifikasi dan menghitung kuota lintas inst
   await api('confirm-email', { token: link(messages.shift()) })
   query.revision = (await api('session')).data.revision
   assert.equal((await api('chat', query)).text, 'Jawaban dari pengujian.')
+  const { data, userId } = await api('session')
+  const space = data.spaces[0]
+  space.description = 'Perubahan setelah satu pesan'
+  const changed = await api('workspace', { space, revision: data.revision, userId })
+  query.revision = changed.data.revision
   await api('chat', query, 429)
   assert.equal(calls, 1)
+})
+
+test('Email lambat tidak mengunci ruang dan kegagalan kirim tidak mengaktifkan tautan', async (t) => {
+  const db = await testStore()
+  t.after(db.close)
+  const started = Promise.withResolvers()
+  const finish = Promise.withResolvers()
+  let pending
+  const deviceOptions = {
+    env: {},
+    database: db.store,
+    sendMail: async (message) => {
+      pending = message
+      started.resolve()
+      await finish.promise
+      return false
+    },
+  }
+  const api = device(deviceOptions)
+  const user = account('Sari')
+  const initial = await api('register', user)
+  const verification = api('verify-email', {}, 503)
+  await started.promise
+  let timer
+  try {
+    const space = initial.data.spaces[0]
+    space.description = 'Perubahan tetap tersimpan'
+    const write = api('workspace', { space, userId: initial.userId, revision: initial.data.revision })
+    const changed = await Promise.race([
+      write,
+      new Promise((_, reject) => {
+        timer = setTimeout(() => reject(Error('Penyimpanan terkunci oleh email')), 3500)
+      }),
+    ])
+    assert.equal(changed.data.spaces[0].description, space.description)
+  } finally {
+    clearTimeout(timer)
+    finish.resolve()
+    await verification
+  }
+  await api('confirm-email', { token: link(pending) }, 400)
+  assert.equal((await api('session')).accountInfo.verifiedAt, undefined)
+  const visitor = device({
+    ...deviceOptions,
+    sendMail: async (m) => {
+      pending = m
+      return true
+    },
+  })
+  await visitor('login', user)
+  await visitor('verify-email', {})
+  await visitor('confirm-email', { token: link(pending) })
+  assert.ok((await visitor('session')).accountInfo.verifiedAt)
+})
+
+test('Batas akses terpisah per email, menolak permintaan besar dan memberi waktu tunggu saat database sibuk', async (t) => {
+  const db = await testStore()
+  t.after(db.close)
+  const app = createCloudApp({ env: {}, database: db.store, sendMail: async () => true })
+  const request = (route, payload) =>
+    app(
+      new Request(base + '/api/' + route, {
+        method: 'POST',
+        headers: { origin: base, 'x-teamour': 'app', 'content-type': 'application/json' },
+        body: JSON.stringify(payload),
+      }),
+    )
+  const credentials = account('Tia')
+  for (let i = 0; i < 3; i++)
+    assert.equal((await request('request-reset', { email: credentials.email })).status, 200)
+  const throttled = await request('request-reset', { email: credentials.email.toUpperCase() })
+  assert.equal(throttled.status, 429)
+  assert.equal(throttled.headers.get('retry-after'), '60')
+  assert.equal((await request('request-reset', { email: 'other@example.org' })).status, 200)
+  assert.equal((await request('register', { name: 'N'.repeat(32769) })).status, 413)
+  assert.equal((await request('unknown', {})).status, 404)
+  const busy = createCloudApp({
+    env: {},
+    database: {
+      init: async () => {
+        throw Error('sensitive error')
+      },
+    },
+  })
+  const result = await busy(new Request(base + '/api/session'))
+  assert.equal(result.status, 503)
+  assert.equal(result.headers.get('retry-after'), '5')
+  assert.doesNotMatch(await result.text(), /sensitive/)
 })

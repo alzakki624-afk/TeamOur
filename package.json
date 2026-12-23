@@ -14,7 +14,8 @@
     "test:layout": "node scripts/check-layout.mjs",
     "test:contrast": "node scripts/check-contrast.mjs",
     "format": "prettier --write src tests server",
-    "build:vercel": "tsc --noEmit && vite build --mode cloud && node scripts/build-cloud.mjs --page"
+    "build:vercel": "tsc --noEmit && vite build --mode cloud && node scripts/build-cloud.mjs --page && node scripts/check-release.mjs",
+    "test:load": "node scripts/check-cloud-load.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",
