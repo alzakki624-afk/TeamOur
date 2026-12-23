@@ -1,4 +1,6 @@
 import { ArrowUpRight, ListChecks } from 'lucide-react'
+import { priority } from './knowledge/answer'
+import { isWritable } from './work/workflow'
 import { useApp } from './app'
 import { Conversation } from './Conversation'
 import { chatScope } from './chatHistory'
@@ -21,11 +23,7 @@ export function Assistant() {
 function ProjectAdvice({ ask }: { ask: () => void }) {
   const { go, tasks, project, open, db } = useApp()
   const summary = counts(tasks)
-  const rank = ['Terhambat', 'Perlu revisi', 'Ditinjau']
-  const priority = (status: string) => (rank.includes(status) ? rank.indexOf(status) : rank.length)
-  const next = tasks
-    .filter((t) => t.status !== 'Terverifikasi')
-    .sort((a, b) => priority(a.status) - priority(b.status) || a.due.localeCompare(b.due))[0]
+  const next = project && isWritable(project) && !db.archived ? priority(tasks)[0] : undefined
   return (
     <div className="stack assistant-project">
       <h3>{project?.name ?? 'Belum ada proyek'}</h3>
@@ -39,7 +37,7 @@ function ProjectAdvice({ ask }: { ask: () => void }) {
             <button className="card assistant-task" onClick={() => open('task', next.id)}>
               <ListChecks size={20} />
               <span>
-                <small>Prioritas saat ini</small>
+                <small>Prioritas proyek</small>
                 <strong>{next.title}</strong>
                 <small>
                   {next.status} · {dateLabel(next.due)}

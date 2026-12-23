@@ -10,7 +10,7 @@
 
 [Buka TeamOur](https://alzakki624-afk.github.io/TeamOur/) · [Coba latihan interaktif](https://alzakki624-afk.github.io/TeamOur/#/panduan) · [Panduan penggunaan](docs/PANDUAN-PENGGUNAAN.md)
 
-![Dasbor Project Aurora dalam mode Clear](public/demo-clear.webp)
+![Beranda Project Aurora dalam mode Clear](public/demo-clear.webp)
 
 ## Akses dan navigasi
 
@@ -47,6 +47,12 @@ TeamOur masuk kategori C. Setiap proyek memiliki pengelola, anggota, tahap, dan 
 | Ketersediaan dan serah terima | Anggota dan pengelola | Meminta perubahan jam, memeriksa cuti, mengalihkan koordinasi proyek dan mengatur izin per proyek |
 | Penyerahan | Pengelola | Membandingkan tanggal penyerahan dengan rencana awal dan menyiapkan paket klien |
 | Pencarian | Semua peran | Menemukan anggota, risiko, dan tugas. Gunakan Ctrl+K atau Cmd+K |
+
+### Mencari penyebab dan menentukan tindakan
+
+Buka **AI > Smart Knowledge** di bilah atas. Pilih satu proyek atau seluruh proyek yang terlihat. Tim dapat memeriksa pekerjaan yang menghambat tugas lain, tenggat, ketidaksesuaian bukti dan kapasitas tujuh hari. Buka temuan, baca alasannya, lalu tinjau tujuan sebelum memberi izin. Coba ketik **Cek beban tim** atau **Apa status tugas Backend API?** di akun demo pengelola proyek.
+
+Bagian **Panduan** membantu mencari langkah kerja. Bagian **Sistem** memeriksa kondisi akses akun dan ruang. Pemeriksaan memakai data yang tersedia di perangkat. Untuk meminta bantuan model dengan angka ringkasan, pilih **Susun rencana**, tinjau draf, lalu kirim jika setuju.
 
 ## 4. Teknologi yang digunakan
 

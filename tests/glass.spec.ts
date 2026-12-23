@@ -68,7 +68,7 @@ test('Nama proyek panjang terbaca penuh saat memilih di ponsel', async ({ page }
   await dialog.getByRole('button', { name: 'Pilih semua anggota' }).click()
   await dialog.getByRole('button', { name: 'Simpan proyek' }).click()
   await expect(main.getByRole('heading', { name: title })).toBeVisible()
-  await menu.getByRole('button', { name: 'Dasbor', exact: true }).click()
+  await menu.getByRole('button', { name: 'Beranda', exact: true }).click()
   await main.getByRole('button', { name: /Pilih proyek, saat ini/ }).click()
   const label = dialog.getByText(title, { exact: true })
   await expect(label).toBeVisible()

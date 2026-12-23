@@ -4,6 +4,8 @@ export type ChatTurn = {
   withCounts: boolean
   projectId?: string
   model?: string
+  sources?: string[]
+  recorded?: number
   attachments?: string[]
 }
 
@@ -35,16 +37,25 @@ function transcript({ id, title, updatedAt, turns }: ChatThread): ChatThread {
     id,
     title: clean(title).trim().slice(0, 80) || 'Obrolan baru',
     updatedAt,
-    turns: turns.slice(-100).map(({ question, answer, withCounts, projectId, model, attachments }) => {
-      const turn: ChatTurn = { question: clean(question), answer: clean(answer), withCounts }
-      if (withCounts && projectId) turn.projectId = projectId
-      if (model) turn.model = model
-      const labels = attachments
-        ?.filter((label) => typeof label === 'string' && !/^\s*(data|blob):/i.test(label))
-        .map((label) => clean(label).slice(0, 120))
-      if (labels?.length) turn.attachments = labels
-      return turn
-    }),
+    turns: turns
+      .slice(-100)
+      .map(({ question, answer, withCounts, projectId, model, attachments, sources, recorded }) => {
+        const turn: ChatTurn = { question: clean(question), answer: clean(answer), withCounts }
+        if (withCounts && projectId) turn.projectId = projectId
+        if (model) turn.model = model
+        if (
+          model === 'TeamOur' &&
+          Array.isArray(sources) &&
+          sources.every((id) => typeof id === 'string')
+        )
+          turn.sources = sources
+        if (model === 'TeamOur' && typeof recorded === 'number') turn.recorded = recorded
+        const labels = attachments
+          ?.filter((label) => typeof label === 'string' && !/^\s*(data|blob):/i.test(label))
+          .map((label) => clean(label).slice(0, 120))
+        if (labels?.length) turn.attachments = labels
+        return turn
+      }),
   }
 }
 

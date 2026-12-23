@@ -64,7 +64,7 @@ Jenis ruang menyesuaikan contoh dan panduan awal. Ruang usaha dan organisasi tid
 
 ## Menemukan pekerjaan
 
-**Dasbor** menampilkan proyek pilihan. Di layar lebar, gunakan bilah atas untuk mengganti proyek, mencari dan membuka profil. Periksa progres dan pilih rentang **7**, **14** atau **30 hari** pada grafik aktivitas. Gunakan tombol panah untuk menelusuri hari. Pilih tanggal di antara kedua panah untuk melihat riwayat pada hari itu. Di ponsel, lihat pekerjaan yang perlu ditangani lebih dahulu.
+**Beranda** menampilkan proyek pilihan. Di layar lebar, gunakan bilah atas untuk mengganti proyek, mencari dan membuka profil. Periksa progres dan pilih rentang **7**, **14** atau **30 hari** pada grafik aktivitas. Gunakan tombol panah untuk menelusuri hari. Pilih tanggal di antara kedua panah untuk melihat riwayat pada hari itu. Di ponsel, lihat pekerjaan yang perlu ditangani lebih dahulu.
 
 Di **Tindakan**, cari judul, nama pelaksana atau status. Pilih **Semua proyek** untuk melihat pekerjaan lintas proyek. Pilih satu baris untuk membuka tugas atau kiriman bukti. Buka **Ringkasan** untuk memeriksa progres atau **Aktivitas** untuk melihat perubahan terbaru. Gunakan **Lengkap** untuk membuka semua panel sekaligus.
 
@@ -72,7 +72,7 @@ Buka **Tampilan adaptif** melalui tombol tema di halaman masuk atau di dalam apl
 
 Pengaturan tampilan tersimpan untuk akun dan ruang kerja aktif di peramban ini. Saat pertama masuk, akun mengikuti pilihan awal dari layar masuk. Anda dapat mengatur tiap akun secara terpisah. Tab lain dengan akun serta ruang yang sama mengikuti perubahan tampilan. Di layanan bersama, aktifkan **Sinkronkan tampilan antarperangkat** pada perangkat yang ingin Anda hubungkan. Nonaktifkan jika Anda memerlukan tampilan khusus di perangkat tersebut.
 
-Di **Menu ponsel**, pilih pintasan ketiga di navigasi ponsel. Dua pintasan pertama adalah **Dasbor** dan **Proyek**. Di dalam ruang kerja, **Nama menu ruang kerja** mengubah sembilan label menu pribadi. Jika nama pintasan terlalu panjang, buka **Lainnya** untuk membaca nama lengkap. Gunakan **Gunakan nama awal** untuk mengembalikannya. **Keterbacaan dan jarak** juga menyediakan pilihan untuk menonaktifkan pintasan tanda tanya.
+Di **Menu ponsel**, pilih pintasan ketiga di navigasi ponsel. Dua pintasan pertama adalah **Beranda** dan **Proyek**. Di dalam ruang kerja, **Nama menu ruang kerja** mengubah sembilan label menu pribadi. Jika nama pintasan terlalu panjang, buka **Lainnya** untuk membaca nama lengkap. Gunakan **Gunakan nama awal** untuk mengembalikannya. **Keterbacaan dan jarak** juga menyediakan pilihan untuk menonaktifkan pintasan tanda tanya.
 
 Bilah atas membentang sepanjang layar dan merapat ketika Anda menggulir turun. Di desktop, kapsul Dynamic Island di bilah atas menggabungkan pencarian dan notifikasi. Gulir ke bawah untuk meringkasnya. Tekan **Ctrl+K** atau **⌘+K** untuk membuka pencarian. Di ponsel, gunakan ikon kaca pembesar di samping bilah bawah. Kapsul di atas menunjukkan notifikasi dan pintasan tinjauan bila Anda memiliki kiriman yang perlu diperiksa.
 
@@ -144,7 +144,7 @@ Bila persetujuan keliru, peninjau yang menyetujui dan masih bertugas dapat membu
 1. Buka **Beban tim**, pilih **Tim proyek** atau **Semua anggota**, lalu tentukan pekan. Cari anggota berdasarkan nama, divisi, atau keterampilan. Periksa jam proyek dan total lintas proyek sebelum memindahkan pekerjaan.
 2. Buka profil anggota. Pemilik dapat mengatur pola jam kerja harian, jam khusus tanggal tertentu, serta hari tidak tersedia. Hari tidak tersedia mengesampingkan jam khusus pada tanggal yang sama.
 3. Pilih **Simulasi alih tugas**, tentukan tugas dan penerima, lalu periksa dampaknya untuk setiap pekan. Penugasan berubah setelah Anda memilih **Alihkan tugas**.
-4. Dari **Dasbor**, pilih **Lihat dampak** saat ada hambatan. Di **Pusat analisis**, pilih tugas yang ingin ditelusuri. Periksa cabang lain yang juga menjadi prasyarat.
+4. Dari **Beranda**, pilih **Lihat dampak** saat ada hambatan. Di **Pusat analisis**, pilih tugas yang ingin ditelusuri. Periksa cabang lain yang juga menjadi prasyarat.
 5. Di **Risiko**, cari kasus dan periksa penyebab, tugas terkait, serta riwayatnya. Pengelola dapat memilih **Konfirmasi risiko**, **Jadwalkan tinjauan**, atau **Minta saran pemulihan**.
 6. Bandingkan beban setelah perubahan, tenggat, aturan bukti, dan dampak pada progres. Gunakan **Ubah dulu** untuk menyesuaikan rencana. Jika judul serupa sudah ada, pilih secara eksplisit apakah akan menautkan tugas tersebut atau membuat tugas terpisah.
 

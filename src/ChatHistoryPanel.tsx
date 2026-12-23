@@ -19,7 +19,16 @@ export function ChatHistoryPanel({
   const [edit, setEdit] = useState('')
   const [title, change] = useState('')
   const [deleting, confirm] = useState('')
-  const matches = threads.filter((t) => t.title.toLowerCase().includes(filter.toLowerCase().trim()))
+  const term = filter.trim().toLocaleLowerCase('id')
+  const match = (s: string) => s.toLocaleLowerCase('id').includes(term)
+  const matches = threads.filter(
+    (t) =>
+      !term ||
+      match(t.title) ||
+      t.turns.some(
+        (turn) => match(turn.question) || match(turn.answer) || turn.attachments?.some(match),
+      ),
+  )
   return (
     <div className="chat-history">
       <div className="row">
@@ -63,14 +72,14 @@ export function ChatHistoryPanel({
             type="search"
             aria-label="Cari obrolan"
             value={filter}
-            placeholder="Cari obrolan"
+            placeholder="Cari judul, pesan, atau lampiran"
             onChange={(e) => search(e.target.value)}
           />
         </label>
       )}
       {!matches.length && (
         <p className="small">
-          {threads.length ? 'Judul tidak ditemukan.' : 'Obrolan pertama Anda akan muncul di sini.'}
+          {threads.length ? 'Obrolan tidak ditemukan.' : 'Obrolan pertama Anda akan muncul di sini.'}
         </p>
       )}
       {matches.map((t) => (

@@ -124,7 +124,7 @@ export function encodeAdaptive(value: Adaptive) {
 }
 
 export const menuLabels = {
-  dashboard: 'Dasbor',
+  dashboard: 'Beranda',
   projects: 'Proyek',
   'my-tasks': 'Tugas saya',
   team: 'Beban tim',
@@ -137,7 +137,9 @@ export const menuLabels = {
 export type MenuTerms = Partial<Record<Page, string>>
 export type Appearance = { revision: number; mode: Mode; reading: string; labels: MenuTerms }
 
-export function normalizedLabels(input: unknown): MenuTerms | undefined {
+const labelKey = (name: string) => name.normalize('NFKC').toLocaleLowerCase('id')
+
+function validateLabels(input: unknown, defaults: typeof menuLabels): MenuTerms | undefined {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return
   const result: MenuTerms = {}
   const used = new Set(['analisis', 'notifikasi', 'pengaturan', 'profil saya', 'lainnya', 'cari'])
@@ -146,12 +148,34 @@ export function normalizedLabels(input: unknown): MenuTerms | undefined {
     const raw = (input as MenuTerms)[key] ?? ''
     if (typeof raw !== 'string' || raw.length > 22 || /[\p{Cc}\p{Cf}]/u.test(raw)) return
     const label = raw.trim().replace(/\s+/gu, ' ')
-    const name = (label || menuLabels[key]).normalize('NFKC').toLocaleLowerCase('id')
+    const name = labelKey(label || defaults[key])
     if (used.has(name)) return
     used.add(name)
-    if (label && label !== menuLabels[key]) result[key] = label
+    if (label && label !== defaults[key]) result[key] = label
   }
   return result
+}
+
+export function normalizedLabels(input: unknown) {
+  return validateLabels(input, menuLabels)
+}
+
+// Only previously saved menus may reclaim the new home label from another item.
+export function savedLabels(input: unknown): MenuTerms | undefined {
+  const previous = validateLabels(input, { ...menuLabels, dashboard: 'Dasbor' })
+  if (!previous || previous.dashboard) return normalizedLabels(input)
+  const conflict = (Object.keys(menuLabels) as (keyof typeof menuLabels)[]).find(
+    (key) => labelKey(previous[key] ?? '') === labelKey(menuLabels.dashboard),
+  )
+  if (!conflict) return previous
+  delete previous[conflict]
+  const reset = normalizedLabels(previous)
+  if (reset) return reset
+  // Another custom label can already occupy the restored default.
+  for (let n = 2; n <= Object.keys(menuLabels).length + 1; n++) {
+    const next = normalizedLabels({ ...previous, [conflict]: menuLabels[conflict] + ' ' + n })
+    if (next) return next
+  }
 }
 
 export function parseAppearance(value: unknown): Appearance | undefined {

@@ -15,6 +15,9 @@ import {
   ChevronLeft,
   MessageCircle,
 } from 'lucide-react'
+import { BookOpen, ScanLine, ArrowRight } from 'lucide-react'
+import { KnowledgePanel, type Focus } from './knowledge/KnowledgePanel'
+import { knowledgeAnswer, type KnowledgeAction } from './knowledge/answer'
 import { AssistantActions, localAction } from './AssistantActions'
 import { ChatHistoryPanel } from './ChatHistoryPanel'
 import {
@@ -40,8 +43,11 @@ function messagesFor(turns: ChatTurn[], question: string, projectId?: string) {
       messages.length = 0
       continue
     }
-    if (t.model !== 'TeamOur')
-      messages.push({ role: 'user', content: t.question }, { role: 'assistant', content: t.answer })
+    if (t.model === 'TeamOur') {
+      messages.length = 0
+      continue
+    }
+    messages.push({ role: 'user', content: t.question }, { role: 'assistant', content: t.answer })
   }
   messages.push({ role: 'user', content: question })
   return messages
@@ -82,8 +88,16 @@ export function Conversation({
   scope: string
   renderProject: (ask: () => void) => ReactNode
 }) {
-  const { db, project, tasks, adviceRevision } = useApp()
-  const [page, view] = useState<'chat' | 'history' | 'project'>('chat')
+  const session = useApp()
+  const { db, project, tasks, adviceRevision, projects } = session
+  const [page, view] = useState<'chat' | 'history' | 'project' | 'knowledge'>('chat')
+  const [focusArea, locate] = useState<Focus>({ type: 'learn', tab: 'analysis', scope: project?.id })
+  const [planDraft, setPlanDraft] = useState(false)
+  function learn(tab: Focus['tab'] = 'analysis', scope?: string) {
+    warn('')
+    locate({ type: 'learn', tab, scope })
+    view('knowledge')
+  }
   const [threads, list] = useState<ChatThread[]>([]),
     [id, select] = useState('')
   const [ready, loaded] = useState(false),
@@ -94,18 +108,26 @@ export function Conversation({
   const [files, attach] = useState<ChatFile[]>([]),
     [reading, read] = useState(false)
   const [pending, wait] = useState(''),
-    [action, suggest] = useState<string>()
+    [action, suggest] = useState<string | KnowledgeAction>()
   const [checked, include] = useState(false),
     [drag, dragging] = useState(false)
   const editor = useRef<HTMLTextAreaElement>(null),
     fileInput = useRef<HTMLInputElement>(null)
   const output = useRef<HTMLDivElement>(null),
     request = useRef<AbortController | null>(null)
-  const thread = threads.find((t) => t.id === id),
+  const visible = new Set(projects.map((p) => p.id))
+  const available = threads.filter((t) =>
+    t.turns.every(
+      (turn) =>
+        (!turn.projectId || visible.has(turn.projectId)) &&
+        (!turn.sources || turn.sources.every((key) => visible.has(key))),
+    ),
+  )
+  const thread = available.find((t) => t.id === id),
     turns = thread?.turns ?? []
   const stats = counts(tasks)
   const question = draft.trim() || (files.length ? 'Jelaskan isi lampiran ini.' : '')
-  const command = !files.length && localAction(question)
+  const command = !planDraft && !files.length && localAction(question)
   const withCounts = !!(checked && project && !db.archived)
   const busy = !!pending || reading
   const focus = () => requestAnimationFrame(() => editor.current?.focus({ preventScroll: true }))
@@ -133,7 +155,13 @@ export function Conversation({
     }
   }, [scope])
   useEffect(() => {
-    if (page === 'chat' && output.current) output.current.scrollTop = output.current.scrollHeight
+    if (page !== 'chat' || !output.current) return
+    const el = output.current
+    const last = Array.from(el.querySelectorAll<HTMLElement>('.chat-turn')).at(-1)
+    el.scrollTop = el.scrollHeight
+    if (!pending && last && last.getBoundingClientRect().top < el.getBoundingClientRect().top - 10) {
+      el.scrollTop += last.getBoundingClientRect().top - el.getBoundingClientRect().top - 10
+    }
   }, [page, id, pending, turns.length, action, ready])
   useLayoutEffect(() => {
     const el = editor.current
@@ -151,6 +179,13 @@ export function Conversation({
     void saveChat(scope, t).catch(() => volatile(true))
   }
   function switchTo(next = '') {
+    if (draft || files.length) {
+      view('chat')
+      focus()
+      warn('Draf tetap di sini. Kirim atau kosongkan draf dan lampiran sebelum beralih.')
+      return
+    }
+    setPlanDraft(false)
     stop()
     select(next)
     view('chat')
@@ -167,7 +202,13 @@ export function Conversation({
       if (key) await deleteChat(scope, key)
       else await clearChats(scope)
       list((rows) => (key ? rows.filter((t) => t.id !== key) : []))
-      if (!key || key === id) switchTo()
+      if (!key || key === id) {
+        select('')
+        suggest(undefined)
+        include(false)
+        view('chat')
+        focus()
+      }
     } catch {
       warn('Riwayat belum terhapus. Coba lagi.')
     }
@@ -190,7 +231,13 @@ export function Conversation({
       read(false)
     }
   }
-  async function send(message = question, useStats = withCounts, attachments = files, retry = false) {
+  async function send(
+    message = question,
+    useStats = withCounts,
+    attachments = files,
+    retry = false,
+    external = false,
+  ) {
     if (busy || !ready || !message) return
     warn('')
     copy(-1)
@@ -199,7 +246,7 @@ export function Conversation({
       attachments.some((f) => f.kind === 'text' && /\bsk-[a-z\d_-]{18,}/i.test(f.text))
     )
       return warn('Hapus kunci akses dari pesan atau berkas sebelum mengirim.')
-    const dest = !attachments.length && localAction(message)
+    const dest = !external && !planDraft && !attachments.length && localAction(message)
     if (dest) {
       suggest(dest)
       write('')
@@ -207,31 +254,39 @@ export function Conversation({
     }
     suggest(undefined)
     const history = retry ? turns.slice(0, -1) : turns
-    const projectId = useStats ? project?.id : undefined
-    const messages = messagesFor(history, message, projectId)
+    const local =
+      !external && !attachments.length && !retry && !planDraft
+        ? knowledgeAnswer(message, session)
+        : undefined
+    const projectId = useStats && !local ? project?.id : undefined
+    const messages = messagesFor(external ? [] : history, message, projectId)
     const controller = new AbortController()
     const signal = controller.signal
     request.current = controller
     wait(message)
     try {
-      const result = shared
-        ? await api<{ text: string; model: string; action?: string }>(
-            'chat',
-            { messages, attachments, projectId, revision: adviceRevision },
-            signal,
-          )
-        : await chatRequest({ messages, attachments, stats: useStats ? stats : undefined }, signal)
+      const result = local
+        ? { ...local, model: 'TeamOur' }
+        : shared
+          ? await api<{ text: string; model: string; action?: string }>(
+              'chat',
+              { messages, attachments, projectId, revision: adviceRevision },
+              signal,
+            )
+          : await chatRequest({ messages, attachments, stats: useStats ? stats : undefined }, signal)
       if (signal.aborted) return
       const turn: ChatTurn = {
         question: message,
         answer: result.text,
         model: result.model,
+        sources: local?.sources,
+        recorded: local ? Date.now() : undefined,
         withCounts: !!projectId,
         projectId,
         attachments: attachments.map((f) => f.name),
       }
       const next = {
-        id: id || uid(),
+        id: thread?.id || uid(),
         title: thread?.title || message.replace(/\s+/g, ' ').slice(0, 60),
         turns: [...history, turn].slice(-100),
         updatedAt: Date.now(),
@@ -240,6 +295,7 @@ export function Conversation({
       select(next.id)
       write('')
       attach([])
+      setPlanDraft(false)
       suggest(result.action)
     } catch (e) {
       if (!signal.aborted)
@@ -266,6 +322,17 @@ export function Conversation({
   }
   const canSend = ready && !busy && !!question
   const blocked = !!draft || !!files.length
+  function prepare(message: string) {
+    if (blocked) {
+      view('chat')
+      warn('Selesaikan draf atau lepas lampiran sebelum membuat rencana.')
+      focus()
+      return
+    }
+    switchTo()
+    setPlanDraft(true)
+    write(message)
+  }
   return (
     <div
       className="assistant conversation"
@@ -307,6 +374,16 @@ export function Conversation({
               <ListChecks size={17} />
               Proyek
             </button>
+            <button
+              className="text-link chat-knowledge"
+              aria-label="Smart Knowledge"
+              title="Smart Knowledge"
+              disabled={!ready || busy}
+              onClick={() => learn('analysis', project?.id)}
+            >
+              <BookOpen size={17} />
+              <span>Smart Knowledge</span>
+            </button>
           </>
         )}
         <button
@@ -325,18 +402,22 @@ export function Conversation({
         </p>
       )}
       {page === 'history' ? (
-        <ChatHistoryPanel {...{ threads, current: id, select: switchTo, rename: persist, remove }} />
+        <ChatHistoryPanel
+          {...{ threads: available, current: id, select: switchTo, rename: persist, remove }}
+        />
+      ) : page === 'knowledge' ? (
+        <KnowledgePanel initial={focusArea} prepare={prepare} />
       ) : page === 'project' ? (
         renderProject(() => {
           const msg = 'Berdasarkan statistik ini, apa yang perlu saya prioritaskan hari ini?'
           view('chat')
-          include(true)
           if (blocked) {
             warn('Kirim atau kosongkan draf sebelum meminta saran.')
             return
           }
+          include(true)
           write(msg)
-          void send(msg, true, [])
+          void send(msg, true, [], false, true)
         })
       ) : (
         <>
@@ -347,16 +428,36 @@ export function Conversation({
                   <MessageCircle size={29} />
                 </span>
                 <h3>Apa yang bisa saya bantu?</h3>
-                <p>Tanyakan apa saja, kirim tangkapan layar, atau bahas dokumen.</p>
+                <p>Tanya tentang pekerjaan, kirim dokumen, atau tempel tangkapan layar.</p>
+                <button
+                  className="sk-entry"
+                  type="button"
+                  disabled={!ready || busy}
+                  onClick={() => learn('analysis', project?.id)}
+                >
+                  <ScanLine size={22} />
+                  <span>
+                    <strong>Smart Knowledge</strong>
+                    <small>Periksa proyek dan temukan solusinya</small>
+                  </span>
+                  <ArrowRight size={17} />
+                </button>
                 <div className="conversation-examples">
-                  {['Buka laporan', 'Buat tugas', 'Buka pencarian'].map((label) => (
+                  {['Cek semua proyek', 'Cek beban tim', 'Panduan fitur'].map((label) => (
                     <button
                       type="button"
                       key={label}
                       className="text-link"
                       onClick={() => {
-                        write(label)
-                        focus()
+                        if (blocked) {
+                          warn('Selesaikan draf atau lepas lampiran terlebih dahulu.')
+                          return
+                        }
+                        if (label === 'Panduan fitur') learn('guides')
+                        else {
+                          write(label)
+                          focus()
+                        }
                       }}
                     >
                       {label}
@@ -379,7 +480,14 @@ export function Conversation({
                 <Reply text={t.answer} />
                 <div className="answer-actions">
                   <small>
-                    {t.model}
+                    {t.model === 'TeamOur' ? 'Smart Knowledge' : t.model}
+                    {t.recorded
+                      ? ' · ' +
+                        new Date(t.recorded).toLocaleString('id-ID', {
+                          dateStyle: 'short',
+                          timeStyle: 'short',
+                        })
+                      : ''}
                     {t.withCounts ? ' · Statistik proyek' : ''}
                   </small>
                   <button
@@ -394,6 +502,7 @@ export function Conversation({
                     !busy &&
                     !action &&
                     !blocked &&
+                    t.model !== 'TeamOur' &&
                     !t.attachments?.length &&
                     t.projectId === (withCounts ? project?.id : undefined) && (
                       <button
@@ -416,14 +525,20 @@ export function Conversation({
                 </span>
               </div>
             )}
-            {action && (
-              <AssistantActions
-                action={action}
-                clear={() => {
-                  suggest(undefined)
-                  focus()
-                }}
-              />
+            {action && typeof action !== 'string' && action.type === 'learn' ? (
+              <button className="btn" onClick={() => learn(action.tab, action.scope)}>
+                Buka Smart Knowledge
+              </button>
+            ) : (
+              action && (
+                <AssistantActions
+                  action={action}
+                  clear={() => {
+                    suggest(undefined)
+                    focus()
+                  }}
+                />
+              )
             )}
           </div>
           {drag && <div className="chat-drop">Lepas untuk melampirkan</div>}
@@ -479,6 +594,7 @@ export function Conversation({
               onChange={(e) => {
                 suggest(undefined)
                 write(e.target.value)
+                if (!e.target.value) setPlanDraft(false)
                 warn('')
               }}
               onPaste={(e) => {
@@ -560,13 +676,15 @@ export function Conversation({
             </div>
           </form>
           <p className="chat-privacy">
-            {command
-              ? 'Anda akan diminta menyetujui tindakan ini.'
-              : files.length
-                ? 'Dattio menerima pesan dan lampiran saat dikirim.'
-                : db.id === 'lab'
-                  ? 'Dattio memproses pesan. Riwayat terlihat di akun demo ini.'
-                  : 'Pesan diproses oleh Dattio. Riwayat di peramban ini.'}
+            {planDraft
+              ? 'Draf rencana · Dattio menerima isi pesan saat dikirim.'
+              : command
+                ? 'Anda akan diminta menyetujui tindakan ini.'
+                : files.length
+                  ? 'Dattio menerima pesan dan lampiran saat dikirim.'
+                  : db.id === 'lab'
+                    ? 'Analisis lokal atau Dattio. Riwayat terlihat di akun demo ini.'
+                    : 'Analisis lokal atau Dattio. Riwayat di peramban ini.'}
           </p>
         </>
       )}

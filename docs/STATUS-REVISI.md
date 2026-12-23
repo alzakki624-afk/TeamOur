@@ -41,7 +41,7 @@ Dokumen ini mendampingi audit awal. Nomor temuan tetap sama agar perubahan bisa 
 
 ## Menjalankan pemeriksaan
 
-Sebanyak 47 uji logika dan satu skenario integrasi server lulus. Pengujian tambahan di Firefox dan WebKit mencakup masuk, panel tugas pada lebar 390 piksel dan angka dasbor pada lebar 1440 piksel. Angka uji perangkat seluler berasal dari simulasi ukuran layar.
+Sebanyak 47 uji logika dan satu skenario integrasi server lulus. Pengujian tambahan di Firefox dan WebKit mencakup masuk, panel tugas pada lebar 390 piksel dan angka beranda pada lebar 1440 piksel. Angka uji perangkat seluler berasal dari simulasi ukuran layar.
 
 Papan juga diuji dengan data sintetis 100, 500, dan 1.000 tugas. Pada 1.000 tugas, 418 bukti dan 834 aktivitas, 72 kartu tampil pada pemuatan awal. Tiga percobaan membuka detail di Chrome lokal memerlukan 254, 272 dan 174 milidetik. Pengukuran bergantung pada komputer penguji serta beban sistem.
 
@@ -61,4 +61,4 @@ npm run test:e2e
 
 Untuk mengulang pengukuran tata letak dan kontras, mulai pratinjau dengan `npm run preview`. Di terminal kedua, jalankan `npm run test:layout` lalu `npm run test:contrast`. Jika alamat pratinjau berbeda dari http://127.0.0.1:4173/, tetapkan `TEST_URL` ke alamat yang ditampilkan, termasuk garis miring terakhir. Hasil disimpan di folder `test-results`.
 
-Uji kontras mengambil sampel latar dari hasil render dengan teks disembunyikan, lalu membandingkan luminansinya dengan warna teks dari CSS. Pada 23 Desember 2026, pengukuran mencakup Masuk, Daftar, demo, dasbor, proyek, beban tim, laporan, pengaturan dan profil. Pada lebar 320, 390 dan 1366 piksel dalam Clear dan Tinted, 1.876 sampel teks memenuhi ambang yang diuji. Rasio terendah pada titik sampel adalah 5,33 banding 1. Pengukuran tidak mencakup setiap kombinasi preferensi.
+Uji kontras mengambil sampel latar dari hasil render dengan teks disembunyikan, lalu membandingkan luminansinya dengan warna teks dari CSS. Pada 23 Desember 2026, pengukuran mencakup Masuk, Daftar, demo, beranda, proyek, beban tim, laporan, pengaturan dan profil. Pada lebar 320, 390 dan 1366 piksel dalam Clear dan Tinted, 1.876 sampel teks memenuhi ambang yang diuji. Rasio terendah pada titik sampel adalah 5,33 banding 1. Pengukuran tidak mencakup setiap kombinasi preferensi.

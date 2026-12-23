@@ -1,7 +1,7 @@
 [
   {
     "id": "D001",
-    "change": "Fokus menjadi dasbor awal dengan sorotan prioritas, antrean tindakan dan dua bagian yang dibuka saat diperlukan. Pilihan Lengkap disimpan per akun dan ruang.",
+    "change": "Fokus menjadi beranda awal dengan sorotan prioritas, antrean tindakan dan dua bagian yang dibuka saat diperlukan. Pilihan Lengkap disimpan per akun dan ruang.",
     "test": "Uji briefing untuk ketiga peran dan tombol beralih ke Lengkap.",
     "status": "Revisi"
   },

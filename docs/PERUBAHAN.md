@@ -2,6 +2,14 @@
 
 Revisi 23 Desember 2026
 
+## Beranda dan Smart Knowledge
+
+- Menu utama bernama **Beranda**. Tautan `#/app/dashboard` dan pengaturan label kustom tetap berfungsi.
+- Buka **AI** dari kapsul atas. Pilih **Smart Knowledge** atau ketik "Cek semua proyek". Gunakan **Proyek** untuk memilih cakupan, mencari temuan dan memeriksa tindakan. Pilih **Panduan** untuk 45 topik penggunaan sesuai hak akses. Pilih **Sistem** untuk melihat status akses, proyek, penyimpanan, koneksi perangkat, notifikasi dan riwayat aktivitas.
+- Untuk melihat sumber, buka temuan dan tinjau tindakan. Persetujuan membuka halaman, rincian atau formulir yang tersedia bagi akun tersebut. Simpan perubahan sendiri dan ulangi pemeriksaan untuk melihat hasil terkini. Jawaban lama di riwayat mencerminkan waktu pemeriksaan.
+- Progres utama dihitung dari jumlah tugas utama terverifikasi dibagi jumlah tugas utama dalam cakupan. Pemeriksaan waktu dan hambatan juga menilai subtugas. Perkiraan beban memperhitungkan tugas aktif lintas proyek yang terlihat. Kehadiran bukti dan kesesuaian statusnya belum menjamin mutu pekerjaan.
+- Pemeriksaan lokal berjalan tanpa kuota percakapan. Riwayat mencatat hasil lokal di perangkat, terpisah dari konteks yang dikirim ke Dattio. Pertanyaan umum, permintaan yang tidak dikenali dan lampiran memakai layanan daring. Di **Susun rencana**, baca angka ringkasan sebelum membuat draf. Draf tersebut dikirim hanya jika pengguna menekan Kirim.
+
 ## Akses akun dan tata letak
 
 - Masuk dengan email dan kata sandi yang terdaftar di peramban ini. Buka **Daftar** untuk ruang baru atau **Buka demo** untuk data contoh. Menu avatar dan **Profil saya** menyediakan tombol **Keluar**.
@@ -10,7 +18,7 @@ Revisi 23 Desember 2026
 - **Profil saya** memuat nama, foto, deskripsi diri, keterampilan dan ringkasan pekerjaan. Anggota tim dapat mencari deskripsi di daftar anggota. Panel meminta konfirmasi saat menutup draf yang belum disimpan. **Pengaturan** berisi tampilan, notifikasi dan data. Asisten dan notifikasi terbuka dari bilah atas.
 
 - Pada layar mulai 1024 piksel dengan penunjuk presisi, skala 80%, 90% dan 100% berlaku untuk ruang kerja dan seluruh dialog. Lebar panel standar mengikuti skala menjadi 448, 504 atau 560 piksel. Di ponsel, panel menyesuaikan tinggi yang tersedia saat papan ketik muncul.
-- Masuk dan Daftar memakai pratinjau dasbor, papan dan risiko dari ruang contoh. Geser atau pilih panah untuk melihat contoh lain.
+- Masuk dan Daftar memakai pratinjau beranda, papan dan risiko dari ruang contoh. Geser atau pilih panah untuk melihat contoh lain.
 - Buka **Profil saya** lalu **Keamanan akun** untuk mengganti kata sandi atau membuat kode pemulihan sekali pakai. Simpan kode di luar peramban. Kode baru menggantikan kode sebelumnya. Perubahan kata sandi mengakhiri sesi lama di tab lain.
 - **Laporan** memuat **Waktu tinjauan** bila proyek memiliki bukti. Buka untuk melihat masa tunggu, peninjau yang sedang bertugas, dan pekerjaan yang bisa berjalan setelah bukti diterima. Median dihitung dari waktu kirim hingga keputusan pertama, termasuk malam dan hari libur.
 
@@ -42,7 +50,7 @@ Di Laporan, gunakan panel evaluasi untuk rapat dan ketepatan waktu. Penanda rapa
 ## Tinjauan navigasi dan alur kerja
 
 - Pencarian global dari Dynamic Island terbuka di tengah atas desktop. Panel lain tetap muncul dari samping, atau dari bawah di ponsel. Bilah gulir disembunyikan meski preferensi lama meminta bilah terlihat.
-- Dasbor mengenali label tindakan dalam pencarian dan mempertahankan kueri ketika jendela dipersempit. Pencarian global mencakup nama tahap.
+- Beranda mengenali label tindakan dalam pencarian dan mempertahankan kueri ketika jendela dipersempit. Pencarian global mencakup nama tahap.
 - Linimasa menggunakan lebar kolom terpisah dari skala huruf. Laporan, bukti dan analisis menyusun ulang konten saat huruf diperbesar.
 - Perbandingan pemulihan menyatukan tanggal jika seluruh pilihan memiliki tenggat, akhir jalur dan selisih yang sama. Periksa rincian sebelum menyetujui opsi.
 - Pemeriksaan otomatis tata letak juga mengukur ukuran huruf tombol dan status bilah gulir pada kontainer utama.

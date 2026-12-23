@@ -819,13 +819,13 @@ export function Landing({ navigate }: PublicProps) {
           </div>
         </div>
         <button className="glass hero-demo" aria-haspopup="dialog" onClick={() => zoom(true)}>
-          <span className="preview-label">Pratinjau dasbor</span>
-          <Preview name="demo" theme={theme} alt="Dasbor Project Aurora" />
+          <span className="preview-label">Pratinjau beranda</span>
+          <Preview name="demo" theme={theme} alt="Beranda Project Aurora" />
           <span>Perbesar contoh</span>
         </button>
         {preview && (
           <Sheet
-            title="Dasbor Project Aurora"
+            title="Beranda Project Aurora"
             onClose={() => zoom(false)}
             footer={
               <button className="btn primary" onClick={login}>

@@ -34,7 +34,7 @@ for (const role of ['Pemilik', 'Pengelola proyek', 'Anggota']) {
   })
 }
 
-test('Dasbor mempertahankan cakupan dan urutan panel saat ukuran layar berubah', async ({ page }) => {
+test('Beranda mempertahankan cakupan dan urutan panel saat ukuran layar berubah', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 })
   await start(page, 'Pengelola proyek')
   const area = (selector: string) =>

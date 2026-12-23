@@ -91,7 +91,7 @@ export function Briefing({
           <button
             className="text-link switch-brief"
             onClick={changeView}
-            title="Beralih ke dasbor lengkap"
+            title="Beralih ke beranda lengkap"
           >
             <PanelsTopLeft size={16} /> Lengkap
           </button>
@@ -148,7 +148,7 @@ export function Briefing({
         onDate={(date) => go('activity', activityTarget(date, db.id, project.id))}
       />
       <section className="brief-table glass">
-        <div className="brief-nav" role="group" aria-label="Bagian dasbor">
+        <div className="brief-nav" role="group" aria-label="Bagian beranda">
           {choices.map(([id, label]) => (
             <button
               type="button"

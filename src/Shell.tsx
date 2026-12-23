@@ -108,7 +108,7 @@ const screens = {
 }
 type Item = [Page, string, LucideIcon, string?]
 const first: Item[] = [
-  ['dashboard', 'Dasbor', House],
+  ['dashboard', 'Beranda', House],
   ['projects', 'Proyek', FolderKanban],
   ['my-tasks', 'Tugas saya', ClipboardCheck],
   ['team', 'Beban tim', Users],
@@ -433,7 +433,7 @@ function SideNav() {
       <header className="desk-bar" data-compact={small}>
         <div className="bar-leading">
           <div className="desk-mark">
-            <button onClick={() => go('dashboard')} aria-label="Dasbor TeamOur">
+            <button onClick={() => go('dashboard')} aria-label="Beranda TeamOur">
               <Brand />
             </button>
             <button
@@ -464,7 +464,7 @@ function SideNav() {
         <Navigation />
       </aside>
       <header ref={header} className="mobile-header" data-compact={small}>
-        <button onClick={() => go('dashboard')} aria-label="Dasbor TeamOur">
+        <button onClick={() => go('dashboard')} aria-label="Beranda TeamOur">
           <Brand />
         </button>
         <div className="row">
@@ -732,7 +732,7 @@ export function Shell(props: ShellProps) {
                   Periksa akun
                 </button>
                 <button className="btn ghost" onClick={() => go('dashboard')}>
-                  Kembali ke dasbor
+                  Kembali ke beranda
                 </button>
               </div>
             }

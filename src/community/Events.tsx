@@ -664,7 +664,7 @@ function History({
                   </button>
                 ) : (
                   <button className="btn" onClick={() => go('dashboard')}>
-                    Buka dasbor
+                    Buka beranda
                   </button>
                 )
               }

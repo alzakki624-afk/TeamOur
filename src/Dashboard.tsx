@@ -1353,7 +1353,7 @@ export function Dashboard() {
                 className="btn switch-brief"
                 onClick={changeView}
                 title={
-                  focused ? 'Kembali ke dasbor lengkap' : 'Tampilkan pekerjaan utama dan lipat rincian'
+                  focused ? 'Kembali ke beranda lengkap' : 'Tampilkan pekerjaan utama dan lipat rincian'
                 }
               >
                 {focused ? <PanelsTopLeft size={17} /> : <Scan size={17} />}{' '}

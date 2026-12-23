@@ -1,0 +1,409 @@
+.conversation .chat-toolbar {
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.conversation .chat-toolbar .text-link {
+  padding-inline: 10px;
+}
+.chat-toolbar .chat-knowledge {
+  margin-left: auto;
+}
+.chat-toolbar:has(.chat-knowledge) .icon-btn {
+  margin-left: 0;
+}
+.sk-entry,
+.sk-compare {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 14px;
+  max-width: 100%;
+  line-height: 1.45;
+  min-height: 44px;
+}
+.sk-entry {
+  margin-top: 6px;
+  border-radius: 16px;
+  width: min(100%, 365px);
+  padding: 16px;
+  color: var(--text);
+  background: linear-gradient(155deg, var(--ice), transparent), var(--soft);
+  border: 1px solid var(--edge);
+  box-shadow:
+    var(--rim),
+    0 5px 14px -8px #11263755;
+}
+.sk-entry span,
+.sk-compare span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sk-entry small,
+.sk-panel small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--caption);
+  font-weight: 500;
+  line-height: 1.55;
+}
+.sk-entry:enabled:is(:hover, :active),
+.sk-compare:enabled:is(:hover, :active),
+.conversation .sk-panel button[aria-pressed='true'] {
+  background: var(--action);
+  box-shadow: var(--action-rim);
+  color: white;
+}
+.sk-entry:enabled:is(:hover, :active) small,
+.sk-compare:enabled:is(:hover, :active) small {
+  color: inherit;
+}
+.sk-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 12px;
+  padding-top: 16px;
+}
+.sk-heading,
+.sk-tabs,
+.sk-tools,
+.sk-count,
+.sk-lead,
+.sk-options {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sk-heading,
+.sk-tabs {
+  margin-inline: var(--pad);
+}
+.sk-heading h3 {
+  font-size: var(--section);
+  margin: 0;
+}
+.sk-heading small {
+  margin-left: auto;
+}
+.sk-tabs {
+  background: var(--soft);
+  padding: 3px;
+  box-shadow: var(--rim);
+  border-radius: 25px;
+  gap: 2px;
+}
+.conversation .sk-tabs .text-link {
+  flex: 1 0 auto;
+  padding-inline: 6px;
+  min-width: 0;
+  gap: 6px;
+}
+.sk-content {
+  display: flex;
+  gap: 12px;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--pad) var(--pad);
+  scroll-padding-block: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.sk-content > * {
+  flex-shrink: 0;
+  min-width: 0;
+}
+.sk-panel svg,
+.sk-entry svg {
+  flex: none;
+}
+.sk-scope {
+  display: grid;
+  gap: 5px;
+  font-size: var(--label);
+  font-weight: 600;
+}
+.sk-scope select,
+.sk-filter input,
+.sk-export textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  font: inherit;
+  color: var(--text);
+  background: var(--ice);
+  border: 1px solid var(--input-edge);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.sk-filters select {
+  display: none;
+}
+.sk-filter {
+  min-width: 0;
+  position: relative;
+}
+.sk-stats progress {
+  appearance: none;
+  border: 0;
+  background: var(--line);
+}
+.sk-stats progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.sk-stats progress::-webkit-progress-value {
+  background: var(--text);
+  border-radius: 6px;
+}
+.sk-stats progress::-moz-progress-bar {
+  background: var(--text);
+  border-radius: 6px;
+}
+.sk-filter svg {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.sk-filter input {
+  padding-left: 38px;
+}
+.sk-stats,
+.sk-export {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 15px;
+  background: linear-gradient(145deg, var(--ice), transparent), var(--soft);
+  box-shadow: var(--rim);
+}
+.sk-stats progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 8px;
+  accent-color: var(--text);
+  overflow: hidden;
+}
+.sk-lead,
+.sk-count {
+  justify-content: space-between;
+  font-size: var(--label);
+  color: var(--muted);
+}
+.sk-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  font-size: var(--caption);
+  color: var(--muted);
+}
+.sk-metrics b {
+  display: block;
+  font-size: 1.25rem;
+  color: var(--text);
+}
+.sk-panel summary {
+  cursor: pointer;
+}
+.sk-panel .sk-stats summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  min-height: 36px;
+  font-size: var(--label);
+}
+.sk-stats summary::before {
+  content: '+';
+}
+.sk-stats details[open] summary::before {
+  content: '-';
+}
+.sk-panel p {
+  margin: 6px 0;
+  font-size: var(--label);
+  line-height: 1.62;
+}
+.sk-options {
+  gap: 3px;
+}
+.conversation .sk-options .text-link {
+  padding-inline: 10px;
+  font-size: var(--caption);
+  min-height: 40px;
+}
+.sk-count {
+  font-size: var(--caption);
+}
+.sk-item,
+.sk-status {
+  border-top: 1px solid var(--line);
+  padding: 8px 0 0;
+}
+.sk-status {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+}
+.sk-status > svg {
+  margin-top: 4px;
+}
+.sk-item summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  list-style: none;
+  min-height: 45px;
+  font-weight: 650;
+}
+.sk-item summary::-webkit-details-marker {
+  display: none;
+}
+.sk-item summary span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.55;
+}
+.sk-item summary svg:last-child {
+  transition: transform 0.16s;
+}
+.sk-item[open] > summary svg:last-child {
+  transform: rotate(180deg);
+}
+.sk-item ol {
+  margin: 10px 0;
+  padding-left: 22px;
+  font-size: var(--label);
+}
+.sk-item li + li {
+  margin-top: 6px;
+}
+.sk-panel .sk-link {
+  background: var(--soft);
+  margin-top: 4px;
+}
+.sk-panel .assistant-permission {
+  margin-top: 10px;
+}
+.sk-compare {
+  width: 100%;
+  padding: 10px;
+  border-radius: 10px;
+}
+.sk-risk {
+  color: var(--red);
+}
+.sk-check,
+.sk-gap {
+  color: var(--amber);
+}
+.sk-strength {
+  color: var(--green);
+}
+.sk-tools > * {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+@media (max-width: 490px) {
+  .chat-toolbar .chat-knowledge span,
+  .sk-tabs svg {
+    display: none;
+  }
+  .conversation .chat-toolbar .text-link {
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .conversation .chat-knowledge {
+    width: 44px;
+  }
+  .sk-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .sk-metrics span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .sk-options {
+    display: none;
+  }
+  .sk-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+  .sk-filters select {
+    width: 100%;
+    min-width: 0;
+    display: block;
+    background: var(--ice);
+    border-radius: 10px;
+    min-height: 44px;
+    color: var(--text);
+    border: 1px solid var(--input-edge);
+    padding-left: 8px;
+    font-size: var(--label);
+  }
+  .sk-stats {
+    gap: 6px;
+    padding: 12px;
+  }
+  .sk-panel p,
+  .sk-panel small,
+  .chat-reply,
+  .chat-privacy {
+    font-weight: 500;
+  }
+  .sk-panel .sk-status strong {
+    font-weight: 650;
+  }
+  .sk-panel {
+    padding-top: 10px;
+    gap: 8px;
+  }
+  .sk-tabs {
+    gap: 0;
+  }
+  .sk-heading small {
+    display: none;
+  }
+  .sk-content {
+    gap: 10px;
+  }
+  .conversation .sk-panel .text-link {
+    min-height: 44px;
+  }
+  .sk-panel .sk-stats summary {
+    min-height: 44px;
+  }
+  .sk-filter input,
+  .sk-scope select {
+    font-size: 16px;
+  }
+  .sk-filter input::placeholder {
+    font-size: var(--label);
+  }
+}
+@media (max-height: 520px) {
+  .sk-heading {
+    display: none;
+  }
+  .sk-panel {
+    gap: 5px;
+    padding-top: 4px;
+  }
+  .sk-entry {
+    padding: 8px 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-item summary svg:last-child {
+    transition: none;
+  }
+}

@@ -8,7 +8,7 @@ import { seed } from './seed'
 
 describe('Perintah lokal asisten', () => {
   it.each([
-    ['Buka dasbor', 'dashboard'],
+    ['Buka beranda', 'dashboard'],
     ['Buka daftar proyek', 'projects'],
     ['Lihat tugas saya', 'my-tasks'],
     ['Tampilkan beban tim', 'team'],
@@ -29,7 +29,7 @@ describe('Perintah lokal asisten', () => {
     'Jangan buka laporan',
     'Tidak perlu buat tugas',
     'Bagaimana cara buka laporan?',
-    'Dia bilang buka dasbor.',
+    'Dia bilang buka beranda.',
     'Buka laporan dan buat proyek',
     'Buka laporan\nbuat tugas',
     'Buat tugas untuk anggota',

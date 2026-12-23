@@ -110,6 +110,10 @@ export default {
         }),
       )
     } catch (e) {
+      if (e.message === 'Tunggu sebentar, lalu kirim ulang pesan.')
+        return reply({ error: e.message }, 429)
+      if (e.message === 'Model gambar tidak tersedia.')
+        return reply({ error: 'Gambar belum dapat dibaca. Coba lagi nanti atau kirim teks.' }, 503)
       console.error('TeamOur', stage, e.name === 'TimeoutError' ? 'timeout' : 'failure')
       return reply(
         {

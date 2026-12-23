@@ -1,9 +1,15 @@
 import { useApp } from './app'
-import { canManageProject, type Session } from './model'
+import { diagnose } from './knowledge/diagnostics'
+import type { KnowledgeAction } from './knowledge/answer'
+import { canManageProject, type Page, type Session } from './model'
 import { isWritable } from './work/workflow'
 
 const destinations = {
-  dashboard: ['Dasbor', 'dashboard'],
+  dashboard: ['Beranda', 'dashboard', 'dasbor'],
+  intelligence: ['Pusat analisis', 'analisis'],
+  board: ['Papan', 'papan tugas', 'papan proyek'],
+  timeline: ['Linimasa', 'jadwal proyek', 'timeline'],
+  project: ['Rincian proyek', 'detail proyek', 'proyek ini'],
   projects: ['Proyek', 'daftar proyek', 'semua proyek'],
   'my-tasks': ['Tugas saya'],
   team: ['Beban tim', 'tim'],
@@ -36,11 +42,92 @@ export function localAction(message: string): string | undefined {
 
 type Preview = { message: string; approve?: () => void }
 
-function preview(action: string, session: Session): Preview {
+function smartPreview(action: KnowledgeAction, session: Session): Preview {
+  const { db, projects, me, go, open, canManage } = session
+  const unavailable = { message: 'Data atau akses berubah. Periksa kembali temuan di Smart Knowledge.' }
+  if (action.type === 'learn') return unavailable
+  const finding =
+    action.type === 'finding'
+      ? diagnose(
+          session,
+          action.scope,
+          action.subset ? new Set(action.subset) : undefined,
+        ).findings.find((f) => f.id === action.id)
+      : undefined
+  if (
+    action.type === 'finding' &&
+    (!finding || JSON.stringify(finding.target) !== JSON.stringify(action.target))
+  )
+    return unavailable
+  const target = action.type === 'task' ? { panel: 'task' as const, id: action.id } : finding?.target
+  const id = action.type === 'task' ? action.projectId : finding?.projectId
+  const p = projects.find((x) => x.id === id)
+  if (!target || (id && !p)) return unavailable
+  if ('panel' in target) {
+    const panel = target.panel
+    const key = target.id
+    if (panel === 'task') {
+      const task = db.tasks.find((t) => t.id === key && t.projectId === p?.id)
+      if (!task || !p) return unavailable
+      return {
+        message: 'Buka tugas "' + task.title + '" di ' + p.name + '?',
+        approve: () => open('task', task.id),
+      }
+    }
+    if (!canManage || db.archived || me.role === 'Member') return unavailable
+    if (panel === 'create-project') return preview(panel, session)
+    if (
+      !p ||
+      p.id !== key ||
+      !canManageProject(me, p) ||
+      p.status === 'Diarsipkan' ||
+      (panel === 'create-task' && !isWritable(p))
+    )
+      return unavailable
+    return {
+      message:
+        'Buka formulir ' +
+        (panel === 'create-task' ? 'tugas baru di ' : 'pengaturan proyek ') +
+        p.name +
+        '? Anda yang menentukan perubahan dan menyimpannya.',
+      approve: () => open(panel, p.id),
+    }
+  }
+  const { page, param } = target
+  const labels: Partial<Record<Page, string>> = {
+    project: 'rincian proyek',
+    projects: 'daftar proyek',
+    reports: 'laporan',
+    evidence: 'bukti',
+    team: 'beban tim',
+    risks: 'risiko',
+    workspace: 'ruang kerja',
+  }
+  if (!labels[page]) return unavailable
+  const item =
+    page === 'evidence'
+      ? db.tasks.find((t) => t.id === param?.split('~')[0] && t.projectId === id)
+      : undefined
+  if (page === 'evidence' && !item) return unavailable
+  const member = page === 'team' && param ? db.users.find((u) => u.id === param) : undefined
+  const name = item?.title ?? member?.name ?? (page === 'team' ? db.name : (p?.name ?? db.name))
+  return { message: 'Buka ' + labels[page] + ' untuk ' + name + '?', approve: () => go(page, param) }
+}
+
+function preview(action: string | KnowledgeAction, session: Session): Preview {
   const { db, me, sheet, go, open, canManage, project, projects } = session
   const user = db.users.find((member) => member.id === me.id)
   if (sheet?.type !== 'advice' || !user || user.pending || user.role !== me.role)
     return { message: 'Sesi tidak aktif. Masuk kembali untuk melanjutkan.' }
+  if (typeof action !== 'string') return smartPreview(action, session)
+  if (action === 'board' || action === 'timeline' || action === 'project') {
+    if (!project || !projects.some((p) => p.id === project.id))
+      return { message: 'Pilih proyek terlebih dahulu.' }
+    return {
+      message: 'Buka ' + destinations[action][0] + ' untuk ' + project.name + '?',
+      approve: () => go(action, project.id),
+    }
+  }
   if (action === 'create-task' || action === 'create-project') {
     if (db.archived) return { message: 'Ruang kerja ini sudah diarsipkan dan hanya dapat dibaca.' }
     if (!canManage || user.role === 'Member')
@@ -78,8 +165,15 @@ function preview(action: string, session: Session): Preview {
   }
 }
 
-export function AssistantActions({ action, clear }: { action: string; clear: () => void }) {
-  const { message, approve } = preview(action, useApp())
+export function AssistantActions({
+  action,
+  clear,
+}: {
+  action: string | KnowledgeAction
+  clear: () => void
+}) {
+  const session = useApp()
+  const { message, approve } = preview(action, session)
   return (
     <section className="assistant-permission" aria-label="Persetujuan tindakan">
       <p role="status">{message}</p>
@@ -92,8 +186,10 @@ export function AssistantActions({ action, clear }: { action: string; clear: () 
             type="button"
             className="btn primary"
             onClick={() => {
+              const current = preview(action, session)
+              if (!current.approve || current.message !== message) return
               clear()
-              approve()
+              current.approve()
             }}
           >
             Izinkan dan buka

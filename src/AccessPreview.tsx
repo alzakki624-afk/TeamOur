@@ -6,9 +6,9 @@ import { useSwipe } from './ui'
 const views = [
   {
     image: 'demo',
-    label: 'Dasbor',
+    label: 'Beranda',
     title: 'Lihat progres tim sekilas.',
-    alt: 'Dasbor aktivitas dan tugas Project Aurora',
+    alt: 'Beranda aktivitas dan tugas Project Aurora',
   },
   {
     image: 'tour-0',

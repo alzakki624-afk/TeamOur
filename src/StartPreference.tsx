@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useApp } from './app'
 import { read, remember } from './store'
 const pages = [
-  ['dashboard', 'Dasbor'],
+  ['dashboard', 'Beranda'],
   ['my-tasks', 'Tugas saya'],
   ['projects', 'Proyek'],
   ['evidence', 'Bukti'],

@@ -9,6 +9,7 @@ import {
   normalizedLabels,
   parseAdaptive,
   parseAppearance,
+  savedLabels,
   type Adaptive,
   type Appearance,
   type GlassControl,
@@ -82,7 +83,7 @@ function localLabels() {
   const [, space, user] = active.split('/').map(decodeURIComponent)
   const raw = valueFor(keyFor(labelsKey)) || read([labelsKey, space, user].join('.'))
   try {
-    return normalizedLabels(JSON.parse(raw || '{}')) ?? {}
+    return savedLabels(JSON.parse(raw || '{}')) ?? {}
   } catch {
     return {}
   }
@@ -114,7 +115,7 @@ function matches(value: Appearance) {
 
 export function receiveAppearance(value?: Appearance) {
   if (!active.startsWith('shared/')) return
-  const next = parseAppearance(value)
+  const next = value && parseAppearance({ ...value, labels: savedLabels(value.labels) })
   if (!next || (account && next.revision <= account.revision)) return
   account = next
   if (request) return

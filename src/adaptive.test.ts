@@ -13,7 +13,14 @@ import {
   setAppearanceSync,
   receiveAppearance,
 } from './adaptive'
-import { fontNames, glassControls, menuLabels, normalizedLabels, parseAppearance } from './appearance'
+import {
+  fontNames,
+  glassControls,
+  menuLabels,
+  normalizedLabels,
+  parseAppearance,
+  savedLabels,
+} from './appearance'
 
 describe('Preferensi tampilan adaptif', () => {
   it('mempertahankan pilihan sebelumnya dan mengisi nilai awal untuk bidang baru', () => {
@@ -123,6 +130,52 @@ describe('Preferensi tampilan adaptif', () => {
       const saved = { revision: 1, reading, mode: 'clear', labels: { activity: 'Catatan' } }
       expect(parseAppearance(saved)).toEqual(saved)
       expect(parseAdaptive(reading).favorite).toBe(favorite)
+    }
+  })
+  it('memulihkan label lama yang bertabrakan dengan Beranda hanya saat dibaca', () => {
+    expect(menuLabels.dashboard).toBe('Beranda')
+    const labels = Object.freeze({ projects: '  BERANDA ', team: 'Divisi' })
+    expect(savedLabels(labels)).toEqual({ team: 'Divisi' })
+    expect(savedLabels({ ...labels, dashboard: 'Dasbor' })).toEqual({ team: 'Divisi' })
+    expect(savedLabels({ ...labels, dashboard: 'Utama' })).toEqual({
+      dashboard: 'Utama',
+      projects: 'BERANDA',
+      team: 'Divisi',
+    })
+    expect(savedLabels({ ...labels, reports: 'Beranda' })).toBeUndefined()
+    expect(savedLabels({ ...labels, team: 'Catatan', reports: 'catatan' })).toBeUndefined()
+    expect(normalizedLabels(labels)).toBeUndefined()
+    expect(
+      parseAppearance({ revision: 2, mode: 'clear', reading: encodeAdaptive(parseAdaptive('')), labels }),
+    ).toBeUndefined()
+  })
+  it('mempertahankan nama lain jika nama bawaan yang dipulihkan sudah terpakai', () => {
+    const labels = { projects: 'Ｂｅｒａｎｄａ', team: 'Proyek', reports: 'Proyek 2' }
+    const restored = savedLabels(labels)
+    expect(restored).toEqual({ projects: 'Proyek 3', team: 'Proyek', reports: 'Proyek 2' })
+    expect(savedLabels(restored)).toEqual(restored)
+    expect(normalizedLabels(restored)).toEqual(restored)
+  })
+  it('menerima nama lama dari server tanpa menulis ulang atau melonggarkan validasi', () => {
+    const data = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => data.get(key),
+      setItem: (key: string, value: string) => data.set(key, value),
+    })
+    const request = vi.fn()
+    vi.stubGlobal('fetch', request)
+    const scope = appearanceScope('tim', 'maya', true)
+    const labels = { projects: 'Beranda', reports: 'Rekap' }
+    try {
+      activateAppearance(scope)
+      receiveAppearance({ revision: 1, mode: 'tinted', reading: encodeAdaptive(parseAdaptive('')), labels })
+      expect(data.get('teamour.terms.' + scope)).toBe('{"reports":"Rekap"}')
+      expect(data.get('teamour.mode.' + scope)).toBe('tinted')
+      expect(updateLabels(labels)).toBe(false)
+      expect(request).not.toHaveBeenCalled()
+    } finally {
+      activateAppearance('')
+      vi.unstubAllGlobals()
     }
   })
   it('menahan pilihan perangkat dan mengabaikan jawaban akun lama setelah berpindah', async () => {

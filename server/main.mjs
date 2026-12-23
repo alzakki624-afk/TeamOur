@@ -521,7 +521,7 @@ export async function start({
             requireThat(++guard.n <= 6, 'Coba kembali dalam satu menit.', 429)
           }
           if (lookup) {
-            const { models } = await catalog(request)
+            const { models } = await catalog(request, undefined, process.env.DATTIO_LEGACY === '1')
             checkCurrent()
             return send({ models: models.map(({ name, id }) => ({ name, available: !!id })) })
           }
