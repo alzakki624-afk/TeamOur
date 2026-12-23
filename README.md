@@ -20,7 +20,7 @@ Bilah kaca membentang dari kiri ke kanan dan merapat saat halaman digulir. Di de
 
 **Fokus** menampilkan progres, aktivitas dan pekerjaan proyek terpilih. Gunakan **Semua proyek** untuk memperluas antrean, atau **Lengkap** untuk membuka semua panel. Semua peran dapat membuka **Profil saya** untuk menyunting nama, foto, deskripsi diri dan keterampilan. Di **Tampilan adaptif**, sesuaikan tema, jenis dan ukuran huruf, jarak, transparansi, gerakan serta posisi menu samping. Tampilan demo disimpan per akun dan ruang di peramban ini. Pada layanan bersama, aktifkan **Sinkronkan tampilan antarperangkat** agar pilihan pribadi ikut dimuat saat Anda masuk di perangkat lain. Pilih contoh kegiatan Usaha, Organisasi atau Pendidikan lewat latihan interaktif pada Panduan demo.
 
-Lihat [catatan revisi, pengujian dan penggunaan Dattio](docs/PERUBAHAN.md). Buka asisten dari kapsul navigasi. Tulis “Buka laporan” untuk mencoba persetujuan tindakan tanpa kunci. Pilih Percakapan untuk pertanyaan umum atau Proyek untuk melihat prioritas. Dattio menerima hitungan proyek hanya atas pilihan pengguna.
+Lihat [catatan revisi, pengujian dan penggunaan Dattio](docs/PERUBAHAN.md). Buka asisten dari kapsul navigasi. Tulis “Buka laporan” untuk mencoba persetujuan tindakan tanpa kunci. Ketik pesan atau lampirkan berkas untuk bertanya. Pilih Proyek untuk melihat prioritas dan Riwayat untuk melanjutkan obrolan. Dattio menerima hitungan proyek hanya atas pilihan pengguna.
 
 ## 1. Ringkasan proyek
 

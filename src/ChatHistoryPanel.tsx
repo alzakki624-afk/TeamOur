@@ -1,0 +1,162 @@
+import { useState } from 'react'
+import { Pencil, Search, Trash2, MessageSquareText } from 'lucide-react'
+import type { ChatThread } from './chatHistory'
+
+export function ChatHistoryPanel({
+  threads,
+  current,
+  select,
+  rename,
+  remove,
+}: {
+  threads: ChatThread[]
+  current?: string
+  select: (id: string) => void
+  rename: (thread: ChatThread) => void
+  remove: (id?: string) => void
+}) {
+  const [filter, search] = useState('')
+  const [edit, setEdit] = useState('')
+  const [title, change] = useState('')
+  const [deleting, confirm] = useState('')
+  const matches = threads.filter((t) => t.title.toLowerCase().includes(filter.toLowerCase().trim()))
+  return (
+    <div className="chat-history">
+      <div className="row">
+        <h3>Riwayat</h3>
+        {!!threads.length && (
+          <button
+            className="text-link"
+            onClick={() => {
+              setEdit('')
+              confirm('all')
+            }}
+          >
+            Hapus semua
+          </button>
+        )}
+      </div>
+      <p className="small muted">
+        Tersimpan di peramban ini untuk akun dan ruang aktif. Maksimal 30 obrolan.
+      </p>
+      {deleting === 'all' && (
+        <div className="chat-confirm">
+          <p>Hapus semua obrolan di ruang ini dari peramban?</p>
+          <button className="btn" onClick={() => confirm('')}>
+            Batal
+          </button>
+          <button
+            className="btn primary"
+            onClick={() => {
+              remove()
+              confirm('')
+            }}
+          >
+            Hapus semua obrolan
+          </button>
+        </div>
+      )}
+      {!!threads.length && (
+        <label className="chat-filter">
+          <Search size={17} />
+          <input
+            type="search"
+            aria-label="Cari obrolan"
+            value={filter}
+            placeholder="Cari obrolan"
+            onChange={(e) => search(e.target.value)}
+          />
+        </label>
+      )}
+      {!matches.length && (
+        <p className="small">
+          {threads.length ? 'Judul tidak ditemukan.' : 'Obrolan pertama Anda akan muncul di sini.'}
+        </p>
+      )}
+      {matches.map((t) => (
+        <div key={t.id} className="chat-record" aria-current={current === t.id}>
+          {edit === t.id ? (
+            <form
+              className="chat-confirm"
+              onSubmit={(e) => {
+                e.preventDefault()
+                if (title.trim()) {
+                  rename({ ...t, title: title.trim() })
+                  setEdit('')
+                }
+              }}
+            >
+              <input
+                aria-label="Judul obrolan"
+                autoFocus
+                value={title}
+                maxLength={80}
+                onChange={(e) => change(e.target.value)}
+              />
+              <button type="button" className="btn" onClick={() => setEdit('')}>
+                Batal
+              </button>
+              <button type="submit" className="btn primary" disabled={!title.trim()}>
+                Simpan judul
+              </button>
+            </form>
+          ) : deleting === t.id ? (
+            <div className="chat-confirm">
+              <p>Hapus obrolan "{t.title}"?</p>
+              <button className="btn" onClick={() => confirm('')}>
+                Batal
+              </button>
+              <button
+                className="btn primary"
+                onClick={() => {
+                  remove(t.id)
+                  confirm('')
+                }}
+              >
+                Hapus
+              </button>
+            </div>
+          ) : (
+            <>
+              <button className="chat-link" onClick={() => select(t.id)} aria-label={t.title}>
+                <MessageSquareText size={17} />
+                <span>
+                  <strong>{t.title}</strong>
+                  <small>
+                    {new Date(t.updatedAt).toLocaleString('id-ID', {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    })}
+                  </small>
+                </span>
+              </button>
+              <button
+                className="icon-btn"
+                aria-label="Ubah judul"
+                title="Ubah judul"
+                onClick={() => {
+                  confirm('')
+                  change(t.title)
+                  setEdit(t.id)
+                }}
+              >
+                <Pencil />
+              </button>
+              <button
+                className="icon-btn"
+                aria-label="Hapus obrolan"
+                title="Hapus obrolan"
+                onClick={() => {
+                  setEdit('')
+                  confirm(t.id)
+                }}
+              >
+                <Trash2 />
+              </button>
+            </>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}

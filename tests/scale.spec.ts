@@ -23,6 +23,7 @@ test('Skala desktop mengubah seluruh bingkai dan membiarkan dialog tetap di laya
     const panel = page.getByRole('dialog')
     const box = (await panel.boundingBox())!
     expect(Math.abs(box.y) + Math.abs(box.height - 725)).toBeLessThan(2)
+    expect(Math.abs(box.width - 560 * scale)).toBeLessThan(2)
     const size = panel.getByLabel('Ukuran teks')
     if (!(await size.isVisible())) await panel.getByText('Keterbacaan dan jarak').click()
     await size.selectOption(scale === 0.8 ? 'small' : scale === 0.9 ? 'medium' : 'regular')

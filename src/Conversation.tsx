@@ -1,326 +1,583 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ArrowUp, Check, CornerDownLeft, Trash2 } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import {
+  ArrowUp,
+  History,
+  Paperclip,
+  SquarePen,
+  Square,
+  ChartColumn,
+  FileText,
+  Check,
+  Copy,
+  RotateCcw,
+  X,
+  ListChecks,
+  ChevronLeft,
+  MessageCircle,
+} from 'lucide-react'
 import { AssistantActions, localAction } from './AssistantActions'
+import { ChatHistoryPanel } from './ChatHistoryPanel'
+import {
+  listChats,
+  saveChat,
+  deleteChat,
+  clearChats,
+  upsertChat,
+  type ChatThread,
+  type ChatTurn,
+} from './chatHistory'
+import { readChatFile, CHAT_ACCEPT, MAX_CHAT_FILES, formatFileSize, type ChatFile } from './chatFiles'
 import { useApp } from './app'
-import { catalog, counts, requestChat } from './dattio.mjs'
 import { api, shared } from './shared'
+import { counts, type ChatMessage } from './dattio.mjs'
+import { uid } from './model'
+import { chatRequest } from './chatRequest'
 
-type Turn = { question: string; answer: string; withCounts: boolean }
-type Answer = { text: string; model: string; action?: string }
-type Model = { name: string; available: boolean }
-
-function historyFor(turns: Turn[], question: string, withCounts: boolean) {
-  const messages: { role: 'user' | 'assistant'; content: string }[] = []
-  for (const turn of turns.slice(-4)) {
-    if (turn.withCounts !== withCounts) {
+function messagesFor(turns: ChatTurn[], question: string, projectId?: string) {
+  const messages: ChatMessage[] = []
+  for (const t of turns.slice(-4)) {
+    if (t.projectId !== projectId) {
       messages.length = 0
       continue
     }
-    messages.push({ role: 'user', content: turn.question }, { role: 'assistant', content: turn.answer })
+    if (t.model !== 'TeamOur')
+      messages.push({ role: 'user', content: t.question }, { role: 'assistant', content: t.answer })
   }
-  return [...messages, { role: 'user' as const, content: question }]
+  messages.push({ role: 'user', content: question })
+  return messages
 }
 
-export function Conversation({ visible }: { visible: boolean }) {
-  const { adviceRevision, project, tasks, db } = useApp()
-  const [turns, setTurns] = useState<Turn[]>([])
-  const [draft, write] = useState('')
-  const [action, suggest] = useState<string>()
-  const [model, choose] = useState('')
-  const [checked, include] = useState(false)
-  const [busy, wait] = useState(false)
-  const [error, warn] = useState('')
-  const request = useRef<AbortController | null>(null)
-  const key = useRef<HTMLInputElement>(null)
-  const editor = useRef<HTMLTextAreaElement>(null)
-  const output = useRef<HTMLDivElement>(null)
-  const question = draft.trim()
-  const command = localAction(question)
-  const available = !shared || !!adviceRevision
-  const withCounts = !!(checked && project && !db.archived)
+function Reply({ text }: { text: string }) {
+  return (
+    <div className="chat-reply">
+      {text.split(/\x60\x60\x60/).map((block, i) =>
+        i % 2 ? (
+          <pre key={i} tabIndex={0}>
+            <code>{block.replace(/^[\w+-]*\n/, '').trimEnd()}</code>
+          </pre>
+        ) : (
+          <span key={i}>
+            {block
+              .split(/(\*\*[^\n*]+\*\*|\x60[^\n\x60]+\x60)/g)
+              .map((s, j) =>
+                s.startsWith('**') && s.endsWith('**') ? (
+                  <strong key={j}>{s.slice(2, -2)}</strong>
+                ) : s.startsWith('\x60') && s.endsWith('\x60') ? (
+                  <code key={j}>{s.slice(1, -1)}</code>
+                ) : (
+                  s
+                ),
+              )}
+          </span>
+        ),
+      )}
+    </div>
+  )
+}
+
+export function Conversation({
+  scope,
+  renderProject,
+}: {
+  scope: string
+  renderProject: (ask: () => void) => ReactNode
+}) {
+  const { db, project, tasks, adviceRevision } = useApp()
+  const [page, view] = useState<'chat' | 'history' | 'project'>('chat')
+  const [threads, list] = useState<ChatThread[]>([]),
+    [id, select] = useState('')
+  const [ready, loaded] = useState(false),
+    [temporary, volatile] = useState(false)
+  const [draft, write] = useState(''),
+    [notice, warn] = useState(''),
+    [copied, copy] = useState(-1)
+  const [files, attach] = useState<ChatFile[]>([]),
+    [reading, read] = useState(false)
+  const [pending, wait] = useState(''),
+    [action, suggest] = useState<string>()
+  const [checked, include] = useState(false),
+    [drag, dragging] = useState(false)
+  const editor = useRef<HTMLTextAreaElement>(null),
+    fileInput = useRef<HTMLInputElement>(null)
+  const output = useRef<HTMLDivElement>(null),
+    request = useRef<AbortController | null>(null)
+  const thread = threads.find((t) => t.id === id),
+    turns = thread?.turns ?? []
   const stats = counts(tasks)
+  const question = draft.trim() || (files.length ? 'Jelaskan isi lampiran ini.' : '')
+  const command = !files.length && localAction(question)
+  const withCounts = !!(checked && project && !db.archived)
+  const busy = !!pending || reading
+  const focus = () => requestAnimationFrame(() => editor.current?.focus({ preventScroll: true }))
   function stop() {
     request.current?.abort()
     request.current = null
-    wait(false)
+    wait('')
   }
-  useEffect(() => () => request.current?.abort(), [])
   useEffect(() => {
-    if (!visible) stop()
-  }, [visible])
+    let ignore = false
+    listChats(scope)
+      .then((rows) => {
+        if (!ignore) {
+          list(rows)
+          select(rows[0]?.id ?? '')
+        }
+      })
+      .catch(() => volatile(true))
+      .finally(() => {
+        if (!ignore) loaded(true)
+      })
+    return () => {
+      ignore = true
+      request.current?.abort()
+    }
+  }, [scope])
   useEffect(() => {
-    if (output.current) output.current.scrollTop = output.current.scrollHeight
-  }, [turns])
-  function reset() {
+    if (page === 'chat' && output.current) output.current.scrollTop = output.current.scrollHeight
+  }, [page, id, pending, turns.length, action, ready])
+  useLayoutEffect(() => {
+    const el = editor.current
+    if (!el) return
+    const resize = () => {
+      el.style.height = 'auto'
+      el.style.height = el.scrollHeight + 'px'
+    }
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [draft, page, action, ready, pending])
+  function persist(t: ChatThread) {
+    list((prev) => upsertChat(prev, t))
+    void saveChat(scope, t).catch(() => volatile(true))
+  }
+  function switchTo(next = '') {
     stop()
-    setTurns([])
+    select(next)
+    view('chat')
+    warn('')
     write('')
-    choose('')
-    suggest(undefined)
+    attach([])
     include(false)
-    warn('')
-    if (key.current) key.current.value = ''
-    editor.current?.focus()
+    copy(-1)
+    suggest(undefined)
+    focus()
   }
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    if (busy || action) return
+  async function remove(key?: string) {
+    try {
+      if (key) await deleteChat(scope, key)
+      else await clearChats(scope)
+      list((rows) => (key ? rows.filter((t) => t.id !== key) : []))
+      if (!key || key === id) switchTo()
+    } catch {
+      warn('Riwayat belum terhapus. Coba lagi.')
+    }
+  }
+  async function pick(incoming: File[]) {
+    if (busy || !incoming.length) return
+    suggest(undefined)
     warn('')
-    if (command) {
-      suggest(command)
+    if (files.length + incoming.length > MAX_CHAT_FILES)
+      return warn('Pilih hingga tiga lampiran per pesan.')
+    read(true)
+    try {
+      const next: ChatFile[] = []
+      for (const file of incoming) next.push(await readChatFile(file))
+      attach((prev) => [...prev, ...next])
+      focus()
+    } catch (e) {
+      warn(e instanceof Error ? e.message : 'Berkas belum dapat dibaca.')
+    } finally {
+      read(false)
+    }
+  }
+  async function send(message = question, useStats = withCounts, attachments = files, retry = false) {
+    if (busy || !ready || !message) return
+    warn('')
+    copy(-1)
+    if (
+      /\bsk-[a-z\d_-]{18,}/i.test(message) ||
+      attachments.some((f) => f.kind === 'text' && /\bsk-[a-z\d_-]{18,}/i.test(f.text))
+    )
+      return warn('Hapus kunci akses dari pesan atau berkas sebelum mengirim.')
+    const dest = !attachments.length && localAction(message)
+    if (dest) {
+      suggest(dest)
       write('')
       return
     }
-    if (!available) return warn('Gunakan perintah lokal seperti “Buka laporan”.')
-    if (model && !question) {
-      editor.current?.focus()
-      return warn('Tulis pertanyaan terlebih dahulu.')
-    }
-    const token = key.current?.value.trim()
-    if (model && !shared && !token) {
-      key.current?.focus()
-      return warn('Isi kunci pribadi untuk mengirim pertanyaan.')
-    }
-    if ((token && question.includes(token)) || /\bsk-[a-z\d-]{18,}/i.test(question)) {
-      editor.current?.focus()
-      return warn('Hapus kunci akses dari pertanyaan sebelum mengirim.')
-    }
+    suggest(undefined)
+    const history = retry ? turns.slice(0, -1) : turns
+    const projectId = useStats ? project?.id : undefined
+    const messages = messagesFor(history, message, projectId)
     const controller = new AbortController()
     const signal = controller.signal
     request.current = controller
-    wait(true)
-    const transport: typeof fetch = (input, init) =>
-      fetch(input, {
-        ...init,
-        signal: init?.signal ? AbortSignal.any([signal, init.signal]) : signal,
-      })
+    wait(message)
     try {
-      if (!model) {
-        const options = shared
-          ? (await api<{ models: Model[] }>('chat-models', { revision: adviceRevision }, signal)).models
-          : (await catalog(transport)).models.map((m) => ({ name: m.name, available: !!m.id }))
-        if (signal.aborted) return
-        const next = options.find((m) => m.available)
-        if (!next) return warn('Model yang didukung belum tersedia. Periksa kembali nanti.')
-        choose(next.name)
-        return
-      }
-      const messages = historyFor(turns, question, withCounts)
       const result = shared
-        ? await api<Answer>(
+        ? await api<{ text: string; model: string; action?: string }>(
             'chat',
-            {
-              revision: adviceRevision,
-              messages,
-              model,
-              projectId: withCounts ? project?.id : undefined,
-            },
+            { messages, attachments, projectId, revision: adviceRevision },
             signal,
           )
-        : await requestChat(messages, {
-            name: model,
-            token: token!,
-            request: transport,
-            stats: withCounts ? stats : undefined,
-          })
+        : await chatRequest({ messages, attachments, stats: useStats ? stats : undefined }, signal)
       if (signal.aborted) return
-      setTurns((prev) => [...prev.slice(-11), { question, answer: result.text, withCounts }])
+      const turn: ChatTurn = {
+        question: message,
+        answer: result.text,
+        model: result.model,
+        withCounts: !!projectId,
+        projectId,
+        attachments: attachments.map((f) => f.name),
+      }
+      const next = {
+        id: id || uid(),
+        title: thread?.title || message.replace(/\s+/g, ' ').slice(0, 60),
+        turns: [...history, turn].slice(-100),
+        updatedAt: Date.now(),
+      }
+      persist(next)
+      select(next.id)
       write('')
+      attach([])
       suggest(result.action)
-    } catch (cause) {
+    } catch (e) {
       if (!signal.aborted)
         warn(
-          shared && cause instanceof Error && cause.name === 'Error'
-            ? cause.message
-            : model
-              ? 'Jawaban belum diterima. Cek koneksi, model, kunci dan kuota Dattio.'
-              : 'Katalog belum dapat dibuka. Periksa koneksi lalu coba lagi.',
+          e instanceof Error && e.name === 'Error'
+            ? e.message
+            : 'Koneksi terputus. Pesan Anda masih di sini.',
         )
     } finally {
       if (request.current === controller) {
-        wait(false)
         request.current = null
+        wait('')
+        focus()
       }
     }
   }
+  async function copyAnswer(t: ChatTurn, index: number) {
+    try {
+      await navigator.clipboard.writeText(t.answer)
+      copy(index)
+    } catch {
+      warn('Pilih teks jawaban untuk menyalinnya secara manual.')
+    }
+  }
+  const canSend = ready && !busy && !!question
+  const blocked = !!draft || !!files.length
   return (
-    <div className="conversation">
-      <div className="row conversation-heading">
-        <h3>{model || 'Tanya apa saja'}</h3>
-        {(turns.length > 0 || model || draft || action) && (
-          <button type="button" className="text-link" onClick={reset}>
-            <Trash2 size={15} /> Hapus sesi
-          </button>
-        )}
-      </div>
-      {turns.length ? (
-        <div
-          role="log"
-          tabIndex={0}
-          aria-label="Percakapan dengan Dattio"
-          className="conversation-log"
-          ref={output}
-        >
-          {turns.map(({ question, answer, withCounts }, i) => (
-            <div key={i}>
-              <p className="conversation-question">
-                <span className="sr-only">Anda. </span>
-                {question}
-              </p>
-              {withCounts && <small className="muted">Dengan hitungan tugas</small>}
-              <p>
-                <span className="sr-only">Dattio. </span>
-                {answer}
-              </p>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="muted">Tanya Dattio tentang pekerjaan, penggunaan TeamOur, atau topik lain.</p>
-      )}
-      {action && (
-        <AssistantActions
-          action={action}
-          clear={() => {
-            suggest(undefined)
-            requestAnimationFrame(() => editor.current?.focus())
-          }}
-        />
-      )}
-      <form hidden={!!action} onSubmit={submit}>
-        {!turns.length && (
-          <div className="conversation-examples">
-            {['Buka laporan', 'Buka profil', 'Buka pencarian'].map((item) => (
-              <button
-                key={item}
-                type="button"
-                className="text-link"
-                disabled={busy}
-                onClick={() => {
-                  write(item)
-                  warn('')
-                  editor.current?.focus()
-                }}
-              >
-                {item}
-              </button>
-            ))}
-          </div>
-        )}
-        <label className="field">
-          Pertanyaan
-          <textarea
-            ref={editor}
-            rows={3}
-            maxLength={2000}
-            placeholder="Contoh, bagaimana menyiapkan serah terima?"
-            value={draft}
-            disabled={busy}
-            onChange={(e) => {
-              write(e.target.value)
-              warn('')
-            }}
-            onKeyDown={(e) => {
-              if (
-                e.key === 'Enter' &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing &&
-                matchMedia('(pointer:fine)').matches
-              ) {
-                e.preventDefault()
-                e.currentTarget.form?.requestSubmit()
-              }
-            }}
-          />
-        </label>
-        <div hidden={!!command}>
-          {model && !shared && (
-            <label className="field">
-              Kunci Dattio pribadi
-              <input
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                ref={key}
-                disabled={busy}
-                placeholder="Hanya selama panel ini terbuka"
-              />
-            </label>
-          )}
-          {available && model && project && !db.archived && (
-            <div className="conversation-context">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  disabled={busy}
-                  onChange={(e) => include(e.target.checked)}
-                />
-                Sertakan hitungan tugas
-              </label>
-              {withCounts && (
-                <p className="small muted">
-                  {project.name} · {stats.total} tugas, {stats.selesai} selesai, {stats.terhambat}{' '}
-                  terhambat, {stats.ditinjau} ditinjau, {stats.revisi} perlu revisi.
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-        <p className="small muted">
-          {command
-            ? 'Perintah ini diperiksa di perangkat. Anda bisa menolaknya sebelum halaman dibuka.'
-            : !available
-              ? 'Dattio belum aktif di server. Perintah lokal tetap tersedia.'
-              : !model
-                ? 'Pemeriksaan hanya membaca katalog. Pertanyaan belum dikirim.'
-                : 'Dattio menerima pesan ini dan hingga 4 tanya jawab terakhir dengan izin data yang sama. Pengiriman memakai kuota. Tutup panel untuk menghapus sesi.'}
-        </p>
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        {busy ? (
-          <div className="row">
-            <span role="status">{model ? 'Menunggu jawaban...' : 'Memeriksa model...'}</span>
-            <button type="button" className="btn" onClick={stop}>
-              Hentikan
-            </button>
-          </div>
-        ) : (
-          <button type="submit" className="btn primary" disabled={!available && !command}>
-            {command ? (
-              <>
-                <Check size={17} />
-                Tinjau tindakan
-              </>
-            ) : model ? (
-              <>
-                <ArrowUp size={17} />
-                Kirim pertanyaan
-              </>
-            ) : (
-              <>
-                <CornerDownLeft size={17} />
-                Periksa model Dattio
-              </>
-            )}
-          </button>
-        )}
-        {model && error && !busy && (
+    <div
+      className="assistant conversation"
+      onDragOver={(e) => {
+        if (page === 'chat' && !busy && e.dataTransfer.types.includes('Files')) {
+          e.preventDefault()
+          dragging(true)
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!(e.relatedTarget instanceof Node) || !e.currentTarget.contains(e.relatedTarget))
+          dragging(false)
+      }}
+      onDrop={(e) => {
+        e.preventDefault()
+        dragging(false)
+        if (page === 'chat') void pick(Array.from(e.dataTransfer.files))
+      }}
+    >
+      <div className="chat-toolbar">
+        {page !== 'chat' ? (
           <button
-            type="button"
             className="text-link"
             onClick={() => {
-              choose('')
-              warn('')
+              view('chat')
+              focus()
             }}
           >
-            Periksa ulang model
+            <ChevronLeft size={17} />
+            Kembali
           </button>
+        ) : (
+          <>
+            <button className="text-link" disabled={!ready || busy} onClick={() => view('history')}>
+              <History size={17} />
+              Riwayat
+            </button>
+            <button className="text-link" disabled={!ready || busy} onClick={() => view('project')}>
+              <ListChecks size={17} />
+              Proyek
+            </button>
+          </>
         )}
-      </form>
+        <button
+          className="icon-btn"
+          title="Obrolan baru"
+          aria-label="Obrolan baru"
+          disabled={!ready || busy}
+          onClick={() => switchTo()}
+        >
+          <SquarePen />
+        </button>
+      </div>
+      {temporary && (
+        <p role="status" className="small muted">
+          Penyimpanan tidak tersedia. Riwayat baru hanya ada selama panel terbuka.
+        </p>
+      )}
+      {page === 'history' ? (
+        <ChatHistoryPanel {...{ threads, current: id, select: switchTo, rename: persist, remove }} />
+      ) : page === 'project' ? (
+        renderProject(() => {
+          const msg = 'Berdasarkan statistik ini, apa yang perlu saya prioritaskan hari ini?'
+          view('chat')
+          include(true)
+          if (blocked) {
+            warn('Kirim atau kosongkan draf sebelum meminta saran.')
+            return
+          }
+          write(msg)
+          void send(msg, true, [])
+        })
+      ) : (
+        <>
+          <div className="conversation-log" tabIndex={0} role="log" aria-label="Percakapan" ref={output}>
+            {!turns.length && !pending && !action && (
+              <div className="chat-welcome">
+                <span className="chat-mark">
+                  <MessageCircle size={29} />
+                </span>
+                <h3>Apa yang bisa saya bantu?</h3>
+                <p>Tanyakan apa saja, kirim tangkapan layar, atau bahas dokumen.</p>
+                <div className="conversation-examples">
+                  {['Buka laporan', 'Buat tugas', 'Buka pencarian'].map((label) => (
+                    <button
+                      type="button"
+                      key={label}
+                      className="text-link"
+                      onClick={() => {
+                        write(label)
+                        focus()
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {turns.map((t, i) => (
+              <div className="chat-turn" key={i}>
+                <p className="conversation-question">
+                  <span className="sr-only">Anda. </span>
+                  {t.question}
+                  {t.attachments?.map((s, j) => (
+                    <small key={j}>
+                      <Paperclip size={12} /> {s}
+                    </small>
+                  ))}
+                </p>
+                <Reply text={t.answer} />
+                <div className="answer-actions">
+                  <small>
+                    {t.model}
+                    {t.withCounts ? ' · Statistik proyek' : ''}
+                  </small>
+                  <button
+                    className="icon-btn"
+                    title="Salin jawaban"
+                    aria-label={copied === i ? 'Tersalin' : 'Salin jawaban'}
+                    onClick={() => copyAnswer(t, i)}
+                  >
+                    {copied === i ? <Check /> : <Copy />}
+                  </button>
+                  {i === turns.length - 1 &&
+                    !busy &&
+                    !action &&
+                    !blocked &&
+                    !t.attachments?.length &&
+                    t.projectId === (withCounts ? project?.id : undefined) && (
+                      <button
+                        className="icon-btn"
+                        aria-label="Jawab ulang"
+                        title="Jawab ulang"
+                        onClick={() => send(t.question, t.withCounts, [], true)}
+                      >
+                        <RotateCcw />
+                      </button>
+                    )}
+                </div>
+              </div>
+            ))}
+            {pending && (
+              <div className="chat-turn">
+                <p className="conversation-question">{pending}</p>
+                <span role="status" className="chat-thinking">
+                  Menyiapkan jawaban...
+                </span>
+              </div>
+            )}
+            {action && (
+              <AssistantActions
+                action={action}
+                clear={() => {
+                  suggest(undefined)
+                  focus()
+                }}
+              />
+            )}
+          </div>
+          {drag && <div className="chat-drop">Lepas untuk melampirkan</div>}
+          <form
+            className="chat-editor"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void send()
+            }}
+          >
+            {reading && <small role="status">Membaca lampiran...</small>}
+            {!!files.length && (
+              <div className="chat-files">
+                {files.map((file, i) => (
+                  <div key={i}>
+                    {file.kind === 'image' ? (
+                      <img src={file.dataUrl} alt={file.name} />
+                    ) : (
+                      <FileText size={18} />
+                    )}
+                    <span>
+                      {file.name}
+                      <small>{formatFileSize(file.size)}</small>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      className="icon-btn"
+                      aria-label={'Lepas ' + file.name}
+                      onClick={() => attach(files.filter((_, j) => i !== j))}
+                    >
+                      <X />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+            {withCounts && (
+              <small className="chat-stats">
+                {project?.name} · {stats.total} tugas, {stats.selesai} selesai, {stats.terhambat}{' '}
+                terhambat
+              </small>
+            )}
+            <textarea
+              rows={1}
+              ref={editor}
+              data-initial-focus
+              aria-label="Pesan"
+              maxLength={6000}
+              placeholder={pending ? 'Menunggu jawaban...' : 'Tulis pesan...'}
+              value={pending ? '' : draft}
+              readOnly={!!pending}
+              onChange={(e) => {
+                suggest(undefined)
+                write(e.target.value)
+                warn('')
+              }}
+              onPaste={(e) => {
+                const incoming = Array.from(e.clipboardData.files)
+                if (incoming.length) {
+                  e.preventDefault()
+                  void pick(incoming)
+                }
+              }}
+              onKeyDown={(e) => {
+                if (
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing &&
+                  matchMedia('(pointer:fine)').matches
+                ) {
+                  e.preventDefault()
+                  void send()
+                }
+              }}
+            />
+            <div className="chat-compose-actions">
+              <input
+                ref={fileInput}
+                hidden
+                type="file"
+                accept={CHAT_ACCEPT}
+                multiple
+                onChange={(e) => {
+                  void pick(Array.from(e.target.files || []))
+                  e.target.value = ''
+                }}
+              />
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label="Lampirkan berkas"
+                title="Lampirkan foto, PDF, DOCX atau teks. Maksimal 8 MB per berkas."
+                disabled={busy || files.length >= MAX_CHAT_FILES}
+                onClick={() => fileInput.current?.click()}
+              >
+                <Paperclip />
+              </button>
+              {project && !db.archived && (
+                <button
+                  type="button"
+                  className="text-link"
+                  disabled={busy}
+                  aria-label="Statistik proyek"
+                  title="Sertakan jumlah tugas per status"
+                  aria-pressed={withCounts}
+                  onClick={() => include(!checked)}
+                >
+                  <ChartColumn size={17} />
+                  Statistik{withCounts && <Check size={14} />}
+                </button>
+              )}
+              {draft.length >= 5400 && <small>{6000 - draft.length}</small>}
+              {pending ? (
+                <button
+                  type="button"
+                  className="icon-btn chat-send"
+                  aria-label="Hentikan"
+                  onClick={stop}
+                >
+                  <Square size={14} fill="currentColor" />
+                </button>
+              ) : (
+                <button
+                  className="icon-btn chat-send"
+                  type="submit"
+                  disabled={!canSend}
+                  title={command ? 'Tinjau tindakan' : 'Kirim pesan'}
+                  aria-label={command ? 'Tinjau tindakan' : 'Kirim pesan'}
+                >
+                  <ArrowUp />
+                </button>
+              )}
+            </div>
+          </form>
+          <p className="chat-privacy">
+            {command
+              ? 'Anda akan diminta menyetujui tindakan ini.'
+              : files.length
+                ? 'Dattio menerima pesan dan lampiran saat dikirim.'
+                : db.id === 'lab'
+                  ? 'Dattio memproses pesan. Riwayat terlihat di akun demo ini.'
+                  : 'Pesan diproses oleh Dattio. Riwayat di peramban ini.'}
+          </p>
+        </>
+      )}
+      {notice && (
+        <div className="chat-notice" role="alert">
+          {notice}
+          <button className="icon-btn" onClick={() => warn('')} aria-label="Tutup pesan">
+            <X />
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -63,68 +63,35 @@ test('Kanvas sejajar, menu kiri dan kanan serta gulir di dalam panel', async ({ 
   await expect(main.getByLabel('Pintasan ketiga')).toHaveValue('reports')
 })
 
-test('Asisten meminta persetujuan, hanya mengirim hitungan dan melupakan kunci', async ({ page }) => {
+test('Tombol saran hanya mengirim jumlah tugas dan kembali ke percakapan', async ({ page }) => {
   await signIn(page)
-  let requests = 0
-  const sample = 'testing-purpose-only'
-  await page.route('https://api.dattioai.com/v1/**', async (route) => {
-    const request = route.request()
-    if (request.url().endsWith('/models')) {
-      expect(request.headers().authorization).toBeUndefined()
-      await route.fulfill({ json: { data: [{ id: 'glm-5.3' }, { id: 'deepseek-v4-pro' }] } })
-      return
-    }
-    requests++
-    const body = request.postDataJSON()
-    expect(request.headers().authorization).toBe('Bearer ' + sample)
-    expect(body.model).toBe('deepseek-v4-pro')
-    expect(body.messages[1].content).toContain('"total":12')
-    expect(JSON.stringify(body)).not.toMatch(/Andi|API|Aurora|@/)
-    await route.fulfill({
-      json: {
-        model: body.model,
-        choices: [{ message: { content: 'Tangani tugas yang terhambat.' }, finish_reason: 'stop' }],
-      },
-    })
+  const notices: string[] = []
+  await page.route('**/api/chat', async (route) => {
+    const body = route.request().postDataJSON()
+    expect(body.stats.total).toBe(12)
+    expect(JSON.stringify(body)).not.toMatch(/Andi|Aurora|Backend API|Test Plan|@/)
+    notices.push('sent')
+    await route.fulfill({ json: { model: 'DeepSeek V4 Pro', text: 'Tangani tugas yang terhambat.' } })
   })
-  await page.getByRole('button', { name: /Asisten TeamOur/ }).click()
-  const dialog = page.getByRole('dialog', { name: 'Asisten TeamOur' })
-  await dialog.getByRole('button', { name: 'Proyek', exact: true }).click()
-  await dialog.getByRole('button', { name: 'Periksa model Dattio' }).click()
-  await expect(dialog.getByText('DeepSeek V4 Pro')).toBeVisible()
-  expect(requests).toBe(0)
-  await dialog.getByLabel('Kunci Dattio pribadi').fill(sample)
-  await dialog.getByText('Kirim hitungan dan minta saran').click()
-  await expect(dialog.locator('.assistant [role=status]')).toContainText('Tangani tugas')
-  expect(requests).toBe(1)
-  expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain(sample)
-  await dialog.locator('.assistant-task').click()
+  await page.locator('.island-assistant:visible').click()
+  const d = page.getByRole('dialog')
+  await d.getByRole('button', { name: 'Proyek', exact: true }).click()
+  await d.getByRole('button', { name: 'Minta saran' }).click()
+  await expect(d).toContainText('Tangani tugas yang terhambat.')
+  expect(notices).toHaveLength(1)
+  await d.getByRole('button', { name: 'Proyek', exact: true }).click()
+  await d.locator('.assistant-task').click()
   await expect(page.locator('dialog[open]')).toContainText('Backend API')
 })
-
-test('Katalog yang berubah memerlukan konfirmasi baru sebelum mengirim hitungan', async ({ page }) => {
+test('Koneksi gagal mempertahankan draf dan tidak meminta kredensial', async ({ page }) => {
   await signIn(page)
-  let catalogs = 0
-  let sent = 0
-  await page.route('https://api.dattioai.com/v1/**', async (route) => {
-    if (route.request().url().endsWith('/models')) {
-      catalogs++
-      await route.fulfill({ json: { data: [{ id: catalogs === 1 ? 'deepseek-v4-pro' : 'glm-5.3' }] } })
-      return
-    }
-    sent++
-    await route.abort()
-  })
-  await page.getByRole('button', { name: /Asisten TeamOur/ }).click()
-  const dialog = page.getByRole('dialog', { name: 'Asisten TeamOur' })
-  await dialog.getByRole('button', { name: 'Proyek', exact: true }).click()
-  await dialog.getByRole('button', { name: 'Periksa model Dattio' }).click()
-  await dialog.getByLabel('Kunci Dattio pribadi').fill('test-only')
-  await dialog.getByText('Kirim hitungan dan minta saran').click()
-  await expect(dialog.getByRole('alert')).toBeVisible()
-  await dialog.getByText('Pilih ulang dari katalog').click()
-  await dialog.getByRole('button', { name: 'Periksa model Dattio' }).click()
-  await expect(dialog.getByText('GLM 5.3')).toBeVisible()
-  await expect(dialog.getByLabel('Kunci Dattio pribadi')).toHaveValue('')
-  expect(sent).toBe(0)
+  await page.route('**/api/chat', (r) => r.fulfill({ status: 503, json: { error: 'Belum tersedia.' } }))
+  await page.locator('.island-assistant:visible').click()
+  const d = page.getByRole('dialog')
+  const editor = d.getByRole('textbox', { name: 'Pesan' })
+  await editor.fill('Bagaimana menghitung pajak?')
+  await d.getByRole('button', { name: 'Kirim pesan' }).click()
+  await expect(d.getByRole('alert')).toBeVisible()
+  await expect(editor).toHaveValue('Bagaimana menghitung pajak?')
+  await expect(d.locator('input[type=password]')).toHaveCount(0)
 })

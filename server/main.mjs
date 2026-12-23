@@ -7,6 +7,7 @@ import {
   modelNames,
   requestChat,
   summaryService,
+  validChatAttachments,
   validChatMessages,
 } from './dattio.mjs'
 import http from 'node:http'
@@ -75,13 +76,13 @@ function page(res, pathname) {
   res.writeHead(200, { 'Content-Type': type })
   res.end(file)
 }
-async function body(req) {
+async function body(req, limitMB = 6) {
   requireThat(req.headers['content-type'] === 'application/json', 'Gunakan JSON.', 415)
   const chunks = []
   let size = 0
   for await (const chunk of req) {
     size += chunk.length
-    requireThat(size <= 6 * 1024 * 1024, 'Data lebih besar dari 6 MB.', 413)
+    requireThat(size <= limitMB * 1024 * 1024, 'Data terlalu besar. Kurangi ukuran kiriman.', 413)
     chunks.push(chunk)
   }
   try {
@@ -166,7 +167,7 @@ export async function start({
           ? {}
           : await (async () => {
               requireThat(req.headers.origin === origin && req.headers['x-teamour'] === 'app')
-              return body(req)
+              return body(req, route === 'POST /api/chat' ? 2.5 : 6)
             })()
       const me = state.space?.users.find((u) => u.id === sessions.get(key)?.id)
       function bundle(user) {
@@ -462,7 +463,11 @@ export async function start({
         return send(alerts.settings(sessions.get(key), me, req.method === 'POST' ? payload : undefined))
       const chat = route === 'POST /api/chat' || route === 'POST /api/chat-models'
       if (chat || route === 'POST /api/project-advice' || route === 'POST /api/project-advice-models') {
-        requireThat(!!process.env.DATTIO_API_KEY?.trim(), 'Dattio belum diaktifkan di server tim.', 503)
+        requireThat(
+          !!process.env.DATTIO_API_KEY?.trim(),
+          'Layanan percakapan belum aktif di server tim.',
+          503,
+        )
         const lookup = route.endsWith('-models')
         const scoped = !chat || (!lookup && payload.projectId !== undefined)
         const allowed = scoped ? view(state.space, me) : undefined
@@ -492,9 +497,22 @@ export async function start({
           fetch(url, { ...init, signal: AbortSignal.any([disconnect.signal, init.signal]) })
         try {
           if (!lookup) {
-            requireThat(modelNames.includes(payload.model), 'Pilih model yang diizinkan.', 400)
-            if (chat)
+            if (!chat || payload.model !== undefined)
+              requireThat(modelNames.includes(payload.model), 'Pilih model yang diizinkan.', 400)
+            if (chat) {
               requireThat(validChatMessages(payload.messages), 'Isi percakapan tidak valid.', 400)
+              requireThat(
+                validChatAttachments(payload.attachments),
+                'Periksa isi dan ukuran lampiran.',
+                400,
+              )
+              if (payload.attachments?.some((file) => file.kind === 'image'))
+                requireThat(
+                  payload.model === undefined || payload.model === 'Kimi K2.8',
+                  'Gunakan pilihan otomatis untuk gambar.',
+                  400,
+                )
+            }
           }
           if (chat || lookup) {
             const source = (lookup ? 'catalog/' : 'chat/') + me.id
@@ -510,6 +528,8 @@ export async function start({
           const response = chat
             ? await requestChat(payload.messages, {
                 name: payload.model,
+                legacy: process.env.DATTIO_LEGACY === '1',
+                attachments: payload.attachments,
                 request,
                 beforeSend: checkCurrent,
                 stats: project
@@ -521,11 +541,19 @@ export async function start({
           return send(response)
         } catch (error) {
           if (error instanceof RequestError) throw error
-          if (error.message === 'Tunggu satu menit sebelum meminta saran lagi.')
+          if (
+            error.message === 'Tunggu satu menit sebelum meminta saran lagi.' ||
+            error.message === 'Tunggu sebentar, lalu kirim ulang pesan.'
+          )
             throw new RequestError(429, error.message)
+          if (error.message === 'Model gambar tidak tersedia.')
+            throw new RequestError(
+              503,
+              'Gambar belum bisa dibaca. Coba lagi nanti atau kirim teks saja.',
+            )
           if (error.message === 'Model tidak tersedia.')
-            throw new RequestError(503, 'Model pilihan tidak tersedia. Periksa katalog Dattio kembali.')
-          if (chat) throw new RequestError(503, 'Dattio belum dapat menjawab. Coba lagi nanti.')
+            throw new RequestError(503, 'Model belum tersedia. Coba lagi nanti.')
+          if (chat) throw new RequestError(503, 'Jawaban belum tersedia. Coba kirim ulang nanti.')
           throw new RequestError(503, 'Saran belum tersedia. Ringkasan proyek tetap bisa digunakan.')
         } finally {
           res.off('close', cancel)

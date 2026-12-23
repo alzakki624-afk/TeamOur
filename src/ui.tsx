@@ -325,6 +325,21 @@ export function Sheet({
     }
     window.addEventListener('popstate', onBack)
     node.showModal()
+    const viewport = window.visualViewport
+    function fitKeyboard() {
+      if (!viewport) return
+      const inset = window.innerHeight - viewport.height
+      if (viewport.scale === 1 && inset > 100 && matchMedia('(pointer:coarse)').matches) {
+        node.style.setProperty('--visible-height', viewport.height + 'px')
+        node.style.setProperty('--keyboard-bottom', Math.max(0, inset - viewport.offsetTop) + 'px')
+        node.dataset.keyboard = 'open'
+      } else {
+        delete node.dataset.keyboard
+      }
+    }
+    fitKeyboard()
+    viewport?.addEventListener('resize', fitKeyboard)
+    viewport?.addEventListener('scroll', fitKeyboard)
     const first = node.querySelector<HTMLElement>(
       '[data-initial-focus], input:not([hidden],[type=hidden],[type=radio],[type=checkbox],[disabled]),textarea:not([disabled])',
     )
@@ -347,6 +362,8 @@ export function Sheet({
       window.removeEventListener('popstate', onBack)
       if (ownHistory && history.state?.localSheet === id) history.back()
       document.removeEventListener('teamour-notice', forward)
+      viewport?.removeEventListener('resize', fitKeyboard)
+      viewport?.removeEventListener('scroll', fitKeyboard)
       node.close()
       if (previous instanceof HTMLElement && previous.isConnected)
         previous.focus({ preventScroll: true })

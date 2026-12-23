@@ -46,7 +46,7 @@ import { useAdaptive, updateAdaptive } from './adaptive'
 import { Avatar, Brand, Empty, Sheet, ProjectPicker } from './ui'
 import { ThemeButton } from './Welcome'
 import { type Page, type Space } from './model'
-import { Assistant } from './Assistant'
+
 import { Settings, ProfilePage, Workspace, Team, Activity, Notifications } from './community'
 import { Projects, ProjectDetail, MyTasks, EvidenceCenter, WorkSheet } from './work'
 import { inboxFor } from './community/inbox'
@@ -61,6 +61,7 @@ import { useGlassSelection } from './useGlassSelection'
 import './styles/controls.css'
 import './styles/frame.css'
 
+const Assistant = lazy(() => import('./Assistant').then((m) => ({ default: m.Assistant })))
 const Intelligence = lazy(() => import('./insights').then((m) => ({ default: m.Intelligence })))
 const Risks = lazy(() => import('./insights').then((m) => ({ default: m.Risks })))
 const Reports = lazy(() => import('./insights').then((m) => ({ default: m.Reports })))
@@ -743,7 +744,19 @@ export function Shell(props: ShellProps) {
           <Navigation mobile />
         </Sheet>
       )}
-      {sheet?.type === 'advice' && <Assistant key={db.id + '.' + me.id + '.' + project?.id} />}
+      {sheet?.type === 'advice' && (
+        <PageGuard>
+          <Suspense
+            fallback={
+              <div role="status" className="toast">
+                Membuka asisten...
+              </div>
+            }
+          >
+            <Assistant key={db.id + '.' + me.id + '.' + project?.id} />
+          </Suspense>
+        </PageGuard>
+      )}
       {sheet?.type === 'notifications' && <Notifications key={db.id + '.' + me.id} />}
       {sheet?.type === 'account' && <Account {...props} />}
       {sheet?.type === 'search' && <GlobalSearch />}

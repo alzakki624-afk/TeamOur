@@ -13,13 +13,13 @@
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: 'header header' 'side main';
 }
-/* Keep the viewport and dialogs fixed while the desktop workspace scales. */
+/* One scale for sheets, portals and workspace. Keep the overlay anchored to the viewport. */
 @supports (zoom: 0.8) {
   @media screen and (min-width: 1024px) and (pointer: fine) {
-    :root[data-text='regular'] .shell {
+    :root[data-text='regular'] {
       --desktop-scale: 0.8;
     }
-    :root[data-text='small'] .shell {
+    :root[data-text='small'] {
       --desktop-scale: 0.9;
     }
     .shell {
@@ -43,8 +43,20 @@
     .shell .app-sidebar .nav-personal {
       gap: min(var(--rhythm), 10px);
     }
-    .shell dialog {
-      zoom: calc(1 / var(--desktop-scale, 1));
+    :root .team-sheet:not(.shell .team-sheet) {
+      zoom: var(--desktop-scale, 1);
+    }
+    :root .team-sheet:not(.island-results) {
+      max-height: calc(100dvh / var(--desktop-scale, 1));
+      height: calc(100dvh / var(--desktop-scale, 1));
+    }
+    :root .team-sheet.island-results,
+    :root .team-sheet.island-results .sheet-inner {
+      max-height: calc(90dvh / var(--desktop-scale, 1) - 2px);
+    }
+    :root .team-sheet {
+      --label: max(13.5px, 0.89rem);
+      --caption: max(12.5px, 0.82rem);
     }
     .shell .app-main {
       padding: clamp(12px, calc(0.93vw / var(--desktop-scale, 1)), 16px);
@@ -794,4 +806,26 @@
   body::before {
     display: none !important;
   }
+}
+
+:root .team-sheet[data-keyboard='open'] {
+  bottom: var(--keyboard-bottom);
+  top: auto;
+  max-height: var(--visible-height);
+}
+:root .team-sheet[data-keyboard='open'] .sheet-inner {
+  max-height: calc(var(--visible-height) - 2px);
+}
+:root .team-sheet[data-keyboard='open'] :is(.chat-privacy, .chat-welcome) {
+  display: none;
+}
+:root .team-sheet[data-keyboard='open'] .chat-editor {
+  margin-bottom: 6px;
+  max-height: 60%;
+}
+:root .team-sheet[data-keyboard='open'] .chat-editor textarea {
+  max-height: min(6em, 16dvh);
+}
+:root .team-sheet[data-keyboard='open'] .chat-toolbar {
+  padding-block: 0;
 }

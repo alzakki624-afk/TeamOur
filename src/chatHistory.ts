@@ -1,0 +1,119 @@
+export type ChatTurn = {
+  question: string
+  answer: string
+  withCounts: boolean
+  projectId?: string
+  model?: string
+  attachments?: string[]
+}
+
+export type ChatThread = {
+  id: string
+  title: string
+  updatedAt: number
+  turns: ChatTurn[]
+}
+
+const limit = 30
+const table = 'threads'
+const message = 'Riwayat tidak dapat diakses di peramban ini.'
+
+export function chatScope(userId: string, spaceId: string, shared: boolean) {
+  if (!userId || !spaceId) throw Error('Akun atau ruang kerja belum dipilih.')
+  return [shared ? 'shared' : spaceId === 'lab' ? 'demo' : 'local', spaceId, userId]
+    .map(encodeURIComponent)
+    .join('/')
+}
+
+function clean(text: string) {
+  return text.replace(/\bsk-[a-z\d-]{18,}/gi, '[kunci disembunyikan]')
+}
+
+// Only copy display text. Raw attachments, action grants and request data stay out of history.
+function transcript({ id, title, updatedAt, turns }: ChatThread): ChatThread {
+  return {
+    id,
+    title: clean(title).trim().slice(0, 80) || 'Obrolan baru',
+    updatedAt,
+    turns: turns.slice(-100).map(({ question, answer, withCounts, projectId, model, attachments }) => {
+      const turn: ChatTurn = { question: clean(question), answer: clean(answer), withCounts }
+      if (withCounts && projectId) turn.projectId = projectId
+      if (model) turn.model = model
+      const labels = attachments
+        ?.filter((label) => typeof label === 'string' && !/^\s*(data|blob):/i.test(label))
+        .map((label) => clean(label).slice(0, 120))
+      if (labels?.length) turn.attachments = labels
+      return turn
+    }),
+  }
+}
+
+export function upsertChat(list: ChatThread[], thread: ChatThread) {
+  return [transcript(thread), ...list.filter((other) => other.id !== thread.id)]
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, limit)
+}
+
+function database() {
+  return new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open('teamour.chat', 1)
+    request.onupgradeneeded = () => {
+      const store = request.result.createObjectStore(table, { keyPath: ['scope', 'id'] })
+      store.createIndex('recent', ['scope', 'updatedAt'])
+    }
+    request.onerror = () => reject(new Error(message))
+    request.onsuccess = () => resolve(request.result)
+  })
+}
+
+async function transaction(mode: IDBTransactionMode, run: (store: IDBObjectStore) => void) {
+  const db = await database()
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(table, mode)
+      tx.onabort = () => reject(new Error(message))
+      tx.oncomplete = () => resolve()
+      run(tx.objectStore(table))
+    })
+  } finally {
+    db.close()
+  }
+}
+
+// In a compound IndexedDB key, an array sorts after any number or string.
+const range = (scope: string) => IDBKeyRange.bound([scope], [scope, []])
+
+export async function listChats(scope: string): Promise<ChatThread[]> {
+  let rows: ChatThread[] = []
+  await transaction('readonly', (store) => {
+    const request = store.index('recent').getAll(range(scope))
+    request.onsuccess = () => {
+      rows = request.result
+    }
+  })
+  return rows.reverse().map(transcript)
+}
+
+export function saveChat(scope: string, thread: ChatThread) {
+  const row = transcript(thread)
+  return transaction('readwrite', (store) => {
+    store.put({ scope, ...row })
+    const keys = store.index('recent').getAllKeys(range(scope))
+    keys.onsuccess = () => {
+      for (const key of keys.result.slice(0, -limit)) store.delete(key)
+    }
+  })
+}
+
+export function deleteChat(scope: string, id: string) {
+  return transaction('readwrite', (store) => store.delete([scope, id]))
+}
+
+export function clearChats(scope: string) {
+  return transaction('readwrite', (store) => store.delete(range(scope)))
+}
+
+export function clearDemoChats() {
+  const demo = IDBKeyRange.bound(['demo/'], ['demo/\uffff'])
+  return transaction('readwrite', (store) => store.delete(demo))
+}

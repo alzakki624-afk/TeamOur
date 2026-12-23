@@ -1,3 +1,4 @@
+import { clearDemoChats } from './chatHistory'
 import { startPage } from './StartPreference'
 import { canSeeRequestEvent, suggestedHours } from './community/requests'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -500,6 +501,7 @@ export function Application({ remote }: { remote?: SharedSession }) {
               storage.removeItem(key)
         }
       } catch {}
+      void clearDemoChats().catch(() => toast('Riwayat demo belum berhasil dihapus.'))
       const account = next.spaces[0].users.find((u) => u.id === me.id)
       if (!account) {
         logout()
