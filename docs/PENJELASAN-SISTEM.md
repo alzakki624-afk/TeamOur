@@ -328,7 +328,7 @@ Lisensi antarmuka ada di `dist/licenses/NOTICE.txt`. Lisensi pustaka server terd
 
 <!-- server:end -->
 
-Pengembang dapat membangun ZIP server sendiri. Jalankan `npm run build` di akar repositori, lalu `node scripts/package-team.mjs dist tmp/TeamOur-Server.zip`. Petunjuk di atas ikut disertakan di dalam ZIP. Paket npm server dikelola secara privat. Akses paket tidak diperlukan untuk mencoba versi web.
+Pengembang dapat membangun ZIP server sendiri. Jalankan `npm run build` di akar repositori, lalu `node scripts/package-team.mjs dist tmp/TeamOur-Server.zip`. Petunjuk di atas ikut disertakan di dalam ZIP. Paket npm server disimpan sebagai arsip lokal privat. Akses paket tidak diperlukan untuk mencoba versi web.
 
 ## Pengujian
 

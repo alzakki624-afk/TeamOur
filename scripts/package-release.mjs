@@ -54,7 +54,7 @@ const pkg = {
   name: '@alzakki624-afk/teamour',
   version,
   description: 'Server mandiri TeamOur untuk penugasan, pemeriksaan bukti dan pelacakan progres tim.',
-  repository: { type: 'git', url: 'https://github.com/alzakki624-afk/TeamOur.git' },
+  private: true,
   homepage: 'https://alzakki624-afk.github.io/TeamOur/',
   license: 'UNLICENSED',
   type: 'module',
@@ -63,7 +63,6 @@ const pkg = {
   exports: './server/main.mjs',
   files: ['server/main.mjs', 'dist', 'env.example', 'SERVER-LICENSES.txt'],
   dependencies: manifest.dependencies,
-  publishConfig: { registry: 'https://npm.pkg.github.com', access: 'restricted' },
 }
 writeFileSync(join(npm, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
 writeFileSync(
@@ -73,7 +72,7 @@ writeFileSync(
     '',
     pkg.description,
     '',
-    'Gunakan Node.js 24.4 atau versi lebih baru dalam lini 24 dan akun GitHub dengan izin baca paket.',
+    'Paket ini hanya untuk instalasi lokal. Gunakan Node.js 24.4 atau versi lebih baru dalam lini 24.',
     'Setelah memasang paket, jalankan `npx --no-install teamour` di terminal privat.',
     'Ikuti tautan penyiapan pemilik di terminal. Jangan membagikan tautan atau log tersebut.',
     'Server lokal memakai http://127.0.0.1:4280 dan direktori data ~/.teamour/shared secara bawaan.',
