@@ -8,6 +8,7 @@ import { createTeamHandler, derive } from './team-handler.mjs'
 import { RequestError, requireThat } from './access.mjs'
 import { createCloudStore, CloudStoreError } from './cloud-store.mjs'
 import { createMailer } from './mailer.mjs'
+import { dattioConfig } from './dattio.mjs'
 
 const digest = (value) => createHash('sha256').update(value).digest('hex')
 const matches = (provided, expected) =>
@@ -260,7 +261,8 @@ export function createCloudApp({
   const setupCode = env.TEAMOUR_SETUP_CODE?.trim()
   const cron = env.CRON_SECRET?.trim()
   const backup = !!cron && cron.length >= 16
-  const ai = !!env.DATTIO_API_KEY?.trim()
+  const dattio = dattioConfig(env)
+  const ai = !!dattio.token
   const signupLimit =
     env.TEAMOUR_SIGNUPS_PER_HOUR?.trim() === '0' ? 0 : envLimit(env.TEAMOUR_SIGNUPS_PER_HOUR, 60, 2000)
   const previewDisabled = env.VERCEL_ENV === 'preview' && env.TEAMOUR_ALLOW_PREVIEW !== '1'
@@ -497,6 +499,7 @@ export function createCloudApp({
             return { record: current }
           })
         }
+        options.dattio = dattio
         const sent = await execute(record)
         if (sent.result.ok) validateSession(await store.read(id), key, member, record.state.revision)
         return sent.result

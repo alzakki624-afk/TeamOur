@@ -161,13 +161,7 @@ test('Ruang tunggal dengan kode opsional tetap mendukung undangan setelah pendaf
 test('AI daring hanya untuk email terverifikasi dan menghitung kuota lintas instans', async (t) => {
   const db = await testStore()
   t.after(db.close)
-  const previous = process.env.DATTIO_API_KEY
   const key = password()
-  process.env.DATTIO_API_KEY = key
-  t.after(() => {
-    if (previous === undefined) delete process.env.DATTIO_API_KEY
-    else process.env.DATTIO_API_KEY = previous
-  })
   const messages = []
   let calls = 0
   t.mock.method(globalThis, 'fetch', async (url, init) => {
@@ -198,7 +192,7 @@ test('AI daring hanya untuk email terverifikasi dan menghitung kuota lintas inst
   await api('verify-email', {})
   await api('confirm-email', { token: link(messages.shift()) })
   query.revision = (await api('session')).data.revision
-  assert.equal((await api('chat', query)).text, 'Jawaban dari pengujian.')
+  assert.equal((await api('chat', { ...query, legacy: true })).text, 'Jawaban dari pengujian.')
   const { data, userId } = await api('session')
   const space = data.spaces[0]
   space.description = 'Perubahan setelah satu pesan'
@@ -206,6 +200,54 @@ test('AI daring hanya untuk email terverifikasi dan menghitung kuota lintas inst
   query.revision = changed.data.revision
   await api('chat', query, 429)
   assert.equal(calls, 1)
+})
+
+test('Kunci lama memakai satu alamat dari server, termasuk saat otorisasi ditolak', async (t) => {
+  const db = await testStore()
+  t.after(db.close)
+  const key = password()
+  const mail = []
+  const api = device({
+    database: db.store,
+    env: { DATTIO_API_KEY: key, DATTIO_LEGACY: '1' },
+    sendMail: async (message) => {
+      mail.push(message)
+    },
+  })
+  await api('register', account('Sari'))
+  await api('verify-email', {})
+  await api('confirm-email', { token: link(mail.shift()) })
+  const { revision } = (await api('session')).data
+  const urls = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    urls.push(url)
+    assert.equal(init.redirect, 'error')
+    if (url.endsWith('/models')) {
+      assert.equal(init.headers, undefined)
+      return Response.json({ data: [{ id: 'deepseek-v4-pro' }] })
+    }
+    assert.equal(init.headers.Authorization, 'Bearer ' + key)
+    if (urls.length === 3) return new Response('private details', { status: 401 })
+    return Response.json({
+      model: 'deepseek-v4-pro',
+      choices: [{ message: { content: '391' } }],
+    })
+  })
+  const payload = { revision, legacy: false, messages: [{ role: 'user', content: '17 x 23?' }] }
+  assert.equal((await api('chat-models', { revision })).models[0].available, true)
+  const failure = await api('chat', payload, 503)
+  assert.match(failure.error, /alamat API/)
+  assert.doesNotMatch(failure.error, /private details/)
+  assert.equal(urls.length, 3)
+  assert.equal((await api('chat', payload)).text, '391')
+  const host = 'https://bandelbanget.xyz/v1'
+  assert.deepEqual(urls, [
+    host + '/models',
+    host + '/models',
+    host + '/chat/completions',
+    host + '/models',
+    host + '/chat/completions',
+  ])
 })
 
 test('Email lambat tidak mengunci ruang dan kegagalan kirim tidak mengaktifkan tautan', async (t) => {

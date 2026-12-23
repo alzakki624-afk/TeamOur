@@ -72,6 +72,8 @@ async function complete(
     const rejection = await response.clone().text()
     if (!/model/i.test(rejection) || !/disabled|not allowed|not enabled/i.test(rejection)) break
   }
+  if (response.status === 401)
+    throw Object.assign(Error('Koneksi Dattio ditolak.'), { code: 'DATTIO_AUTH' })
   if (response.status === 429) throw Error('Tunggu sebentar, lalu kirim ulang pesan.')
   if (!response.ok) throw Error('Layanan Dattio belum dapat menjawab.')
   const result = await response.json()

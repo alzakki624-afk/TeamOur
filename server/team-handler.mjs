@@ -3,6 +3,7 @@ import { parseAppearance } from '../src/appearance.ts'
 import {
   catalog,
   counts,
+  dattioConfig,
   modelNames,
   requestChat,
   summaryService,
@@ -85,7 +86,6 @@ export function createTeamHandler({
     for (const [key, session] of sessions) if (session.until <= Date.now()) sessions.delete(key)
     for (const [key, at] of attempts) if (at.until <= Date.now()) attempts.delete(key)
   }
-  const advise = summaryService({ times: adviceTimes })
   const handler = async (req, res) => {
     const origin = getOrigin()
     res.setHeader('Referrer-Policy', 'no-referrer')
@@ -443,11 +443,9 @@ export function createTeamHandler({
         return send(alerts.settings(sessions.get(key), me, req.method === 'POST' ? payload : undefined))
       const chat = route === 'POST /api/chat' || route === 'POST /api/chat-models'
       if (chat || route === 'POST /api/project-advice' || route === 'POST /api/project-advice-models') {
-        requireThat(
-          !!process.env.DATTIO_API_KEY?.trim(),
-          'Layanan percakapan belum aktif di server tim.',
-          503,
-        )
+        const dattio = cloud ? cloud.dattio : dattioConfig()
+        requireThat(!!dattio?.token, 'Layanan percakapan belum aktif di server tim.', 503)
+        const advise = summaryService({ times: adviceTimes, ...dattio })
         const lookup = route.endsWith('-models')
         const scoped = !chat || (!lookup && payload.projectId !== undefined)
         const allowed = scoped ? view(state.space, me) : undefined
@@ -514,18 +512,14 @@ export function createTeamHandler({
             }
           }
           if (lookup) {
-            const { models } = await catalog(
-              request,
-              undefined,
-              !cloud && process.env.DATTIO_LEGACY === '1',
-            )
+            const { models } = await catalog(request, undefined, dattio.legacy)
             checkCurrent()
             return send({ models: models.map(({ name, id }) => ({ name, available: !!id })) })
           }
           const response = chat
             ? await requestChat(payload.messages, {
                 name: payload.model,
-                legacy: !cloud && process.env.DATTIO_LEGACY === '1',
+                ...dattio,
                 attachments: payload.attachments,
                 request,
                 beforeSend,
@@ -538,6 +532,11 @@ export function createTeamHandler({
           return send(response)
         } catch (error) {
           if (error instanceof RequestError) throw error
+          if (error.code === 'DATTIO_AUTH')
+            throw new RequestError(
+              503,
+              'Dattio menolak koneksi. Minta pengelola memeriksa kunci dan alamat API di server.',
+            )
           if (
             error.message === 'Tunggu satu menit sebelum meminta saran lagi.' ||
             error.message === 'Tunggu sebentar, lalu kirim ulang pesan.'
