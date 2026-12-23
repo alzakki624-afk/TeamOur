@@ -224,7 +224,7 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
   const [create, setCreate] = useState(false)
   const [workspace, selectWorkspace] = useState(() => read('teamour.lastSpace') || spaces[0].id)
   const [manual, manualMode] = useState(false)
-  const [missing, requireRole] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
   const active = spaces.find((s) => s.id === workspace) ?? spaces[0]
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('')
@@ -247,7 +247,6 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
     .filter(Boolean)
     .map((u) => (chosen && chosen.role === u?.role ? chosen : u))
   function select(value: string) {
-    requireRole(false)
     setVisible(false)
     setEmail(value)
     setPassword(demoCode)
@@ -256,8 +255,7 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
   }
   function submit(e: FormEvent) {
     e.preventDefault()
-    if (!manual && !email) {
-      requireRole(true)
+    if (!manual && !chosen) {
       document.querySelector<HTMLInputElement>('.roles input')?.focus()
       return
     }
@@ -284,6 +282,7 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
   }
   useEffect(() => {
     document.title = 'Masuk demo | TeamOur'
+    heading.current?.focus({ preventScroll: true })
   }, [])
   return (
     <main className="welcome" data-kind={active.id === 'lab' ? 'Aurora' : active.type}>
@@ -298,7 +297,9 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
         {mobile && <Cover navigate={navigate} db={active} compact />}
         <form onSubmit={submit} noValidate>
           <div className="auth-intro">
-            <h1>Masuk ke demo</h1>
+            <h1 ref={heading} tabIndex={-1}>
+              Masuk ke demo
+            </h1>
             <p id="access-help" className="muted" aria-live="polite">
               {manual
                 ? 'Gunakan email dan kode akun demo.'
@@ -316,7 +317,6 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
                   setVisible(false)
                   selectWorkspace(e.target.value)
                   remember('teamour.lastSpace', e.target.value)
-                  requireRole(false)
                   setEmail('')
                   setPassword('')
                   setErrors({ email: '', password: '' })
@@ -338,7 +338,6 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
                 if (!manual) return
                 manualMode(false)
                 setVisible(false)
-                requireRole(false)
                 setErrors({ email: '', password: '' })
                 if (!chosen || password !== demoCode) {
                   setEmail('')
@@ -355,7 +354,6 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
                 if (manual) return
                 setVisible(false)
                 manualMode(true)
-                requireRole(false)
               }}
             >
               Email demo
@@ -443,6 +441,11 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
                         name="role"
                         checked={checked}
                         onChange={() => select(u.email)}
+                        onKeyDown={(event) => {
+                          if (event.key !== 'Enter' || checked) return
+                          event.preventDefault()
+                          select(u.email)
+                        }}
                       />
                       <span className="role-title">{roleLabel(u.role)}</span>
                       <span className="role-name">{displayName(u, users)}</span>
@@ -452,11 +455,6 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
                 })}
               </div>
             </fieldset>
-          )}
-          {missing && (
-            <p className="error" role="alert">
-              Pilih peran untuk masuk.
-            </p>
           )}
           <button
             disabled={!manual && !chosen}
@@ -476,7 +474,9 @@ export function Login({ navigate, signIn, spaces }: LoginProps) {
           </div>
         </form>
         <footer>
-          <button type="button" onClick={() => navigate('login')}>Kembali ke halaman masuk</button>
+          <button type="button" onClick={() => navigate('login')}>
+            Kembali ke halaman masuk
+          </button>
         </footer>
       </section>
       {create && startSpace && <StartSpace close={() => setCreate(false)} create={startSpace} />}

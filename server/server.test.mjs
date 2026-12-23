@@ -595,7 +595,23 @@ test('Profil mandiri tidak dapat mengubah kolega, peran, email atau kapasitas', 
     }
     const result = apply((user) => {
       user.name = 'Sari Putri'
+      user.bio = 'Perancang produk'
     })
+    assert.equal(result.users.find((u) => u.id === me.id).bio, 'Perancang produk')
+    assert.throws(
+      () =>
+        apply((_, other) => {
+          other.bio = 'Editor'
+        }),
+      { status: 403 },
+    )
+    assert.throws(
+      () =>
+        apply((user) => {
+          user.bio = 'a'.repeat(161)
+        }),
+      { status: 400 },
+    )
     assert.equal(result.users.find((u) => u.id === me.id).name, 'Sari Putri')
     for (const photo of [
       'https://example.org/photo.jpg',

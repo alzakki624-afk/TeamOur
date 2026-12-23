@@ -2,7 +2,7 @@ import { encodedLimit, privateAttachmentLimit } from './limits.ts'
 import { invalidPlanMessage, validPlanning } from './insights/planValidation.ts'
 import { validQuietHours } from './community/personal.ts'
 import { validRevisionHours } from './work/revision.ts'
-import { validPhoto } from './community/profileFields.ts'
+import { validBio, validPhoto } from './community/profileFields.ts'
 import type { Data } from './store'
 import type { Evidence, Space, Task } from './model'
 import { canManageProject, effectiveReviewer } from './model.ts'
@@ -157,6 +157,7 @@ export function validateSpace(s: Space) {
   )
     throw Error('Pola jam kerja awal tidak valid.')
   for (const u of [...s.users, ...(s.formerUsers ?? [])]) {
+    if (u.bio !== undefined && !validBio(u.bio)) throw Error('Deskripsi profil tidak valid.')
     if (u.photo !== undefined && !validPhoto(u.photo))
       throw Error('Foto profil dalam ruang kerja tidak valid.')
     if (

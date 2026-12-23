@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { ArrowUpRight, ListChecks } from 'lucide-react'
+import { Conversation } from './Conversation'
+import './styles/conversation.css'
+import { ArrowUpRight, ListChecks, MessagesSquare } from 'lucide-react'
 import { useApp } from './app'
 import { canManageProject, dateLabel } from './model'
 import { api, shared } from './shared'
@@ -140,7 +142,32 @@ function Advice({ revision, projectId }: { revision?: string; projectId: string 
 }
 
 export function Assistant() {
-  const { close, go, tasks, db, me, project, open, adviceRevision, canManage } = useApp()
+  const { close, me, db, project } = useApp()
+  const [chat, setChat] = useState(true)
+  return (
+    <Sheet title="Asisten TeamOur" onClose={close}>
+      <div className="stack assistant" key={JSON.stringify([db.id, me.id, project?.id])}>
+        <div className="tabs" role="group" aria-label="Mode asisten">
+          <button aria-pressed={chat} onClick={() => setChat(true)}>
+            <MessagesSquare size={16} />
+            Percakapan
+          </button>
+          <button aria-pressed={!chat} onClick={() => setChat(false)}>
+            <ListChecks size={16} />
+            Proyek
+          </button>
+        </div>
+        <div hidden={!chat}>
+          <Conversation visible={chat} />
+        </div>
+        {!chat && <ProjectAdvice />}
+      </div>
+    </Sheet>
+  )
+}
+
+function ProjectAdvice() {
+  const { go, tasks, db, me, project, open, adviceRevision, canManage } = useApp()
   const summary = counts(tasks)
   const rank = ['Terhambat', 'Perlu revisi', 'Ditinjau']
   const priority = (status: string) => (rank.includes(status) ? rank.indexOf(status) : rank.length)
@@ -152,49 +179,47 @@ export function Assistant() {
     !db.archived &&
     (!shared || (canManage && canManageProject(me, project) && adviceRevision))
   return (
-    <Sheet title="Asisten proyek" onClose={close}>
-      <div className="stack assistant">
-        <h3>{project?.name ?? 'Belum ada proyek'}</h3>
-        {tasks.length ? (
-          <>
-            <p className="muted">
-              {summary.selesai} dari {summary.total} tugas terverifikasi · {summary.terhambat} terhambat
-              · {summary.ditinjau} ditinjau
-            </p>
-            {next && (
-              <button className="card assistant-task" onClick={() => open('task', next.id)}>
-                <ListChecks size={20} />
-                <span>
-                  <small>Prioritas saat ini</small>
-                  <strong>{next.title}</strong>
-                  <small>
-                    {next.status} · {dateLabel(next.due)}
-                  </small>
-                </span>
-                <ArrowUpRight size={18} />
-              </button>
-            )}
-            {allowed ? (
-              <Advice
-                key={project.id + (adviceRevision ?? '') + JSON.stringify(summary)}
-                revision={adviceRevision}
-                projectId={project.id}
-              />
-            ) : (
-              <p className="muted small">
-                Saran Dattio tersedia bagi pengelola jika layanan diaktifkan pada ruang kerja aktif.
-              </p>
-            )}
-          </>
-        ) : (
+    <div className="stack assistant">
+      <h3>{project?.name ?? 'Belum ada proyek'}</h3>
+      {tasks.length ? (
+        <>
           <p className="muted">
-            Pilih proyek yang sudah memiliki tugas untuk melihat prioritas dan meminta saran.
+            {summary.selesai} dari {summary.total} tugas terverifikasi · {summary.terhambat} terhambat ·{' '}
+            {summary.ditinjau} ditinjau
           </p>
-        )}
-        <button className="btn ghost" onClick={() => go('projects')}>
-          Lihat proyek
-        </button>
-      </div>
-    </Sheet>
+          {next && (
+            <button className="card assistant-task" onClick={() => open('task', next.id)}>
+              <ListChecks size={20} />
+              <span>
+                <small>Prioritas saat ini</small>
+                <strong>{next.title}</strong>
+                <small>
+                  {next.status} · {dateLabel(next.due)}
+                </small>
+              </span>
+              <ArrowUpRight size={18} />
+            </button>
+          )}
+          {allowed ? (
+            <Advice
+              key={project.id + (adviceRevision ?? '') + JSON.stringify(summary)}
+              revision={adviceRevision}
+              projectId={project.id}
+            />
+          ) : (
+            <p className="muted small">
+              Saran Dattio tersedia bagi pengelola jika layanan diaktifkan pada ruang kerja aktif.
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="muted">
+          Pilih proyek yang sudah memiliki tugas untuk melihat prioritas dan meminta saran.
+        </p>
+      )}
+      <button className="btn ghost" onClick={() => go('projects')}>
+        Lihat proyek
+      </button>
+    </div>
   )
 }

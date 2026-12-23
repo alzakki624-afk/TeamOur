@@ -27,6 +27,7 @@ export function rememberChange(
   const user = (space: typeof before) => space.users.find((u) => u.id === base.userId)
   const changedProfile =
     user(before)?.name !== user(after)?.name ||
+    user(before)?.bio !== user(after)?.bio ||
     user(before)?.photo !== user(after)?.photo ||
     JSON.stringify(user(before)?.skills) !== JSON.stringify(user(after)?.skills)
   const label = event

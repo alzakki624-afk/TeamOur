@@ -6,6 +6,7 @@ export type Mode = 'system' | 'clear' | 'tinted'
 export type WorkspaceType = 'Usaha' | 'Organisasi' | 'Pendidikan' | 'Umum'
 export interface User {
   photo?: string
+  bio?: string
   pending?: boolean
   division?: string
   skills?: string[]

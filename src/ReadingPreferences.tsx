@@ -1,5 +1,5 @@
 import { WorkspaceTerms, menuIcons } from './WorkspaceTerms'
-import { useContext, useEffect, useId, useRef, useState } from 'react'
+import { useContext, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import {
   Blend,
   CaseSensitive,
@@ -10,14 +10,14 @@ import {
   Eclipse,
   Eye,
   Keyboard,
-  LayoutPanelLeft,
+  GripVertical,
+  List,
   Monitor,
   Moon,
   MoveVertical,
   PanelBottom,
   PanelLeft,
   PanelRight,
-  PanelsTopLeft,
   RotateCcw,
   Smartphone,
   Sun,
@@ -36,6 +36,7 @@ import {
   updateAdaptive,
   useAdaptive,
   useAppearanceSync,
+  useMenuLabels,
   setAppearanceSync,
   type Adaptive,
 } from './adaptive'
@@ -48,9 +49,7 @@ const sizes = {
   medium: 'Sedang (100%)',
   large: 'Besar (112,5%)',
 }
-const sides = { auto: 'Otomatis', left: 'Kiri', right: 'Kanan' }
 const rails = { auto: 'Otomatis', expanded: 'Ikon dan label', icons: 'Ikon saja' }
-const { dashboard: _dashboard, projects: _projects, ...shortcuts } = menuLabels
 const tones = [
   { value: 'auto', label: 'Ikuti tema', icon: Eclipse },
   { value: 'light', label: 'Terang', icon: Sun },
@@ -61,8 +60,31 @@ const positions = [
   { value: 'left', label: 'Kiri', icon: PanelLeft },
   { value: 'right', label: 'Kanan', icon: PanelRight },
 ] as const
+const sidebarOptions = [
+  { value: 'auto', label: 'Otomatis', icon: Monitor },
+  { value: 'left', label: 'Kiri', icon: PanelLeft },
+  { value: 'right', label: 'Kanan', icon: PanelRight },
+] as const
+const railOptions = [
+  { value: 'auto', label: rails.auto, icon: Monitor },
+  { value: 'expanded', label: rails.expanded, icon: List },
+  { value: 'icons', label: rails.icons, icon: GripVertical },
+] as const
 
-function VisualChoices<K extends 'mobileMenu' | 'glassTone'>({
+// Match the dock and automatic icon rail in shell.css, including short landscape screens.
+const dock = matchMedia('(max-width: 767px), (max-width: 1023px) and (max-height: 510px)')
+const narrow = matchMedia('(max-width: 1149px)')
+const readLayout = () => (dock.matches ? 'mobile' : narrow.matches ? 'narrow' : 'wide')
+function subscribeLayout(refresh: () => void) {
+  dock.addEventListener('change', refresh)
+  narrow.addEventListener('change', refresh)
+  return () => {
+    dock.removeEventListener('change', refresh)
+    narrow.removeEventListener('change', refresh)
+  }
+}
+
+function VisualChoices<K extends 'mobileMenu' | 'glassTone' | 'sidebar' | 'rail'>({
   field,
   title,
   choices,
@@ -271,7 +293,7 @@ function AppearanceSync() {
   )
 }
 
-function Choice<K extends 'size' | 'face' | 'sidebar' | 'rail' | 'favorite'>({
+function Choice<K extends 'size' | 'face' | 'favorite'>({
   field,
   title,
   labels,
@@ -304,13 +326,81 @@ function Choice<K extends 'size' | 'face' | 'sidebar' | 'rail' | 'favorite'>({
   )
 }
 
+function NavigationPreferences({
+  group,
+  layout,
+}: {
+  group: string
+  layout: ReturnType<typeof readLayout>
+}) {
+  const { sidebar, rail, mobileMenu, favorite = 'my-tasks' } = useAdaptive()
+  const {
+    dashboard: _dashboard,
+    projects: _projects,
+    ...shortcuts
+  } = { ...menuLabels, ...useMenuLabels() }
+  const mobile = layout === 'mobile'
+  const right = sidebar === 'right' || (sidebar === 'auto' && document.documentElement.dir === 'rtl')
+  const compact = rail === 'icons' || (rail === 'auto' && layout === 'narrow')
+  const position = positions.find((choice) => choice.value === mobileMenu)!.label
+  const MenuIcon = mobile ? Smartphone : right ? PanelRight : PanelLeft
+  return (
+    <details className="reading-prefs" name={group}>
+      <summary>
+        <span>
+          <MenuIcon size={19} aria-hidden />
+          {mobile ? 'Menu ponsel' : 'Menu samping'}
+        </span>
+        <small className="muted">
+          {mobile
+            ? `${position} · ${shortcuts[favorite]}`
+            : `${right ? 'Kanan' : 'Kiri'} · ${compact ? rails.icons : rails.expanded}`}
+        </small>
+      </summary>
+      {mobile ? (
+        <div key="mobile" className="stack">
+          <VisualChoices field="mobileMenu" title="Buka menu ponsel dari" choices={positions} />
+          <Choice
+            title="Pintasan ketiga di menu ponsel"
+            field="favorite"
+            labels={shortcuts}
+            icon={menuIcons[favorite]}
+          />
+          <p className="muted small">Ketuk Lainnya di bagian atas untuk membuka menu.</p>
+        </div>
+      ) : (
+        <div key="desktop" className="stack" data-rail={compact ? 'icons' : 'expanded'}>
+          <VisualChoices field="sidebar" title="Posisi menu" choices={sidebarOptions} />
+          <VisualChoices field="rail" title="Tampilan menu" choices={railOptions} />
+          <div className="layout-preview" aria-hidden>
+            <span>
+              <Monitor size={16} />
+              {right ? 'Kanan' : 'Kiri'} · {compact ? rails.icons : rails.expanded}
+            </span>
+            <div>
+              <i />
+              <i />
+              <i />
+            </div>
+          </div>
+        </div>
+      )}
+    </details>
+  )
+}
+
 export function ReadingPreferences({ onResetMode }: { onResetMode?: () => void }) {
   const value = useAdaptive()
+  const layout = useSyncExternalStore(subscribeLayout, readLayout)
   const app = useContext(AppContext)
   const personal = location.hash.startsWith('#/app/') ? app : null
   const group = useId()
   function restore() {
-    updateAdaptive(parseAdaptive(''))
+    const { sidebar, rail, mobileMenu, favorite } = value
+    updateAdaptive({
+      ...parseAdaptive(''),
+      ...(layout === 'mobile' ? { sidebar, rail } : { mobileMenu, favorite }),
+    })
     if (onResetMode) onResetMode()
     else app?.setMode('system')
   }
@@ -389,54 +479,7 @@ export function ReadingPreferences({ onResetMode }: { onResetMode?: () => void }
         </div>
       </details>
       <GlassPreferences group={group} />
-      <details className="reading-prefs" name={group}>
-        <summary>
-          <span>
-            <LayoutPanelLeft size={19} aria-hidden />
-            Menu samping
-          </span>
-          <small className="muted">
-            <span className="dock-note">
-              Ponsel · {positions.find((position) => position.value === value.mobileMenu)?.label}
-            </span>
-            <span className="rail-note">
-              {value.sidebar === 'auto'
-                ? document.documentElement.dir === 'rtl'
-                  ? 'Otomatis (kanan)'
-                  : 'Otomatis (kiri)'
-                : sides[value.sidebar]}{' '}
-              · {rails[value.rail]}
-            </span>
-          </small>
-        </summary>
-        <div className="stack">
-          <div className="adaptive-fields">
-            <Choice title="Posisi menu" field="sidebar" labels={sides} icon={Monitor} />
-            <Choice title="Tampilan menu" field="rail" labels={rails} icon={PanelsTopLeft} />
-          </div>
-          <div className="layout-preview" aria-hidden>
-            <span>
-              <Monitor size={16} />
-              Desktop
-            </span>
-            <div>
-              <i />
-              <i />
-              <i />
-            </div>
-          </div>
-          <VisualChoices field="mobileMenu" title="Buka menu ponsel dari" choices={positions} />
-          <Choice
-            title="Pintasan ketiga di menu ponsel"
-            field="favorite"
-            labels={shortcuts}
-            icon={menuIcons[value.favorite ?? 'my-tasks']}
-          />
-          <p className="muted small">
-            <Smartphone size={16} aria-hidden /> Di ponsel, ketuk Lainnya untuk membuka menu.
-          </p>
-        </div>
-      </details>
+      <NavigationPreferences group={group} layout={layout} />
       {personal && <WorkspaceTerms group={group} key={personal.db.id + '.' + personal.me.id} />}
       <button type="button" className="btn ghost adaptive-reset" onClick={restore}>
         <RotateCcw size={16} /> Pulihkan tampilan awal

@@ -1,0 +1,121 @@
+.assistant > .tabs {
+  display: flex;
+  width: 100%;
+}
+.assistant > .tabs > button {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding-inline: 6px;
+}
+.conversation,
+.conversation form,
+.assistant-permission {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.conversation-heading {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.conversation .text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: var(--label);
+  font-weight: 650;
+  color: var(--text);
+  padding-inline: 8px;
+  border-radius: 22px;
+}
+.conversation-examples {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 5px;
+}
+.conversation-examples .text-link {
+  border: 1px solid var(--line);
+  padding: 0 11px;
+  background: var(--ice);
+}
+.conversation .field textarea {
+  resize: vertical;
+  min-height: 82px;
+  max-height: max(144px, 28dvh);
+}
+.conversation-context label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  min-height: 44px;
+  cursor: pointer;
+}
+.conversation-context input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+.conversation form[hidden],
+.conversation form > [hidden] {
+  display: none;
+}
+.conversation form > div:empty {
+  display: none;
+}
+.conversation-log {
+  display: grid;
+  gap: 14px;
+  max-height: clamp(160px, 36dvh, 400px);
+  overflow: auto;
+  padding: 4px;
+  scrollbar-width: none;
+}
+.conversation-log p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.conversation-question {
+  width: fit-content;
+  max-width: 92%;
+  margin: 0 0 10px auto;
+  background: var(--action);
+  color: white;
+  border-radius: 16px 16px 5px 16px;
+  box-shadow: var(--action-rim);
+  padding: 8px 14px;
+}
+.assistant-permission {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+.assistant-permission .row {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.assistant-permission .row button {
+  flex: 1 0 auto;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme] .conversation button.text-link:enabled:hover {
+    background: var(--action);
+    box-shadow: var(--action-rim);
+    color: white;
+    text-decoration: none;
+  }
+}
+@media (max-width: 400px) {
+  .conversation-examples .text-link {
+    padding-inline: 6px;
+    font-size: max(12px, var(--caption));
+  }
+  .assistant > .tabs > button svg {
+    display: none;
+  }
+}

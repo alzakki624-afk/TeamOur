@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Play } from 'lucide-react'
 import { AccessError, authenticate, enterAccount, type Registration } from './localAccounts'
 import { startPage } from './StartPreference'
@@ -16,6 +16,22 @@ export function LocalAccess({ register, navigate }: Props) {
   const [busy, wait] = useState(false)
   const [error, fail] = useState<Problem>()
   const heading = useRef<HTMLHeadingElement>(null)
+  const pending = useRef<AbortController | null>(null)
+  useLayoutEffect(() => {
+    function cancel() {
+      pending.current?.abort()
+      pending.current = null
+    }
+    function leave() {
+      cancel()
+      wait(false)
+    }
+    window.addEventListener('pagehide', leave)
+    return () => {
+      cancel()
+      window.removeEventListener('pagehide', leave)
+    }
+  }, [register])
   useEffect(() => {
     document.title = (register ? 'Daftar' : 'Masuk') + ' | TeamOur'
     heading.current?.focus({ preventScroll: true })
@@ -26,7 +42,7 @@ export function LocalAccess({ register, navigate }: Props) {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (busy) return
+    if (pending.current) return
     const form = event.currentTarget
     const fields = new FormData(form)
     const read = (field: string) => String(fields.get(field) ?? '').trim()
@@ -52,13 +68,17 @@ export function LocalAccess({ register, navigate }: Props) {
           type: read('type') as Registration['type'],
         }
       : undefined
+    const request = new AbortController()
+    pending.current = request
     wait(true)
     fail(undefined)
     try {
-      const account = await authenticate(email, password, details)
-      if (!form.isConnected) return
+      const account = await authenticate(email, password, details, request.signal)
+      if (request.signal.aborted || !form.isConnected) return
       enterAccount(account, register ? 'workspace' : startPage(account.space, account.user, 'Owner'))
     } catch (error) {
+      if (request.signal.aborted) return
+      pending.current = null
       wait(false)
       fail({
         message:
@@ -70,10 +90,20 @@ export function LocalAccess({ register, navigate }: Props) {
   }
   return (
     <main className="welcome access-screen" data-register={register}>
-      <AccessPreview key={String(register)} register={register} onTour={() => navigate('panduan')} />
+      <AccessPreview
+        key={String(register)}
+        register={register}
+        disabled={busy}
+        onTour={() => navigate('panduan')}
+      />
       <section className="local-entry">
         <header>
-          <button type="button" onClick={() => navigate('beranda')} aria-label="Beranda TeamOur">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => navigate('beranda')}
+            aria-label="Beranda TeamOur"
+          >
             <Brand />
           </button>
           <ThemeButton />
@@ -100,6 +130,7 @@ export function LocalAccess({ register, navigate }: Props) {
               Nama Anda
               <input
                 name="name"
+                readOnly={busy}
                 placeholder="Nama lengkap"
                 autoComplete="name"
                 maxLength={spaceNameLimit}
@@ -114,6 +145,7 @@ export function LocalAccess({ register, navigate }: Props) {
               <Mail size={18} aria-hidden />
               <input
                 name="email"
+                readOnly={busy}
                 type="email"
                 autoComplete="username"
                 autoCapitalize="none"
@@ -127,12 +159,17 @@ export function LocalAccess({ register, navigate }: Props) {
           <div className="field">
             <div className="password-label">
               <label htmlFor="access-password">Kata sandi</label>
-              {!register && <RecoverAccount />}
+              {!register && (
+                <span inert={busy}>
+                  <RecoverAccount />
+                </span>
+              )}
             </div>
             <div className="auth-control">
               <LockKeyhole size={18} aria-hidden />
               <input
                 name="password"
+                readOnly={busy}
                 id="access-password"
                 type={visible ? 'text' : 'password'}
                 autoComplete={register ? 'new-password' : 'current-password'}
@@ -158,6 +195,7 @@ export function LocalAccess({ register, navigate }: Props) {
                 Nama ruang kerja (opsional)
                 <input
                   name="workspace"
+                  readOnly={busy}
                   autoComplete="organization"
                   placeholder="Otomatis dari nama Anda"
                   maxLength={spaceNameLimit}
@@ -165,7 +203,7 @@ export function LocalAccess({ register, navigate }: Props) {
               </label>
               <label className="field">
                 Jenis ruang kerja
-                <select name="type" defaultValue="Umum">
+                <select name="type" defaultValue="Umum" disabled={busy}>
                   <option>Umum</option>
                   <option>Usaha</option>
                   <option>Organisasi</option>

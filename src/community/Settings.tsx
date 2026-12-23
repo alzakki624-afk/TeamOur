@@ -472,45 +472,42 @@ export function ProfilePage() {
             </button>
           </div>
         </section>
-        {shared ? (
-          <section className="card stack">
-            <h2>Ruang bersama</h2>
-            <p className="muted">
-              Perubahan disimpan di server tim. Buka halaman ini saat terhubung agar pembaruan anggota
-              lain muncul otomatis.
-            </p>
-            <p className="small muted">
-              Sesi berlaku selama 8 jam. Keluar setelah selesai menggunakan perangkat bersama.
-            </p>
-            <EmailVerification />
-          </section>
-        ) : (
-          <section className="card stack cm-account-info">
-            <h2>Pekerjaan saya</h2>
-            <dl>
-              <div>
-                <dt>Kapasitas mingguan</dt>
-                <dd>{formatHours(me.capacity)} jam</dd>
-              </div>
-              <div>
-                <dt>Proyek yang diikuti</dt>
-                <dd>{assigned.size}</dd>
-              </div>
-              <div>
-                <dt>Tugas belum selesai</dt>
-                <dd>{remaining.length}</dd>
-              </div>
-            </dl>
-            <button className="btn" onClick={() => go(remaining.length ? 'my-tasks' : 'projects')}>
-              {remaining.length ? 'Lihat tugas saya' : 'Lihat proyek'}
-            </button>
+        <section className="card stack cm-account-info">
+          <h2>Pekerjaan saya</h2>
+          <dl>
+            <div>
+              <dt>Kapasitas mingguan</dt>
+              <dd>{formatHours(me.capacity)} jam</dd>
+            </div>
+            <div>
+              <dt>Proyek yang diikuti</dt>
+              <dd>{assigned.size}</dd>
+            </div>
+            <div>
+              <dt>Tugas belum selesai</dt>
+              <dd>{remaining.length}</dd>
+            </div>
+          </dl>
+          <button className="btn" onClick={() => go(remaining.length ? 'my-tasks' : 'projects')}>
+            {remaining.length ? 'Lihat tugas saya' : 'Lihat proyek'}
+          </button>
+          {shared ? (
+            <section className="stack cm-shared-info">
+              <h3>Ruang bersama</h3>
+              <p className="small muted">
+                Perubahan disimpan di server tim. Sesi berlaku selama 8 jam. Keluar setelah memakai
+                perangkat bersama.
+              </p>
+              <EmailVerification />
+            </section>
+          ) : (
             <p className="small muted">
               {localAccount
                 ? 'Akun dan data tersimpan di peramban ini. Simpan cadangan sebelum menghapus data situs.'
                 : 'Anda menggunakan data contoh di peramban ini.'}
             </p>
-          </section>
-        )}
+          )}
+        </section>
       </section>
     </div>
   )

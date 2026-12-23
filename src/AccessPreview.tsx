@@ -24,7 +24,15 @@ const views = [
   },
 ]
 
-export function AccessPreview({ register, onTour }: { register: boolean; onTour: () => void }) {
+export function AccessPreview({
+  register,
+  onTour,
+  disabled,
+}: {
+  register: boolean
+  onTour: () => void
+  disabled?: boolean
+}) {
   const { theme } = useApp()
   const [index, select] = useState(register ? 1 : 0)
   const next = () => select((i) => (i + 1) % views.length)
@@ -34,12 +42,17 @@ export function AccessPreview({ register, onTour }: { register: boolean; onTour:
   const image = './' + view.image + '-' + theme
 
   return (
-    <section className="access-preview" aria-label="Contoh penggunaan TeamOur" {...gestures}>
+    <section
+      className="access-preview"
+      aria-roledescription="karusel"
+      aria-label="Contoh penggunaan TeamOur"
+      {...gestures}
+    >
       <div className="preview-meta">
         <span>
           <FolderKanban size={18} /> Project Aurora
         </span>
-        <button type="button" onClick={onTour}>
+        <button type="button" disabled={disabled} onClick={onTour}>
           Lihat panduan <ArrowUpRight size={15} />
         </button>
       </div>

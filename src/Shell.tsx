@@ -163,8 +163,9 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
       if (!anchor || !anchor.offsetHeight) return
       const box = anchor.getBoundingClientRect(),
         port = nav.getBoundingClientRect()
-      if (box.top < port.top) nav.scrollTop += box.top - port.top - 3
-      else if (box.bottom > port.bottom) nav.scrollTop += box.bottom - port.bottom + 3
+      const scale = port.height / (nav.offsetHeight || 1) || 1
+      if (box.top < port.top) nav.scrollTop += (box.top - port.top) / scale - 3
+      else if (box.bottom > port.bottom) nav.scrollTop += (box.bottom - port.bottom) / scale + 3
     }
     const edges = () => {
       nav.toggleAttribute('data-above', nav.scrollTop > 2)
@@ -315,8 +316,8 @@ function AskProject() {
       className="island-assistant"
       aria-haspopup="dialog"
       aria-expanded={sheet?.type === 'advice'}
-      aria-label="Asisten proyek AI"
-      title="Asisten proyek AI"
+      aria-label="Asisten TeamOur AI"
+      title="Asisten TeamOur AI"
       onClick={() => open('advice')}
     >
       <MessageCircle size={17} />

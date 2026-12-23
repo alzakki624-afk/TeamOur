@@ -234,6 +234,11 @@ export function updateSpace(db: Space, me: User, mutate: (draft: Space) => void,
     throw Error('Peran Anda sudah berubah. Buka ulang ruang kerja.')
   if (!checkAccess(db, draft, me)) throw Error('Perubahan ini memerlukan akses pengelola.')
   const current = draft.users.find((u) => u.id === me.id)
+  const previous = new Map(db.users.map((user) => [user.id, user]))
+  for (const user of draft.users) {
+    if (user.id !== me.id && user.bio !== previous.get(user.id)?.bio)
+      throw Error('Deskripsi hanya dapat diubah pemilik profil.')
+  }
   const issue = current && profileIssue(me, current)
   if (issue) throw Error(issue.message)
   const rosterChanged = changed(rosterFields(db.users, me.id), rosterFields(draft.users, me.id))

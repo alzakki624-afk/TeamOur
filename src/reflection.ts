@@ -30,8 +30,9 @@ export function trackGlass() {
     if (!next || !next.isConnected) return
     active = next
     const rect = next.getBoundingClientRect()
-    next.style.setProperty('--light-x', Math.round(point.clientX - rect.left) + 'px')
-    next.style.setProperty('--light-y', Math.round(point.clientY - rect.top) + 'px')
+    const ratio = next.offsetWidth / rect.width || 1
+    next.style.setProperty('--light-x', Math.round((point.clientX - rect.left) * ratio) + 'px')
+    next.style.setProperty('--light-y', Math.round((point.clientY - rect.top) * ratio) + 'px')
     next.setAttribute('data-reflection', '')
   }
   function move(e: PointerEvent) {

@@ -1,8 +1,12 @@
-import { modelNames, counts, requestAdvice as request } from '../src/dattio.mjs'
-export { catalog, modelNames, counts } from '../src/dattio.mjs'
+import { modelNames, counts, requestAdvice as request, requestChat as chat } from '../src/dattio.mjs'
+export { catalog, modelNames, counts, validChatMessages } from '../src/dattio.mjs'
 
 export function requestAdvice(input, options = {}) {
   return request(input, { token: process.env.DATTIO_API_KEY, ...options })
+}
+
+export function requestChat(messages, options = {}) {
+  return chat(messages, { token: process.env.DATTIO_API_KEY, ...options })
 }
 
 export function summaryService(options = {}) {

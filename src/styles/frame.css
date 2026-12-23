@@ -127,7 +127,9 @@
       .cm-kinds button,
       .login-cta
     ):enabled:hover:not(:active) {
-    background: linear-gradient(#ffffff14, transparent 60%), #050608;
+    background:
+      radial-gradient(88% 58% at 22% -18%, var(--lens-glint, #ffffff25), transparent),
+      linear-gradient(175deg, #ffffff0b, transparent 58%, #d9edff12), #050608;
     color: #fff;
     border-color: transparent;
     box-shadow:

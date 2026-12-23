@@ -74,6 +74,64 @@ test('Masuk dan daftar pada layar sempit, validasi dan papan ketik', async ({ pa
 
 const nextPassword = 'Kata sandi pengganti 2026'
 
+test('Tautan proyek lama tidak mengalihkan akun baru dari ruang kerjanya', async ({ page }) => {
+  await page.goto('/#/app/project/aurora')
+  await expect(page).toHaveURL(/#\/login$/)
+  await register(page)
+  await expect(page.locator('.workspace-select:visible')).toContainText('Studio Nina')
+  await expect(page).toHaveURL(/#\/app\/workspace$/)
+  await expect(page.getByText('Halaman tidak ditemukan')).toHaveCount(0)
+})
+
+test('Pilih peran demo dan masuk dengan papan ketik', async ({ page }) => {
+  await page.goto('/#/login')
+  await page.getByRole('button', { name: 'Buka demo' }).click()
+  await expect(page.getByRole('heading', { name: 'Masuk ke demo' })).toBeFocused()
+  const owner = page.getByRole('radio', { name: 'Pemilik' })
+  await owner.press('Enter')
+  await expect(owner).toBeChecked()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.login-cta')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.workspace-select:visible')).toBeVisible()
+})
+
+test('Kembali saat pendaftaran tertunda membatalkan pembuatan akun', async ({ page }) => {
+  await page.goto('/#/login')
+  await expect(page.getByRole('heading', { name: 'Masuk ke TeamOur' })).toBeVisible()
+  await page.evaluate(async (address) => {
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(address))
+    const id = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')
+    await new Promise<void>((ready) => {
+      void navigator.locks.request(
+        'teamour.identity.' + id,
+        () =>
+          new Promise<void>((release) => {
+            window.addEventListener('unlock-registration', () => release(), { once: true })
+            ready()
+          }),
+      )
+    })
+  }, email)
+  await register(page)
+  await expect
+    .poll(() =>
+      page.evaluate(async () =>
+        (await navigator.locks.query()).pending?.some((lock) =>
+          lock.name?.startsWith('teamour.identity.'),
+        ),
+      ),
+    )
+    .toBe(true)
+  await page.goBack()
+  await expect(page.getByRole('heading', { name: 'Masuk ke TeamOur' })).toBeVisible()
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event('unlock-registration'))
+  })
+  await register(page)
+  await expect(page.locator('.workspace-select:visible')).toContainText('Studio Nina')
+})
+
 async function ownProfile(page: Page) {
   await page.goto('/')
   await register(page)

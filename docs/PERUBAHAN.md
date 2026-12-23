@@ -5,10 +5,11 @@ Revisi 23 Desember 2026
 ## Akses akun dan tata letak
 
 - Masuk dengan email dan kata sandi yang terdaftar di peramban ini. Buka **Daftar** untuk ruang baru atau **Buka demo** untuk data contoh. Menu avatar dan **Profil saya** menyediakan tombol **Keluar**.
-- Panel utama mengikuti tinggi sidebar. Di ponsel, gunakan tiga pintasan dan tombol cari terpisah. Pilih posisi menu dari bawah, kiri atau kanan di **Menu samping**.
+- Panel utama mengikuti tinggi sidebar. Di ponsel, gunakan tiga pintasan dan tombol cari terpisah. Pilih posisi menu dari bawah, kiri atau kanan di **Menu ponsel**. Di desktop, **Menu samping** mengatur lebar dan posisi sidebar.
 - Pengaturan tampilan tersedia per pengguna. Pilih ukuran teks standar 80%, font, kerapatan dan tema. Pada **Kaca cair**, sesuaikan warna kaca, blur, pencahayaan, kontras dan kepekatan.
-- **Profil saya** berdiri sendiri. **Pengaturan** berisi tampilan, notifikasi dan data. Asisten dan notifikasi terbuka dari bilah atas.
+- **Profil saya** memuat nama, foto, deskripsi diri, keterampilan dan ringkasan pekerjaan. Anggota tim dapat mencari deskripsi di daftar anggota. Panel meminta konfirmasi saat menutup draf yang belum disimpan. **Pengaturan** berisi tampilan, notifikasi dan data. Asisten dan notifikasi terbuka dari bilah atas.
 
+- Pada desktop berpenunjuk presisi mulai lebar 1024 piksel, pilihan 80% dan 90% turut mengubah ukuran bingkai kerja. Kontrol sentuh dan modal mempertahankan ukuran yang lebih besar.
 - Masuk dan Daftar memakai pratinjau dasbor, papan dan risiko dari ruang contoh. Geser atau pilih panah untuk melihat contoh lain.
 - Buka **Profil saya** lalu **Keamanan akun** untuk mengganti kata sandi atau membuat kode pemulihan sekali pakai. Simpan kode di luar peramban. Kode baru menggantikan kode sebelumnya. Perubahan kata sandi mengakhiri sesi lama di tab lain.
 - **Laporan** memuat **Waktu tinjauan** bila proyek memiliki bukti. Buka untuk melihat masa tunggu, peninjau yang sedang bertugas, dan pekerjaan yang bisa berjalan setelah bukti diterima. Median dihitung dari waktu kirim hingga keputusan pertama, termasuk malam dan hari libur.
@@ -46,13 +47,17 @@ Di Laporan, gunakan panel evaluasi untuk rapat dan ketepatan waktu. Penanda rapa
 - Perbandingan pemulihan menyatukan tanggal jika seluruh pilihan memiliki tenggat, akhir jalur dan selisih yang sama. Periksa rincian sebelum menyetujui opsi.
 - Pemeriksaan otomatis tata letak juga mengukur ukuran huruf tombol dan status bilah gulir pada kontainer utama.
 
-## Asisten proyek
+## Asisten TeamOur
 
-Di bilah atas, buka **Asisten proyek AI**. Prioritas lokal mengikuti status dan tenggat tugas. Pilih **Periksa model Dattio** untuk memeriksa [katalog publik](https://api.dattioai.com/v1/models). Aplikasi mencari DeepSeek V4 Pro, GLM 5.3 lalu Kimi K2.8. Ini urutan pilihan untuk ringkasan proyek. Hanya ID yang cocok tepat satu kali yang digunakan. Jika model yang ditampilkan hilang, permintaan dibatalkan. Pilih **Pilih ulang dari katalog** dan periksa ketersediaan lagi. Pengiriman hitungan memerlukan konfirmasi baru.
+Di kapsul atas pilih **AI**. Pada **Percakapan**, tulis “Buka laporan”, “Buka notifikasi” atau “Buat tugas”, lalu pilih **Tinjau tindakan**. Perintah langsung diperiksa di perangkat. Pilih **Batalkan** agar tetap di halaman ini atau **Izinkan dan buka** untuk berpindah. Izin membuka formulir tidak menyimpan perubahan. Pengguna tetap perlu melengkapi dan menyimpan formulir sendiri.
 
-- Di demo statis, pengguna dapat memberikan kunci pribadi untuk satu permintaan langsung ke Dattio. TeamOur mengosongkan kolom setelah dikirim. Jangan masukkan kunci di perangkat bersama.
-- Di server privat, atur `DATTIO_API_KEY` di lingkungan server. Hanya pemilik atau pengelola proyek yang berwenang dapat memakai kuota layanan. Jalankan `node scripts/audit-dattio.mjs` untuk memeriksa katalog.
-- **Kirim hitungan dan minta saran** memakai kuota. Permintaan memuat jumlah tugas, selesai, terhambat, ditinjau dan perlu revisi. Tidak ada nama anggota, judul, email atau lampiran. Saran tidak mengubah tugas secara otomatis.
+Untuk pertanyaan umum, masukkan pertanyaan, pilih **Periksa model Dattio** dan periksa model yang ditampilkan. Aplikasi mencocokkan ID di [katalog](https://api.dattioai.com/v1/models) dengan urutan preferensi DeepSeek V4 Pro, GLM 5.3 lalu Kimi K2.8. Urutan ini bisa disesuaikan di kode. Model terpilih diperiksa lagi sebelum pengiriman. Bila tidak tersedia, pilih ulang. Jawaban dapat keliru.
+
+- Pada situs statis, masukkan kunci pribadi di kolom khusus. Hindari perangkat bersama. Kunci percakapan hanya dipakai saat panel terbuka. **Hapus sesi** mengosongkan kunci dan riwayat. Menutup panel juga mengakhiri percakapan.
+- **Kirim pertanyaan** memakai kuota. Dattio menerima pesan, panduan penggunaan TeamOur, serta maksimal empat pasang tanya jawab terakhir sejak perubahan izin. Informasi yang Anda ketik ikut terkirim. Hindari rahasia, data pribadi dan teks internal.
+- **Sertakan hitungan tugas** dalam keadaan mati saat mulai. Bila diaktifkan, lima angka proyek tampil sebelum dikirim. Saran tindakan selalu memerlukan persetujuan. Akses terbatas pada 15 tujuan di dalam TeamOur. Asisten tidak mengendalikan perangkat atau situs lain.
+- Pada **Proyek**, lihat prioritas lokal atau pilih **Periksa model Dattio**. **Kirim hitungan dan minta saran** hanya mengirim jumlah tugas per status. Kolom kunci di tab ini dikosongkan setiap kali mengirim.
+- Di server privat, atur `DATTIO_API_KEY` di lingkungan server. Percakapan dibatasi enam permintaan per menit per akun aktif. Saran pada tab Proyek memerlukan peran pemilik atau pengelola yang berwenang. Periksa katalog dengan `node scripts/audit-dattio.mjs`.
 
 ## Catatan verifikasi
 

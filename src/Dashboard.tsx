@@ -643,6 +643,7 @@ export function GlobalSearch() {
         match(u.email) ||
         match(role) ||
         match(u.division ?? '') ||
+        match(u.bio ?? '') ||
         u.skills?.some(match)
       )
         results.push({

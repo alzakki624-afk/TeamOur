@@ -1,9 +1,9 @@
-import { useState } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ChevronRight, Copy } from 'lucide-react'
 import { useApp } from '../app'
 import { dateLabel, today, type Project } from '../model'
 
-import { agenda, eventActors, periodSummary, timestamp } from './reporting'
+import { agenda, eventActors, periodSummary, timestamp, shiftNote } from './reporting'
 
 export function Meeting({ project, close }: { project: Project; close: () => void }) {
   const { db, me, events, go, toast } = useApp()
@@ -24,6 +24,19 @@ export function Meeting({ project, close }: { project: Project; close: () => voi
       e.at > start &&
       (['Bukti', 'Proyek', 'Risiko', 'Keputusan'].includes(e.kind) || e.taskStatus || e.decisionText),
   )
+  const preview = useRef<HTMLTextAreaElement>(null)
+  const [copyState, setCopyState] = useState('')
+  const note = shiftNote(project, rows, changes)
+  async function copyNote() {
+    try {
+      await navigator.clipboard.writeText(note)
+      setCopyState('Ringkasan disalin. Penanda rapat tetap sama.')
+    } catch {
+      preview.current?.focus()
+      preview.current?.select()
+      setCopyState('Pilih Salin pada perangkat Anda. Teks sudah dipilih.')
+    }
+  }
   function mark() {
     const at = Date.now()
     try {
@@ -63,6 +76,23 @@ export function Meeting({ project, close }: { project: Project; close: () => voi
         {since ? 'Sejak rapat ' + timestamp(since) : 'Perubahan tujuh hari terakhir'} · {changes.length}{' '}
         perubahan
       </p>
+      <details className="ins-history-list" onToggle={() => setCopyState('')}>
+        <summary>Ringkasan pergantian giliran</summary>
+        <div className="stack">
+          <label className="field">
+            Catatan untuk tim
+            <textarea ref={preview} rows={7} readOnly value={note} />
+          </label>
+          <p className="small muted">
+            Periksa nama dan isi keputusan sebelum membagikan ke rekan kerja.
+          </p>
+          <button type="button" className="btn" onClick={copyNote}>
+            <Copy size={17} />
+            Salin ringkasan
+          </button>
+          {copyState && <p role="status">{copyState}</p>}
+        </div>
+      </details>
       {!!changes.length && (
         <details className="ins-history-list">
           <summary>Perubahan keputusan, tugas, bukti dan proyek</summary>

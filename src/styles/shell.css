@@ -6,11 +6,53 @@
   gap: var(--gutter);
   padding: var(--outside);
   margin-inline: auto;
-  max-width: 2080px;
-  height: 100dvh;
+  max-width: 100%;
+  height: calc(100dvh / var(--desktop-scale, 1));
+  zoom: var(--desktop-scale, 1);
   grid-template-columns: var(--side) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-areas: 'header header' 'side main';
+}
+/* Keep the viewport and dialogs fixed while the desktop workspace scales. */
+@supports (zoom: 0.8) {
+  @media screen and (min-width: 1024px) and (pointer: fine) {
+    :root[data-text='regular'] .shell {
+      --desktop-scale: 0.8;
+    }
+    :root[data-text='small'] .shell {
+      --desktop-scale: 0.9;
+    }
+    .shell {
+      --outside: clamp(12px, calc(1vw / var(--desktop-scale, 1)), 18px);
+      --gutter: var(--outside);
+      --side: clamp(194px, calc(16vw / var(--desktop-scale, 1)), 240px);
+      --label: max(13.5px, 0.89rem);
+      --caption: max(12.5px, 0.82rem);
+    }
+    .shell .app-sidebar .nav-list {
+      --rhythm: clamp(2px, calc((100dvh / var(--desktop-scale, 1) - 690px) * 0.042), 22px);
+      gap: var(--rhythm);
+      padding-block-start: max(6px, var(--rhythm));
+    }
+    .shell .app-sidebar .nav-sub {
+      gap: var(--rhythm);
+    }
+    .shell .app-sidebar .group-nav {
+      padding-block: clamp(4px, calc(1.65 * var(--rhythm)), 28px);
+    }
+    .shell .app-sidebar .nav-personal {
+      gap: min(var(--rhythm), 10px);
+    }
+    .shell dialog {
+      zoom: calc(1 / var(--desktop-scale, 1));
+    }
+    .shell .app-main {
+      padding: clamp(12px, calc(0.93vw / var(--desktop-scale, 1)), 16px);
+    }
+    .shell .desk-bar .island:not([data-compact='true']) {
+      width: clamp(240px, calc(37vw / var(--desktop-scale, 1) - 145px), 400px);
+    }
+  }
 }
 [data-sidebar='right'] .shell {
   grid-template-columns: minmax(0, 1fr) var(--side);

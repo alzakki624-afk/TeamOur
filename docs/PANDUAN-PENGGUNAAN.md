@@ -10,9 +10,13 @@ Gunakan **Project Aurora** untuk mencoba alur kerja sampai hasil disetujui. Jika
 | Demo | Pilih **Buka demo**, pilih nama atau peran, lalu tekan **Masuk** | Peramban, profil pengguna, dan alamat situs yang sama |
 | Tim privat | Aktifkan akun melalui undangan, lalu masuk dengan email dan kata sandi | Server tim |
 
-Gunakan data contoh di ruang lokal. Untuk mengakhiri sesi, pilih avatar lalu **Keluar**. **Profil saya** menyimpan nama, foto dan keterampilan. **Pengaturan** mengatur tampilan, notifikasi, dan data. Di **Profil saya**, buka **Keamanan akun** untuk membuat kode pemulihan sekali pakai saat masih bisa masuk. Pilih **Lupa kata sandi?** untuk memakai kode di peramban yang sama. Kode tidak dapat memulihkan data yang sudah dihapus. Akun lokal tidak memiliki pemulihan sandi melalui email. Simpan cadangan data sebelum menghapus penyimpanan situs. Siapa pun yang memakai profil peramban yang sama dapat berganti akun demo. Data lokal dan data server terpisah.
+Gunakan data contoh di ruang lokal. Untuk mengakhiri sesi, pilih avatar lalu **Keluar**. **Profil saya** menyimpan nama, foto, deskripsi diri dan keterampilan. **Pengaturan** mengatur tampilan, notifikasi, dan data. Di **Profil saya**, buka **Keamanan akun** untuk membuat kode pemulihan sekali pakai saat masih bisa masuk. Pilih **Lupa kata sandi?** untuk memakai kode di peramban yang sama. Kode tidak dapat memulihkan data yang sudah dihapus. Akun lokal tidak memiliki pemulihan sandi melalui email. Simpan cadangan data sebelum menghapus penyimpanan situs. Siapa pun yang memakai profil peramban yang sama dapat berganti akun demo. Data lokal dan data server terpisah.
 
 Langsung ke [demo](#mencoba-project-aurora), [ruang kerja](#menyiapkan-ruang-kerja-dan-anggota), [proyek dan tugas](#membuat-proyek-dan-membagi-tugas), [bukti](#mengirim-dan-meninjau-bukti), [risiko](#menangani-beban-dan-risiko), [laporan](#membandingkan-rencana-dan-menutup-proyek), atau [pemulihan data](#menjaga-draf-dan-memulihkan-data).
+
+## Meneruskan pekerjaan ke giliran berikutnya
+
+Masuk ke **Laporan** lalu buka **Evaluasi, ketepatan waktu dan rapat**, **Rapat tim**, dan **Ringkasan pergantian giliran**. Periksa lima agenda terdekat, tenggat dan penanggung jawab sebelum menyalin catatan. Keputusan terakhir mengikuti periode rapat yang sedang ditampilkan. Jika akses papan klip diblokir, gunakan teks yang sudah dipilih. Menyalin tidak mengubah penanda rapat atau mengirim pesan kepada orang lain.
 
 ## Mencoba Project Aurora
 
@@ -64,11 +68,11 @@ Jenis ruang menyesuaikan contoh dan panduan awal. Ruang usaha dan organisasi tid
 
 Di **Tindakan**, cari judul, nama pelaksana atau status. Pilih **Semua proyek** untuk melihat pekerjaan lintas proyek. Pilih satu baris untuk membuka tugas atau kiriman bukti. Buka **Ringkasan** untuk memeriksa progres atau **Aktivitas** untuk melihat perubahan terbaru. Gunakan **Lengkap** untuk membuka semua panel sekaligus.
 
-Buka **Tampilan adaptif** melalui tombol tema di halaman masuk atau di dalam aplikasi. Pilih Clear, Tinted atau ikuti perangkat. **Keterbacaan dan jarak** menyediakan tiga jenis huruf, empat ukuran teks, pilihan jarak ringkas, pengurangan transparansi dan animasi. Di **Menu samping**, pilih kiri atau kanan, lalu otomatis, ikon saja atau ikon dan label. Di ponsel, navigasi tetap di bawah. Pilih **Pulihkan tampilan awal** untuk membatalkan pengaturan tampilan.
+Buka **Tampilan adaptif** melalui tombol tema di halaman masuk atau di dalam aplikasi. Pilih Clear, Tinted atau ikuti perangkat. **Keterbacaan dan jarak** menyediakan 16 pilihan huruf, empat ukuran teks, pilihan jarak ringkas, pengurangan transparansi dan animasi. Di **Menu samping**, pilih kiri atau kanan, lalu otomatis, ikon saja atau ikon dan label. Di ponsel, navigasi tetap di bawah. Pilih **Pulihkan tampilan awal** untuk membatalkan pengaturan tampilan.
 
 Pengaturan tampilan tersimpan untuk akun dan ruang kerja aktif di peramban ini. Saat pertama masuk, akun mengikuti pilihan awal dari layar masuk. Anda dapat mengatur tiap akun secara terpisah. Tab lain dengan akun serta ruang yang sama mengikuti perubahan tampilan. Di layanan bersama, aktifkan **Sinkronkan tampilan antarperangkat** pada perangkat yang ingin Anda hubungkan. Nonaktifkan jika Anda memerlukan tampilan khusus di perangkat tersebut.
 
-Di **Menu samping**, pilih pintasan ketiga di navigasi ponsel. Dua pintasan pertama adalah **Dasbor** dan **Proyek**. Di dalam ruang kerja, **Nama menu ruang kerja** mengubah sembilan label menu pribadi. Jika nama pintasan terlalu panjang, buka **Lainnya** untuk membaca nama lengkap. Gunakan **Gunakan nama awal** untuk mengembalikannya. **Keterbacaan dan jarak** juga menyediakan pilihan untuk menonaktifkan pintasan tanda tanya.
+Di **Menu ponsel**, pilih pintasan ketiga di navigasi ponsel. Dua pintasan pertama adalah **Dasbor** dan **Proyek**. Di dalam ruang kerja, **Nama menu ruang kerja** mengubah sembilan label menu pribadi. Jika nama pintasan terlalu panjang, buka **Lainnya** untuk membaca nama lengkap. Gunakan **Gunakan nama awal** untuk mengembalikannya. **Keterbacaan dan jarak** juga menyediakan pilihan untuk menonaktifkan pintasan tanda tanya.
 
 Bilah atas membentang sepanjang layar dan merapat ketika Anda menggulir turun. Di desktop, kapsul Dynamic Island di bilah atas menggabungkan pencarian dan notifikasi. Gulir ke bawah untuk meringkasnya. Tekan **Ctrl+K** atau **⌘+K** untuk membuka pencarian. Di ponsel, gunakan ikon kaca pembesar di samping bilah bawah. Kapsul di atas menunjukkan notifikasi dan pintasan tinjauan bila Anda memiliki kiriman yang perlu diperiksa.
 

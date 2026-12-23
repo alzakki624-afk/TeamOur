@@ -101,8 +101,8 @@
   background: #d9f8ef;
 }
 .brief-lead button:nth-child(3) .stat-icon {
-  color: #b34458;
-  background: #ffe5eb;
+  color: var(--red);
+  background: var(--red-bg);
 }
 [data-theme='tinted'] .stat-icon {
   color: #bcdafe;
@@ -112,10 +112,6 @@
 [data-theme='tinted'] .brief-lead button:nth-child(2) .stat-icon {
   color: #83e7c4;
   background: #133e39;
-}
-[data-theme='tinted'] .brief-lead button:nth-child(3) .stat-icon {
-  color: #ffb7c5;
-  background: #502b39;
 }
 .brief-panel {
   grid-area: panel;

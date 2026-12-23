@@ -405,8 +405,10 @@ export function applyWorkspace(db, me, submitted, accountIds) {
   const users = byId(next.users)
   const previousUsers = byId(db.users)
   for (const u of next.users)
-    if (u.id !== me.id)
+    if (u.id !== me.id) {
+      requireThat(u.bio === previousUsers.get(u.id)?.bio, 'Deskripsi hanya dapat diubah pemilik profil.')
       requireThat(u.photo === previousUsers.get(u.id)?.photo, 'Foto hanya dapat diubah pemilik profil.')
+    }
   for (const u of db.users) requireThat(!users.has(u.id) || users.get(u.id).email === u.email)
   requireThat(new Set(next.users.map((u) => u.email.toLowerCase())).size === next.users.length)
   const projectIds = new Set(next.projects.map((p) => p.id))

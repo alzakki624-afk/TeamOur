@@ -24,6 +24,7 @@ export function matchesMember(user: User, query: string, projectFunction?: strin
     user.role,
     roleLabel(user.role),
     user.division,
+    user.bio,
     projectFunction,
     ...(user.skills ?? []),
   ]

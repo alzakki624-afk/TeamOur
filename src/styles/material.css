@@ -262,9 +262,10 @@
       opacity: calc(30% + var(--reflection, 50%) * 0.72);
       padding: 2px;
       background: radial-gradient(
-        145px circle at var(--light-x) var(--light-y),
+        clamp(145px, 22vw, 320px) circle at var(--light-x) var(--light-y),
         #fff,
-        #ffffffb5 32%,
+        #ffffffde 18%,
+        #a9dbffa8 44%,
         transparent
       );
       mask:

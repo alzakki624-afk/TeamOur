@@ -482,6 +482,11 @@ function MemberTasks({ member, scale, week }: { member: Allocation; scale: numbe
         </div>
       </div>
       {user.division && <p className="small">Divisi · {user.division}</p>}
+      {user.bio && (
+        <p className="small" style={{ whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>
+          {user.bio}
+        </p>
+      )}
       {!!user.skills?.length && <p className="small">Keterampilan · {user.skills.join(', ')}</p>}
       {(!memberships.length || (canManage && writable.length > 0)) && (
         <section className="cm-inset stack">

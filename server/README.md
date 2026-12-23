@@ -2,7 +2,7 @@
 
 [Perubahan terbaru dan penggunaan Dattio di mode server](../docs/PERUBAHAN.md)
 
-Saran proyek bersifat opsional. Periksa katalog dengan `node scripts/audit-dattio.mjs` dari direktori utama. Prioritas model mengikuti DeepSeek V4 Pro, GLM 5.3 dan Kimi K2.8. Simpan kunci baru di `DATTIO_API_KEY` pada proses server. Pengelola dapat membuka Asisten proyek dari bilah navigasi. Kunci server tidak boleh masuk ke paket peramban atau repositori.
+Saran proyek bersifat opsional. Periksa katalog dengan `node scripts/audit-dattio.mjs` dari direktori utama. Prioritas model mengikuti DeepSeek V4 Pro, GLM 5.3 dan Kimi K2.8. Simpan kunci baru di `DATTIO_API_KEY` pada proses server. Anggota yang sudah masuk dapat membuka Percakapan dari Asisten TeamOur di bilah navigasi. Jika Dattio diaktifkan, setiap akun mendapat hingga enam permintaan percakapan per menit. Hitungan tugas bersifat opsional dan diperiksa sesuai akses proyek. Tab Proyek membatasi saran berkuota pada pengelola berwenang. Kunci server tidak boleh masuk ke paket peramban atau repositori.
 
 Server opsional ini menggunakan Node.js 24 dan satu ruang kerja. Versi statis tetap berjalan mandiri. Data akun demo di browser dan data server terpisah.
 

@@ -247,3 +247,44 @@ export function agenda(db: Space, project: Project) {
   }
   return rows.sort((a, b) => a.due.localeCompare(b.due) || a.key.localeCompare(b.key))
 }
+
+export function shiftNote(
+  project: Project,
+  items: ReturnType<typeof agenda>,
+  events: EventLog[],
+  day = today(),
+) {
+  const clean = (text: string) => text.replace(/\s+/g, ' ').trim()
+  const decision = events
+    .filter((e) => e.projectId === project.id && (e.decisionText || e.kind === 'Keputusan'))
+    .sort((a, b) => b.at - a.at)[0]
+  const rows = items.filter((r) => r.task.projectId === project.id)
+  const overdue = rows.filter((row) => row.due < day).length
+  const lines = [
+    clean(project.name) + ' · ' + dateLabel(day),
+    rows.length
+      ? rows.length + ' agenda, ' + overdue + ' lewat tenggat'
+      : 'Tidak ada risiko atau tinjauan yang menunggu keputusan.',
+  ]
+  for (const row of rows.slice(0, 5)) {
+    const topic = row.issue ? ' (' + clean(row.issue.title) + ')' : ''
+    lines.push(
+      '- ' +
+        row.label +
+        ' · ' +
+        clean(row.task.title) +
+        topic +
+        ' · ' +
+        clean(row.owner) +
+        ' · ' +
+        dateLabel(row.due),
+    )
+  }
+  if (rows.length > 5) lines.push('Lihat ' + (rows.length - 5) + ' agenda lain di Rapat tim.')
+  if (decision)
+    lines.push(
+      'Keputusan terakhir (' + timestamp(decision.at) + ')',
+      clean(decision.decisionText || decision.text),
+    )
+  return lines.join('\n')
+}

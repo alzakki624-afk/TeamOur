@@ -4,13 +4,14 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { start } from './main.mjs'
-import { catalog, counts, modelNames, requestAdvice, summaryService } from './dattio.mjs'
+import { catalog, counts, modelNames, requestAdvice, requestChat, summaryService } from './dattio.mjs'
 const mocked = (json) => new Response(JSON.stringify(json))
 const token = 'local-fixture'
 const name = 'DeepSeek V4 Pro'
 const model = 'deepseek-v4-pro'
 const data = [{ id: model }, { id: 'glm-5.3' }]
 const response = { model, choices: [{ message: { content: 'Tinjau bukti terlebih dahulu.' } }] }
+const messages = [{ role: 'user', content: 'Bagaimana cara mengatur jadwal?' }]
 const member = { id: 'a', role: 'Member' }
 const lead = { ...member, role: 'Project Manager' }
 const example = {
@@ -130,7 +131,67 @@ test('Saran hanya memakai hitungan proyek yang dikelola dan dibatasi per menit',
   assert.equal(sent, 2)
 })
 
-test('Rute saran memeriksa sesi, revisi, model dan kuota sebelum mengirim', async (t) => {
+test('Percakapan membatasi riwayat, hitungan, dan pintasan di baris terakhir', async () => {
+  const turns = Array.from({ length: 11 }, (_, i) => ({
+    role: i % 2 ? 'assistant' : 'user',
+    content: 'Pesan ' + i,
+    extra: 'Rahasia',
+  }))
+  let answer = 'Buka Ruang kerja \u2014 pilih jadwal.\r\n[AKSI:workspace]'
+  const request = async (url, init) => {
+    if (url.endsWith('/models')) return mocked({ data })
+    const body = JSON.parse(init.body)
+    assert.equal(body.model, model)
+    assert.equal(body.messages.length, 10)
+    assert.equal(body.messages[0].role, 'system')
+    assert.match(body.messages[0].content, /"total":2/)
+    assert.deepEqual(body.messages[1], { role: 'user', content: 'Pesan 2' })
+    assert.equal(body.messages.at(-1).content, 'Pesan 10')
+    assert.doesNotMatch(init.body, /Rahasia|Private|local-fixture/)
+    return mocked({ model, choices: [{ message: { content: answer } }] })
+  }
+  const ask = () =>
+    requestChat(turns, {
+      token,
+      name,
+      request,
+      stats: { ...counts(example.tasks), extra: 'Rahasia' },
+    })
+  assert.deepEqual(await ask(), {
+    model: name,
+    text: 'Buka Ruang kerja - pilih jadwal.',
+    action: 'workspace',
+  })
+  for (const action of ['constructor', 'other', 'projects/one', 'my\u2014tasks']) {
+    answer = 'Jawaban.\n[AKSI:' + action + ']'
+    assert.deepEqual(await ask(), { model: name, text: 'Jawaban.' })
+  }
+  answer = 'Buka proyek. [AKSI:projects]'
+  assert.equal((await ask()).action, undefined)
+  answer = '[AKSI:dashboard]'
+  await assert.rejects(ask, /tidak sesuai/)
+})
+
+test('Pesan kosong, peran terlarang, dan pesan berlebih ditolak sebelum memanggil penyedia', async () => {
+  const options = { token, name, request: () => assert.fail() }
+  for (const input of [
+    [],
+    [null],
+    [{ role: 'system', content: 'Teks' }, ...messages],
+    [{ role: 'assistant', content: 'Teks' }],
+    [{ role: 'user', content: ' ' }],
+    [{ role: 'user', content: 'a'.repeat(2001) }],
+    [{ role: 'assistant', content: 'a'.repeat(6001) }, ...messages],
+  ])
+    await assert.rejects(() => requestChat(input, options), /percakapan/)
+  await assert.rejects(() => requestChat(messages, { ...options, name: 'auto' }), /diizinkan/)
+  await assert.rejects(
+    () => requestChat(messages, { ...options, stats: { total: 'Rahasia' } }),
+    /Hitungan/,
+  )
+})
+
+test('Rute saran dan percakapan memeriksa akses, revisi, model dan kuota', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'teamour-advice-'))
   const server = await start({ port: 0, directory })
   const prior = process.env.DATTIO_API_KEY
@@ -143,10 +204,12 @@ test('Rute saran memeriksa sesi, revisi, model dan kuota sebelum mengirim', asyn
   process.env.DATTIO_API_KEY = token
   const local = fetch
   let calls = 0
+  let sent
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     if (url === 'https://api.dattioai.com/v1/models') return mocked({ data: [{ id: model }] })
     assert.equal(url, 'https://api.dattioai.com/v1/chat/completions')
-    assert.equal(JSON.parse(init.body).model, model)
+    sent = JSON.parse(init.body)
+    assert.equal(sent.model, model)
     calls++
     return mocked(response)
   })
@@ -168,6 +231,8 @@ test('Rute saran memeriksa sesi, revisi, model dan kuota sebelum mengirim', asyn
     return result
   }
   await send('project-advice-models', {}, 401)
+  await send('chat-models', {}, 401)
+  await send('chat', {}, 401)
   const owner = await send('register', {
     email: 'sari@example.org',
     password: 'demo-account-local-only',
@@ -178,18 +243,21 @@ test('Rute saran memeriksa sesi, revisi, model dan kuota sebelum mengirim', asyn
   })
   const space = owner.data.spaces[0]
   const userId = owner.userId
+  const user = { id: 'guest', name: 'Ali', role: 'Member', capacity: 20, email: 'ali@example.org' }
+  space.users.push(user)
   const dates = { start: '2026-12-01', due: '2026-12-07' }
   space.projects.push({
     id: 'one',
     name: 'Adonan',
     description: '',
     manager: userId,
-    members: [userId],
+    members: [userId, user.id],
     status: 'Aktif',
     priority: 'Sedang',
     milestones: [],
     ...dates,
   })
+  space.projects.push({ ...space.projects[0], id: 'hidden', name: 'Rahasia', members: [userId] })
   space.tasks.push({
     id: 'test',
     title: 'Timbang tepung',
@@ -222,4 +290,30 @@ test('Rute saran memeriksa sesi, revisi, model dan kuota sebelum mengirim', asyn
   assert.equal((await send('project-advice', { ...payload, model: name })).model, name)
   await send('project-advice', { ...payload, model: name }, 429)
   assert.equal(calls, 1)
+
+  const invite = new URL((await send('invite', { id: user.id })).url).hash.split('=')[1]
+  cookie = ''
+  const guest = await send('register', {
+    token: invite,
+    email: user.email,
+    password: 'test-account-local-only',
+  })
+  const revision = guest.data.revision
+  const chat = { revision, model: name, messages }
+  assert.deepEqual(await send('chat-models', { revision }), list)
+  await send('chat', { ...chat, revision: owner.data.revision }, 409)
+  await send('chat', { ...chat, model: 'auto' }, 400)
+  await send('chat', { ...chat, messages: [] }, 400)
+  await send('chat', { ...chat, projectId: 'hidden' }, 403)
+  await send('project-advice', { ...chat, projectId: 'one' }, 403)
+  assert.equal(calls, 1)
+  await send('chat', { ...chat, stats: { total: 42 } })
+  assert.doesNotMatch(sent.messages[0].content, /"total"/)
+  assert.deepEqual(sent.messages.slice(1), messages)
+  await send('chat', { ...chat, projectId: 'one', stats: { total: 42 } })
+  assert.match(sent.messages[0].content, /"total":1/)
+  assert.doesNotMatch(JSON.stringify(sent), /Adonan|Timbang|Rahasia|local-fixture/)
+  for (let i = 0; i < 4; i++) await send('chat', chat)
+  await send('chat', chat, 429)
+  assert.equal(calls, 7)
 })

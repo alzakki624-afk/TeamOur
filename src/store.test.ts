@@ -13,11 +13,13 @@ it.each(['Owner', 'Project Manager', 'Member'])(
     const next = updateSpace(db, me, (draft) => {
       const user = draft.users.find((u) => u.id === me.id)!
       user.name = 'Sari Putri'
+      user.bio = 'Spesialis desain produk'
       user.skills = ['Ilustrasi', 'Komunikasi']
     })
     expect(next.users.find((u) => u.id === me.id)).toEqual({
       ...me,
       name: 'Sari Putri',
+      bio: 'Spesialis desain produk',
       skills: ['Ilustrasi', 'Komunikasi'],
     })
     expect(next.users.filter((u) => u.id !== me.id)).toEqual(db.users.filter((u) => u.id !== me.id))
@@ -39,6 +41,8 @@ it('pengaturan pribadi tidak mengizinkan perubahan akun lain, email atau jam ker
       { name: '   ' },
       { name: 'A'.repeat(61) },
       { name: 'A\nB' },
+      { bio: 'a'.repeat(161) },
+      { bio: '   ' },
       { skills: ['a'.repeat(41)] },
       { skills: Array(13).fill('UX') },
       { role: 'Owner' },

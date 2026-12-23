@@ -9,6 +9,29 @@
 .cm-identity > .avatar {
   flex: none;
 }
+.cm-edit-profile[hidden] {
+  display: none;
+}
+.cm-profile-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.cm-bio,
+.cm-profile > p {
+  overflow-wrap: anywhere;
+}
+.cm-bio {
+  line-height: 1.55;
+  white-space: pre-line;
+  max-height: 8em;
+  overflow: auto;
+}
+.cm-account-info .cm-shared-info {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  gap: 8px;
+}
 .cm-photo {
   display: flex;
   align-items: center;

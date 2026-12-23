@@ -128,7 +128,7 @@ test('Aktivitas tanggal pilihan dan pintasan adaptif bekerja di layar kecil', as
     .getByRole('button', { name: /Ubah tema/ })
     .click()
   const sheet = page.getByRole('dialog')
-  await sheet.getByText('Menu samping', { exact: true }).click()
+  await sheet.getByText('Menu ponsel', { exact: true }).click()
   await sheet.getByLabel('Pintasan ketiga').selectOption('risks')
   await page.keyboard.press('Escape')
   await page.reload()

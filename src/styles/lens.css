@@ -1,0 +1,64 @@
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  @media not all and (prefers-reduced-transparency: reduce) {
+    @media screen and (forced-colors: none) {
+      :root[data-theme][data-glass='clear'] {
+        --lens-tint: rgb(2 4 7 / calc(68% + var(--glass-opacity, 30%) * 0.4));
+        --lens-glint: rgb(226 243 255 / calc(13% + var(--reflection) * 0.32));
+        --glass-action:
+          radial-gradient(90% 70% at 13% -13%, var(--lens-glint), transparent 95%),
+          radial-gradient(85% 45% at 78% 112%, var(--lens-glint), transparent 95%),
+          linear-gradient(176deg, #f4fcff10, transparent 52%, #c7e4ff08), var(--lens-tint);
+        --glass-action-rim:
+          inset 0 1px 1px var(--glow), inset 1px 0 2px #eafaff54, inset -1px 0 1px #ddeaff44,
+          inset 0 -1px 1px #cae6ff8a, inset 0 -4px 6px -4px var(--lens-glint), 0 1px 2px #0813244a,
+          0 4px calc(2px + var(--diffusion)) -3px var(--shade);
+        --glass-island: var(--glass-action);
+        --island-edge: var(--glass-action-rim);
+      }
+      :root[data-theme='tinted'][data-glass='clear'] {
+        --lens-glint: rgb(208 231 255 / calc(18% + var(--reflection) * 0.34));
+        --lens-tint: rgb(1 2 5 / calc(48% + var(--glass-opacity, 30%) * 0.6));
+      }
+      :root[data-glass='clear'] :is(.island, .glass-preview .glass, .mobile-search, .mobile-links) {
+        -webkit-backdrop-filter: var(--blur);
+        backdrop-filter: var(--blur);
+      }
+      @supports (backdrop-filter: url('#teamour-lens') blur(2px)) {
+        :root[data-glass='clear'] :is(.island, .glass-preview .glass, .mobile-search, .mobile-links) {
+          backdrop-filter: var(--blur) url('#teamour-lens');
+        }
+      }
+      @supports (mask-composite: exclude) {
+        :root[data-glass='clear']
+          :is(
+            .island,
+            .glass-preview .glass,
+            .mobile-links,
+            .mobile-search,
+            .app-sidebar.glass,
+            .card
+          ):not(.card .card)::before {
+          content: '';
+          position: absolute;
+          pointer-events: none;
+          border-radius: inherit;
+          inset: 0;
+          padding: 1.5px;
+          background: linear-gradient(
+            145deg,
+            #fff,
+            #c6ebff48 22%,
+            transparent 42%,
+            #e7f7ff26 67%,
+            #fff 96%
+          );
+          opacity: calc(24% + var(--reflection) * 0.74);
+          mask:
+            linear-gradient(black, black) content-box,
+            linear-gradient(black, black);
+          mask-composite: exclude;
+        }
+      }
+    }
+  }
+}

@@ -88,15 +88,23 @@ const hex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padSt
 const randomBytes = () => crypto.getRandomValues(new Uint8Array(16))
 const freshSalt = () => btoa(String.fromCharCode(...randomBytes()))
 
-export async function authenticate(email: string, password: string, registration?: Registration) {
+export async function authenticate(
+  email: string,
+  password: string,
+  registration: Registration | undefined,
+  signal: AbortSignal,
+) {
   const id = await accountId(email)
+  signal.throwIfAborted()
   const key = identityKey(id)
   const salt = freshSalt()
   const raw = localStorage.getItem(key)
   const stored: Identity | null = JSON.parse(raw ?? 'null')
   const proof = await verifier(password, stored?.salt ?? salt)
+  signal.throwIfAborted()
   const enter = (account: Identity) => ({
     id,
+    isNew: !!registration,
     version: account.version ?? '',
     user: account.owner,
     space: localStorage.getItem(spaceKey(id)) || account.space,
@@ -109,6 +117,7 @@ export async function authenticate(email: string, password: string, registration
     return enter(stored)
   }
   const create = () => {
+    signal.throwIfAborted()
     if (localStorage.getItem(key))
       throw new AccessError('Email ini sudah terdaftar di peramban ini. Silakan masuk.')
     const account = { ...registration, email, owner: uid(), space: uid(), salt, verifier: proof }
@@ -122,14 +131,14 @@ export async function authenticate(email: string, password: string, registration
     }
     return enter(account)
   }
-  return navigator.locks ? navigator.locks.request(key, create) : create()
+  return navigator.locks ? navigator.locks.request(key, { signal }, create) : create()
 }
 
 export function enterAccount(
-  account: { id: string; user: string; space: string; version: string },
+  account: { id: string; user: string; space: string; version: string; isNew: boolean },
   start: string,
 ) {
-  const destination = sessionStorage.getItem('teamour.destination')
+  const destination = account.isNew ? null : sessionStorage.getItem('teamour.destination')
   sessionStorage.setItem('teamour.user', account.user)
   sessionStorage.setItem('teamour.space', account.space)
   sessionStorage.setItem(sessionVersion, account.version)

@@ -37,12 +37,13 @@ export type Snapshot = Pick<SharedSession, 'data' | 'userId' | 'appearance'> & {
   pending: string[]
   invites?: Record<string, number>
 }
-export async function api<T>(path: string, payload?: object): Promise<T> {
+export async function api<T>(path: string, payload?: object, signal?: AbortSignal): Promise<T> {
+  const timeout = AbortSignal.timeout(path === 'project-advice' || path === 'chat' ? 43000 : 15000)
   const response = await fetch('/api/' + path, {
     method: payload ? (path === 'workspace' ? 'PUT' : 'POST') : 'GET',
     headers: { 'X-TeamOur': 'app', 'Content-Type': 'application/json' },
     body: payload ? JSON.stringify(payload) : undefined,
-    signal: AbortSignal.timeout(path === 'project-advice' ? 43000 : 15000),
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
   })
   const result = await response.json()
   if (!response.ok) throw Error(result.error ?? 'Server belum tersedia.')

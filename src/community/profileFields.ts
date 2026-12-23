@@ -1,6 +1,6 @@
 import type { User } from '../model'
 
-type Identity = Pick<User, 'name' | 'skills' | 'photo'>
+type Identity = Pick<User, 'name' | 'skills' | 'photo' | 'bio'>
 export const photoSize = 144
 const jpeg = 'data:image/jpeg;base64,'
 
@@ -32,11 +32,17 @@ const printable = (value: string) =>
   /[\p{L}\p{N}]/u.test(value) &&
   !/[\p{Cc}\p{Zl}\p{Zp}\p{Bidi_Control}]/u.test(value)
 
+export function validBio(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= 160 && printable(value.replace(/\n/g, ' '))
+}
+
 export function profileIssue(before: Identity, next: Identity) {
   if (next.photo !== undefined && next.photo !== before.photo && !validPhoto(next.photo))
     return { field: 'photo', message: 'Foto tidak valid. Pilih gambar lain.' }
   if (next.name !== before.name && (!printable(next.name) || next.name.length > 60))
     return { field: 'name', message: 'Masukkan nama yang terbaca, maksimal 60 karakter.' }
+  if (next.bio !== undefined && !validBio(next.bio))
+    return { field: 'bio', message: 'Tuliskan deskripsi yang terbaca, maksimal 160 karakter.' }
   const items = next.skills ?? []
   if (
     JSON.stringify(items) !== JSON.stringify(before.skills ?? []) &&
@@ -53,7 +59,7 @@ export function profileIssue(before: Identity, next: Identity) {
 export function rosterFields(users: User[], id: string) {
   return users.map((user) => {
     if (user.id !== id) return user
-    const { name, skills, photo, notifications, ...rest } = user
+    const { name, skills, photo, bio, notifications, ...rest } = user
     return rest
   })
 }

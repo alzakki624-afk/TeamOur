@@ -26,6 +26,7 @@ import { MemberEditor } from './MemberEditor'
 import { useDraft } from './useDraft'
 import { useView } from './useView'
 import { accountLabel, matchesMember, validHours } from './members'
+import './workspace-frame.css'
 
 const contexts = {
   Usaha: {
@@ -352,7 +353,7 @@ export function Workspace() {
     else if (param) go('workspace', undefined, true)
   }
   return (
-    <div className="page cm-page">
+    <div className="page cm-page cm-workspace">
       <PageHeader
         title="Ruang kerja"
         subtitle={
@@ -465,7 +466,7 @@ export function Workspace() {
         </button>
       )}
       {shared && <SharedInvites />}
-      <section className="card stack">
+      <section className="card stack cm-members-card">
         <div className="cm-roster-head">
           <h2 className="row">
             <UsersRound />
@@ -509,7 +510,8 @@ export function Workspace() {
                       user.role !== 'Owner' &&
                       !projectMembers.has(user.id) && (
                         <div className="small muted">
-                          {shared ? 'Akun aktif' : localAccount ? 'Profil lokal' : 'Akun demo'} · Belum masuk proyek aktif
+                          {shared ? 'Akun aktif' : localAccount ? 'Profil lokal' : 'Akun demo'} · Belum
+                          masuk proyek aktif
                           {project && ['Aktif', 'Perencanaan'].includes(project.status) && (
                             <button className="text-link" onClick={() => go('members', project.id)}>
                               Atur akses ke {project.name}

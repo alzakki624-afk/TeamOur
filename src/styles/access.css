@@ -6,13 +6,16 @@
   padding: clamp(8px, 1vw, 18px);
 }
 .access-preview {
+  --inset: clamp(22px, 3vw, 52px);
+  position: relative;
+  isolation: isolate;
   --preview-edge: 1px solid #fff4;
   display: grid;
   grid-template-rows: auto 1fr auto;
   background: radial-gradient(ellipse at 38% 37%, #4069a0 0%, #2b5184 31%, #132b4b 67%, #0c182c 100%);
   color: white;
-  padding: clamp(22px, 3vw, 52px);
-  border-radius: 22px;
+  padding: var(--inset);
+  border-radius: 24px clamp(54px, 6vw, 102px) 0 24px;
   overflow: hidden;
   align-content: center;
   touch-action: pan-y;
@@ -20,6 +23,7 @@
   box-shadow: inset 0 1px 2px #fff4;
 }
 [data-register='true'] .access-preview {
+  border-radius: clamp(46px, 5vw, 88px) 24px 0 24px;
   background: radial-gradient(ellipse at 66% 42%, #416d86, #2a556d 32%, #122d45 69%, #091c2e);
 }
 .preview-meta,
@@ -79,7 +83,7 @@
 }
 .preview-devices {
   position: relative;
-  width: min(86%, 82vh, 850px);
+  width: min(84%, 78vh, 850px);
   transform: translateX(-3%) rotateY(10deg) rotateX(4deg) rotateZ(-3deg);
   transform-style: preserve-3d;
   animation: device-in 0.34s ease-out;
@@ -154,6 +158,62 @@
 }
 .preview-phone img {
   border-radius: 13% / 6%;
+}
+.preview-footer {
+  padding-right: max(82px, calc(130px - var(--inset)));
+}
+.preview-controls {
+  --corner: 26px;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 12px 2px 2px 12px;
+  border-top-left-radius: 36px;
+  background: var(--base);
+  gap: 8px;
+}
+.preview-controls::before,
+.preview-controls::after {
+  content: '';
+  width: var(--corner);
+  height: var(--corner);
+  position: absolute;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent calc(100% / 1.4142 - 0.5px),
+    var(--base) calc(100% / 1.4142 + 0.5px)
+  );
+  pointer-events: none;
+}
+.preview-controls::before {
+  bottom: 100%;
+  right: 0;
+}
+.preview-controls::after {
+  right: 100%;
+  bottom: 0;
+}
+.preview-controls > button {
+  background: var(--action);
+  box-shadow: var(--action-rim);
+  color: #fff;
+  border: none;
+}
+.access-preview .preview-controls button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -5px;
+}
+.preview-controls button:enabled:hover {
+  background: #050609;
+  box-shadow:
+    inset 0 0 0 2px #ffffff70,
+    var(--action-rim);
+}
+.preview-meta {
+  padding-inline: 4px;
+}
+.access-preview .preview-meta button {
+  backdrop-filter: var(--blur);
 }
 .preview-footer p {
   font-size: clamp(20px, 1.85vw, 34px);
@@ -265,9 +325,9 @@
   .local-entry header {
     grid-row: 1;
   }
-  .access-preview {
+  .welcome.access-screen .access-preview {
     padding: 14px 16px;
-    border-radius: 16px;
+    border-radius: 16px 34px 16px 34px;
     grid-template-columns: minmax(0, 1fr) 41%;
     grid-template-rows: auto;
     gap: 10px;
@@ -278,6 +338,7 @@
     padding: 6px 0;
   }
   .preview-footer {
+    padding-right: 0;
     grid-column: 1;
     grid-row: 1;
   }
@@ -311,6 +372,12 @@
       0 0 0 1px #acc4d5,
       0 8px 12px #03112475;
   }
+  .welcome.access-screen[data-register='true'] {
+    gap: clamp(8px, 1.2dvh, 14px);
+  }
+  [data-register='true'] .local-entry .access-form {
+    gap: clamp(7px, 1.16dvh, 12px);
+  }
   .local-entry .access-form {
     width: 100%;
     gap: 12px;
@@ -332,12 +399,18 @@
   .welcome.access-screen {
     gap: 8px;
   }
-  .access-preview {
+  .welcome.access-screen .access-preview {
     padding: 8px 14px;
     grid-template-columns: minmax(0, 1fr) 30%;
   }
   .preview-footer p {
     font-size: 14px;
+  }
+  .welcome.access-screen[data-register='true'] {
+    gap: 6px;
+  }
+  [data-register='true'] .local-entry .access-form {
+    gap: 6px;
   }
   .local-entry .access-form {
     gap: 8px;
@@ -345,7 +418,8 @@
 }
 @media (max-width: 767px) and (min-height: 761px),
   (max-width: 1023px) and (min-height: 1040px) and (orientation: portrait) {
-  [data-register='false'] .access-preview {
+  .welcome.access-screen[data-register='false'] .access-preview {
+    border-radius: 17px 48px 0 17px;
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) auto;
     height: clamp(230px, 35dvh, 380px);
@@ -358,10 +432,14 @@
     min-height: 0;
   }
   [data-register='false'] .preview-footer {
+    padding-right: 106px;
     grid-row: 2;
   }
   [data-register='false'] .preview-controls {
     display: flex;
+    --corner: 17px;
+    border-top-left-radius: 30px;
+    padding: 8px 2px 2px 8px;
     gap: 6px;
   }
   [data-register='false'] .preview-devices {

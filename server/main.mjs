@@ -1,7 +1,14 @@
 import { deviceAlerts } from './device-alerts.mjs'
 import { scheduleSnapshots } from './snapshots.mjs'
 import { parseAppearance } from '../src/appearance.ts'
-import { catalog, modelNames, summaryService } from './dattio.mjs'
+import {
+  catalog,
+  counts,
+  modelNames,
+  requestChat,
+  summaryService,
+  validChatMessages,
+} from './dattio.mjs'
 import http from 'node:http'
 import https from 'node:https'
 import { randomBytes, randomUUID, createHash, scrypt, timingSafeEqual } from 'node:crypto'
@@ -453,37 +460,63 @@ export async function start({
       requireThat(me, 'Silakan masuk kembali.', 401)
       if (route === 'GET /api/device-alerts' || route === 'POST /api/device-alerts')
         return send(alerts.settings(sessions.get(key), me, req.method === 'POST' ? payload : undefined))
-      if (route === 'POST /api/project-advice' || route === 'POST /api/project-advice-models') {
+      const chat = route === 'POST /api/chat' || route === 'POST /api/chat-models'
+      if (chat || route === 'POST /api/project-advice' || route === 'POST /api/project-advice-models') {
         requireThat(!!process.env.DATTIO_API_KEY?.trim(), 'Dattio belum diaktifkan di server tim.', 503)
-        const allowed = view(state.space, me)
-        const project = allowed.projects.find((p) => p.id === payload.projectId)
-        requireThat(
-          project &&
+        const lookup = route.endsWith('-models')
+        const scoped = !chat || (!lookup && payload.projectId !== undefined)
+        const allowed = scoped ? view(state.space, me) : undefined
+        const project = allowed?.projects.find((p) => p.id === payload.projectId)
+        if (scoped) requireThat(project, 'Proyek tidak tersedia untuk akun ini.')
+        if (!chat)
+          requireThat(
             !allowed.archived &&
-            (me.role === 'Owner' ||
-              (me.role === 'Project Manager' && !project.memberOnly?.includes(me.id))),
-        )
+              (me.role === 'Owner' ||
+                (me.role === 'Project Manager' && !project.memberOnly?.includes(me.id))),
+          )
         const checkCurrent = () => {
           const session = sessions.get(key)
           requireThat(
             payload.revision === state.revision && session?.id === me.id && session.until > Date.now(),
-            'Data proyek berubah. Periksa ringkasan terbaru.',
+            chat
+              ? 'Data berubah. Periksa kembali sebelum mengirim.'
+              : 'Data proyek berubah. Periksa ringkasan terbaru.',
             409,
           )
         }
         checkCurrent()
+        const disconnect = new AbortController()
+        const cancel = () => disconnect.abort()
+        res.once('close', cancel)
+        const request = (url, init) =>
+          fetch(url, { ...init, signal: AbortSignal.any([disconnect.signal, init.signal]) })
         try {
-          if (route === 'POST /api/project-advice-models') {
-            const source = 'catalog/' + me.id
+          if (!lookup) {
+            requireThat(modelNames.includes(payload.model), 'Pilih model yang diizinkan.', 400)
+            if (chat)
+              requireThat(validChatMessages(payload.messages), 'Isi percakapan tidak valid.', 400)
+          }
+          if (chat || lookup) {
+            const source = (lookup ? 'catalog/' : 'chat/') + me.id
             const guard = attempts.get(source) ?? { until: Date.now() + 60000, n: 0 }
             attempts.set(source, guard)
-            requireThat(++guard.n <= 6, 'Periksa kembali dalam satu menit.', 429)
-            const { models } = await catalog()
+            requireThat(++guard.n <= 6, 'Coba kembali dalam satu menit.', 429)
+          }
+          if (lookup) {
+            const { models } = await catalog(request)
             checkCurrent()
             return send({ models: models.map(({ name, id }) => ({ name, available: !!id })) })
           }
-          requireThat(modelNames.includes(payload.model), 'Pilih model yang diizinkan.', 400)
-          const response = await advise(allowed, me, project.id, payload.model, checkCurrent)
+          const response = chat
+            ? await requestChat(payload.messages, {
+                name: payload.model,
+                request,
+                beforeSend: checkCurrent,
+                stats: project
+                  ? counts(allowed.tasks.filter((task) => task.projectId === project.id))
+                  : undefined,
+              })
+            : await advise(allowed, me, project.id, payload.model, checkCurrent)
           checkCurrent()
           return send(response)
         } catch (error) {
@@ -492,7 +525,10 @@ export async function start({
             throw new RequestError(429, error.message)
           if (error.message === 'Model tidak tersedia.')
             throw new RequestError(503, 'Model pilihan tidak tersedia. Periksa katalog Dattio kembali.')
+          if (chat) throw new RequestError(503, 'Dattio belum dapat menjawab. Coba lagi nanti.')
           throw new RequestError(503, 'Saran belum tersedia. Ringkasan proyek tetap bisa digunakan.')
+        } finally {
+          res.off('close', cancel)
         }
       }
       if (route === 'POST /api/invite-email') {
