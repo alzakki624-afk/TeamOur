@@ -91,6 +91,9 @@ try {
             'main *, .app-sidebar *, .desk-bar *, .mobile-header *, .mobile-nav *, dialog[open] *',
           )) {
             if (e.closest('svg,.sr-only,option,.rail-label,.avatar')) continue
+            // A closed disclosure may still expose layout boxes for its unpainted contents.
+            const closed = e.closest('details:not([open])')
+            if (closed && !closed.querySelector(':scope > summary')?.contains(e)) continue
             for (const n of e.childNodes) {
               if (n.nodeType !== 3 || !n.textContent.trim()) continue
               const range = document.createRange()
@@ -109,11 +112,19 @@ try {
                 )
                   continue
                 const y = Math.floor(rect.top + rect.height / 2)
+                // The viewport can include the frame behind a clipped scroll container.
+                const frame = e.closest('.app-main')?.getBoundingClientRect()
+                if (frame && (y < frame.top || y >= frame.bottom)) continue
                 let ratio = 99
                 for (const offset of [0.18, 0.45, 0.72]) {
                   const x = Math.floor(rect.left + rect.width * offset)
+                  if (frame && (x < frame.left || x >= frame.right)) continue
                   const hit = document.elementFromPoint(x, y)
-                  if (!hit || (!e.contains(hit) && !hit.contains(e))) continue
+                  const control =
+                    hit?.matches('input') &&
+                    hit.closest('label')?.contains(e) &&
+                    getComputedStyle(hit).opacity === '0'
+                  if (!hit || (!control && !e.contains(hit) && !hit.contains(e))) continue
                   const a = lum(rgb),
                     b = lum(ctx.getImageData(x, y, 1, 1).data)
                   ratio = Math.min(ratio, (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05))
