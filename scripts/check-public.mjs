@@ -29,13 +29,15 @@ function checkCloud(config, health) {
   assert.ok(config?.ready === true && health?.ok === true, 'Layanan tim belum siap')
   assert.ok(['public', 'private', 'closed'].includes(config.registration), 'Periksa mode pendaftaran')
   assert.ok(config.ai === true && health.chat === true, 'Layanan percakapan belum siap')
+  assert.ok(config.multiWorkspace === true, 'Keanggotaan lintas ruang belum siap')
   const flags = ['mail', 'push', 'backup', 'scheduledBackup', 'pooled']
   for (const key of flags)
     assert.ok(config[key] === true && health[key] === true, 'Periksa layanan ' + key)
   // Only known public fields are safe to expose. Never log the payload or unexpected keys.
   assert.ok(
-    Object.keys(config).every((key) => [...flags, 'ready', 'registration', 'ai'].includes(key)) &&
-      Object.keys(health).every((key) => [...flags, 'ok', 'chat'].includes(key)),
+    Object.keys(config).every((key) =>
+      [...flags, 'ready', 'registration', 'ai', 'multiWorkspace'].includes(key),
+    ) && Object.keys(health).every((key) => [...flags, 'ok', 'chat'].includes(key)),
     'Bidang API di luar konfigurasi publik',
   )
 }

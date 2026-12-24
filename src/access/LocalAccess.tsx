@@ -6,7 +6,6 @@ import { spaceNameLimit, ThemeButton } from './Welcome'
 import { Brand } from '../ui'
 import { AccessPreview } from './AccessPreview'
 import { RecoverAccount } from './LocalSecurity'
-import '../styles/access.css'
 
 type Props = { register: boolean; navigate: (path: string) => void }
 type Problem = { field?: string; message: string }

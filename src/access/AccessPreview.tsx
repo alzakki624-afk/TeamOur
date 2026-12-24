@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, ArrowRight, ChartNoAxesCombined, Columns3, ShieldAlert } from 'lucide-react'
 import { useDisplay } from '../app'
 import { useSwipe } from '../ui'
+import '../styles/access.css'
 
 const views = [
   {

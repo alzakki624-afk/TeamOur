@@ -5,7 +5,7 @@ import { checkPublic } from '../scripts/check-public.mjs'
 const production = 'https://teamour.vercel.app'
 const pages = 'https://alzakki624-afk.github.io'
 const flags = { mail: true, push: true, backup: true, scheduledBackup: true, pooled: true }
-const config = { ...flags, ready: true, ai: true, registration: 'public' }
+const config = { ...flags, ready: true, ai: true, registration: 'public', multiWorkspace: true }
 const health = { ...flags, ok: true, chat: true }
 
 function site(legacy = false) {
@@ -87,6 +87,12 @@ test('Pemeriksaan utama hanya membaca Vercel, seluruh aset awal dan tiga API tan
   assert.equal(result.health, 'ok')
   assert.equal(result.session, 'anonymous')
   assert.doesNotMatch(JSON.stringify(result), /registration|scheduledBackup|TEAMOUR/)
+})
+
+test('Pemeriksaan rilis memastikan keanggotaan lintas ruang aktif', async () => {
+  const { request, routes } = site()
+  routes.get(production + '/api/config').body = JSON.stringify({ ...config, multiWorkspace: false })
+  await assert.rejects(checkPublic(request), /Keanggotaan lintas ruang/)
 })
 
 test('Mode pendaftaran sesuai pengaturan pemilik', async () => {
