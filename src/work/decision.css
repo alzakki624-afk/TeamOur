@@ -63,3 +63,13 @@
 .proof-check > strong {
   flex: 1 0 auto;
 }
+.wk-changes {
+  overflow-wrap: anywhere;
+}
+.wk-changes ul {
+  margin: 0;
+  padding-inline-start: 1.3rem;
+}
+.wk-changes li + li {
+  margin-top: 0.35rem;
+}

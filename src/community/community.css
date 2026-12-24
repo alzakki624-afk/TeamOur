@@ -181,6 +181,9 @@
 .cm-reset {
   justify-content: space-between;
 }
+.cm-team-tools {
+  align-items: stretch;
+}
 .cm-week {
   gap: 2px;
   border-radius: 10px;
@@ -196,9 +199,11 @@
   justify-content: center;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
+  border-radius: 99px;
+  padding-inline: 6px;
 }
-.cm-range:hover {
-  color: var(--primary);
+.cm-week > button:focus-visible {
+  outline-offset: -3px;
 }
 .cm-calendar {
   width: 100%;
@@ -284,7 +289,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(180px, 240px) auto;
   gap: 12px;
-  align-items: center;
+  align-items: stretch;
 }
 .cm-suggestion .cm-icon {
   background: var(--strong);
@@ -577,8 +582,11 @@
 .cm-history-filters {
   display: flex;
   gap: 14px;
-  align-items: center;
+  align-items: stretch;
   flex-wrap: wrap;
+}
+:is(.cm-history-filters, .cm-team-search) .search-control input {
+  align-self: stretch;
 }
 .cm-history-filters > .search-control {
   flex: 1 1 185px;
@@ -1296,7 +1304,7 @@
 .cm-roster-tools {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   gap: 16px;
 }
 .cm-roster-tools .cm-team-search {

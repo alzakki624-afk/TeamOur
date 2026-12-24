@@ -317,6 +317,16 @@ export function Reports() {
             {tasks.length > 0 && <strong>{health}/100</strong>}
             <ChevronRight />
           </button>
+          {hasEvidence && !printing && (
+            <button className="ins-plan row" onClick={() => setShowReviews(true)}>
+              <span>
+                <strong>Waktu tinjauan</strong>
+                <small>{pending ? pending + ' kiriman menunggu' : 'Riwayat keputusan'}</small>
+              </span>
+              <Clock3 aria-hidden />
+              <ChevronRight aria-hidden />
+            </button>
+          )}
         </section>
         <section className="card stack ins-status">
           <div className="ins-heading">
@@ -439,14 +449,6 @@ export function Reports() {
               <strong>{revision}</strong>
               <ChevronRight />
             </button>
-            {hasEvidence && !printing && (
-              <button className="row" onClick={() => setShowReviews(true)}>
-                <Clock3 />
-                <span>Waktu tinjauan</span>
-                <small>Rincian</small>
-                <ChevronRight />
-              </button>
-            )}
           </div>
         </section>
         <div className="ins-heading ins-history-head">

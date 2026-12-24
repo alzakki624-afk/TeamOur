@@ -116,7 +116,14 @@ for (const mobile of [false, true]) {
       await expect(approved).toHaveAttribute('aria-pressed', 'true')
       await page.reload()
       await expect(approved).toHaveAttribute('aria-pressed', 'true')
-      await expect(main.getByText(revision)).toBeVisible()
+      const history = main.locator('section').filter({
+        has: page.getByRole('heading', { name: 'Bandingkan versi' }),
+      })
+      await expect(history.getByText(revision, { exact: true })).toBeVisible()
+      const diff = main.locator('.wk-changes')
+      await expect(diff.getByText(revision, { exact: true })).toBeHidden()
+      await diff.locator('summary').click()
+      await expect(diff.getByText(revision, { exact: true })).toBeVisible()
       await switchTo('Citra')
       await button(nav, 'Tugas saya').click()
       await expect(card(design)).toContainText('Terverifikasi')

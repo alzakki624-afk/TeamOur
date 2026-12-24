@@ -1926,6 +1926,9 @@
   color: var(--primary);
   border-color: var(--primary);
 }
+.wk-proof-controls {
+  align-items: stretch;
+}
 .wk-proof-controls .wk-tabs {
   margin-right: auto;
 }

@@ -138,6 +138,8 @@ function CompareCopies({
   const tasks = new Map(rows.map((r) => [r.taskId, r.task]))
   const taskId = selected || rows[0]?.taskId
   const differences = rows.filter((r) => r.taskId === taskId)
+  const safe = differences.filter((r) => r.editable && r.original !== undefined && !r.conflict)
+  const conflictCount = differences.filter((r) => r.conflict).length
   const selection = { revision: session.data.revision, taskId, keys }
   function review() {
     fail('')
@@ -153,10 +155,17 @@ function CompareCopies({
       {visible && (
         <div className="stack small">
           <p className="muted">
-            Pilih bidang dari salinan untuk satu tugas. Bidang lain, komentar dan lampiran tetap
-            mengikuti server. Tugas baru atau terhapus tidak dibandingkan.
+            {item.taskBases
+              ? 'Hanya bidang yang Anda ubah dan masih berbeda yang ditampilkan.'
+              : 'Salinan lama tanpa nilai awal. Perbedaan bisa berasal dari rekan tim. Periksa setiap pilihan.'}{' '}
+            Komentar, lampiran, tugas baru dan tugas yang dihapus tidak dibandingkan.
           </p>
-          {!rows.length && <p>Tidak ada perbedaan pada bidang yang dibandingkan.</p>}
+          {!rows.length && (
+            <p>
+              Tidak ada bidang tugas yang perlu digabungkan. Periksa perubahan lain sebelum menghapus
+              salinan.
+            </p>
+          )}
           {tasks.size > 1 && (
             <label className="field">
               Tugas yang berbeda ({tasks.size})
@@ -177,12 +186,35 @@ function CompareCopies({
               </select>
             </label>
           )}
+          {conflictCount > 0 && (
+            <p role="status">
+              {conflictCount} bidang berubah di kedua versi. Pilih salinan hanya jika Anda ingin
+              mengganti nilai server.
+            </p>
+          )}
+          {!warnings && safe.length > 0 && differences.length > 1 && (
+            <button
+              className="btn"
+              disabled={disabled}
+              onClick={() => {
+                choose(safe.map((r) => r.key))
+                fail('')
+              }}
+            >
+              Pilih hanya yang tidak bentrok ({safe.length})
+            </button>
+          )}
           {warnings && <strong>Pratinjau hasil penggabungan</strong>}
           {differences.map((r) => (
             <div className="cm-inset" key={r.key}>
               <strong>
                 {r.task} · {r.field}
               </strong>
+              {r.conflict && (
+                <p>
+                  <b>Berubah di kedua versi</b> · Semula {r.original}
+                </p>
+              )}
               {warnings ? (
                 <p>
                   {keys.includes(r.key) ? (

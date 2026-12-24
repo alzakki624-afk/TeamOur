@@ -7,6 +7,7 @@ import { isWritable } from '../work/workflow'
 import { actionDue } from './engine'
 import { eventActors, timestamp } from './reporting'
 import { elapsed, reviewTiming } from './reviewTiming'
+import { ReviewSimulation } from './ReviewSimulation'
 
 export function ReviewFlow({ project, onClose }: { project: Project; onClose: () => void }) {
   const { db, tasks, me, go } = useApp()
@@ -19,6 +20,7 @@ export function ReviewFlow({ project, onClose }: { project: Project; onClose: ()
   }, [])
   const { history, median, queue, joint } = reviewTiming(project, tasks, db.evidence, !!db.archived, now)
   const [groupLimit, setGroupLimit] = useState(4)
+  const [simulating, setSimulating] = useState(false)
   const pending = new Map(queue.map((row) => [row.item.id, row]))
   const name = eventActors(db)
   const writable = !db.archived && isWritable(project)
@@ -38,6 +40,12 @@ export function ReviewFlow({ project, onClose }: { project: Project; onClose: ()
           {history.length} keputusan terukur · {queue.length} kiriman menunggu
         </span>
       </div>
+      {writable && (joint.length > 0 || queue.some((row) => row.next.length)) && (
+        <details className="ins-history-list" onToggle={(e) => setSimulating(e.currentTarget.open)}>
+          <summary>Simulasi giliran</summary>
+          {simulating && <ReviewSimulation queue={queue} joint={joint} show={show} />}
+        </details>
+      )}
       {joint.length > 0 && (
         <details className="ins-history-list">
           <summary>Menunggu beberapa keputusan ({joint.length})</summary>

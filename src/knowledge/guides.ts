@@ -427,11 +427,11 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
       'Perbaiki hasil tanpa menghapus catatan versi lama.',
       [
         'Buka tugas Perlu revisi dan baca alasan serta Catatan versi. Gunakan Atur waktu revisi untuk memperbarui sisa jam.',
-        'Perbaiki hasil lalu pilih Kirim ulang bukti. Peninjau dapat memilih Bandingkan versi sebelum memutuskan.',
+        'Perbaiki hasil lalu pilih Kirim ulang bukti. Di Bukti, buka Perubahan sejak versi untuk memeriksa catatan, syarat, tautan, dan lampiran. Pilih Bandingkan versi untuk melihat kedua kiriman.',
       ],
       readOnly ||
         'Saat bukti dikirim ulang, estimasi revisi dibersihkan. Estimasi awal dan progres tetap tercatat.',
-      'perlu revisi|perbaiki bukti|kirim ulang bukti|revisi bukti|jam revisi|waktu revisi|bandingkan versi|catatan versi',
+      'perlu revisi|perbaiki bukti|kirim ulang bukti|revisi bukti|jam revisi|waktu revisi|bandingkan versi|catatan versi|perubahan sejak versi|beda lampiran',
     ),
     guide(
       'delegate',
@@ -578,11 +578,12 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
       'Temukan keputusan yang masih ditunggu dan versi bukti yang mendasarinya.',
       [
         'Buka Laporan, pilih proyek dan Waktu tinjauan.',
+        'Jika ada tugas yang tinggal menunggu keputusan, buka Simulasi giliran. Pilih Tenggat atau Jumlah tugas, lalu batas satu sampai tiga bukti. Uji alternatif untuk melihat akibat satu bukti perlu revisi.',
         'Jika ada bagian Menunggu beberapa keputusan, buka untuk melihat tugas yang memerlukan persetujuan beberapa bukti. Pilih setiap bukti untuk membuka versinya.',
         'Bandingkan antrean aktif dengan riwayat keputusan. Pilih baris bukti untuk melihat versi terkait.',
       ],
       'Median mengukur waktu kalender antara pengiriman dan keputusan pertama. Angka ini tidak mengukur jam kerja yang hilang.',
-      'waktu tinjauan|median tinjauan|lama tinjauan|antrean tinjauan|riwayat keputusan|menunggu beberapa keputusan|persetujuan bersama',
+      'waktu tinjauan|median tinjauan|lama tinjauan|antrean tinjauan|riwayat keputusan|menunggu beberapa keputusan|persetujuan bersama|simulasi giliran|uji alternatif|prioritas bukti',
     ),
     guide(
       'shift',

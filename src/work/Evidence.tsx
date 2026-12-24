@@ -31,6 +31,7 @@ import { postComment } from './comments'
 import { TaskAction } from './TaskActions'
 import { decisionDay, matchesReviewDate } from './find'
 import { DecisionPreview } from './DecisionPreview'
+import { submissionChanges } from './changes'
 
 const filters: Evidence['status'][] = ['Menunggu', 'Perlu revisi', 'Diterima']
 const time = (at: number) =>
@@ -426,6 +427,56 @@ function Correction({
   )
 }
 
+function RevisionChanges({
+  previous,
+  current,
+  version,
+}: {
+  previous: Evidence
+  current: Evidence
+  version: number
+}) {
+  const { changes, sameLink, sameFiles, repeat } = submissionChanges(previous, current)
+  return (
+    <details className="wk-extra wk-changes">
+      <summary>
+        Perubahan sejak versi {version - 1} ·{' '}
+        {changes.length ? changes.length + ' perubahan' : 'Data sama'}
+      </summary>
+      <div className="wk-group small">
+        {previous.note && (
+          <div>
+            <strong>Catatan peninjau sebelumnya</strong>
+            <p className="wk-text">{previous.note}</p>
+          </div>
+        )}
+        {changes.length > 0 && (
+          <ul>
+            {changes.map((text, i) => (
+              <li key={i}>{text}</li>
+            ))}
+          </ul>
+        )}
+        {sameLink && <p>Tautan sama. Buka kembali untuk memeriksa isi di situs tujuan.</p>}
+        {sameFiles && <p>Semua berkas saat ini juga ada di versi sebelumnya dengan isi yang sama.</p>}
+        {!!repeat.length && (
+          <div>
+            <strong>Periksa kembali</strong>
+            <ul>
+              {repeat.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <span className="muted">
+          Perbandingan ini tidak menilai mutu revisi. Periksa hasil sebelum memutuskan.
+        </span>
+      </div>
+    </details>
+  )
+}
+
 function EvidenceItem({
   item,
   task,
@@ -459,6 +510,8 @@ function EvidenceItem({
   const history = db.evidence.filter((e) => e.taskId === task.id).sort((a, b) => b.at - a.at)
   const position = history.findIndex((e) => e.id === item.id)
   const version = history.length - position
+  const previous = history[position + 1]
+  const allowed = position === 0 && canReview(app, task, item)
   const comparison = history.find((e) => e.id === compare)
   const missing = (item.criteria ?? []).filter((c) => !accepted.includes(c))
   const submit = (revise: boolean) => {
@@ -557,6 +610,9 @@ function EvidenceItem({
       )}
       <FileLink item={item} />
       <p className="wk-text">{item.description}</p>
+      {previous?.status === 'Perlu revisi' && (
+        <RevisionChanges previous={previous} current={item} version={version} />
+      )}
       <p className="muted small">
         Peninjau <strong>{reviewer?.name ?? 'Belum ditunjuk'}</strong>
         {reviewer?.id === me.id ? ' (Anda)' : ''}
@@ -569,7 +625,7 @@ function EvidenceItem({
               <label className="row small">
                 <input
                   type="checkbox"
-                  disabled={!canReview(app, task, item)}
+                  disabled={!allowed}
                   checked={
                     item.status === 'Diterima' ||
                     (item.status === 'Menunggu' ? accepted : (item.acceptedCriteria ?? [])).includes(c)
@@ -584,7 +640,7 @@ function EvidenceItem({
                 />
                 {c}
               </label>
-              {canReview(app, task, item) ? (
+              {allowed ? (
                 <input
                   aria-label={'Acuan untuk ' + c}
                   placeholder="Seluruh bukti atau tulis halaman dan bagian"
@@ -602,7 +658,7 @@ function EvidenceItem({
               )}
             </div>
           ))}
-          {canReview(app, task, item) && (
+          {allowed && (
             <p className="small muted">
               {missing.length
                 ? missing.length + ' syarat belum dicentang. Syarat ini akan masuk catatan revisi.'
@@ -612,7 +668,7 @@ function EvidenceItem({
         </fieldset>
       )}
       {errors.message('criteria')}
-      {canReview(app, task, item) && (
+      {allowed && (
         <div className="wk-decision">
           {revision && (
             <>
@@ -666,6 +722,7 @@ function EvidenceItem({
         <Correction task={task} item={item} version={version} done={() => onDecision('Perlu revisi')} />
       )}
       {pending &&
+        position === 0 &&
         project.status === 'Aktif' &&
         me.id !== item.userId &&
         me.id !== task.assignee &&

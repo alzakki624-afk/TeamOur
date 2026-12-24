@@ -1,8 +1,8 @@
 # TeamOur | Penjelasan sistem
 
-**Sistem Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja**
+**Aplikasi Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja**
 
-TeamOur dibaca **TIMUR**, singkatan dari *Teknologi Inovasi Mahasiswa UIN-Suska Riau*.
+TeamOur dibaca **TIMUR**, singkatan dari *Teknologi Inovasi Mahasiswa Universitas Islam Negeri Sultan Syarif Kasim Riau*.
 
 **AXIS 2026 · Frontend Development Competition · GALAKSI 2026**
 **Kategori C · Collaborative Digital Enterprise Platform · Versi 1.0.0**
@@ -17,10 +17,12 @@ Program Studi Sistem Informasi, Fakultas Sains dan Teknologi, Universitas Islam 
 | Peran | Nama lengkap | NIM |
 | --- | --- | --- |
 | Ketua | Ahmad Alzakki | 12450310498 |
-| Anggota | Shalya Rahma Azzahra | |
-| Anggota | M. Fikri Abdillah Pratama | |
+| Anggota | Shalya Rahma Azzahra | [Lihat README](../README.md#10-tim-pengembang) |
+| Anggota | M. Fikri Abdillah Pratama | [Lihat README](../README.md#10-tim-pengembang) |
 
 ## Isi dokumen
+
+**Untuk melihat fitur pembeda**, ikuti [simulasi giliran](#simulasi-giliran), [pemeriksaan revisi](#membaca-perubahan-bukti) dan [pemulihan perubahan bersama](#memulihkan-perubahan-bersama). Ketiganya dapat dicoba tanpa memasukkan kunci API.
 
 [Masalah dan pengguna](#masalah-dan-pengguna) · [Proses kerja](#proses-kerja) · [Fitur utama](#fitur-utama) · [Keputusan bersama](#ketika-satu-keputusan-belum-cukup) · [Pemecahan masalah](#saat-pekerjaan-belum-bisa-dilanjutkan) · [Cara membaca angka](#cara-membaca-angka) · [30 alat kerja](#30-alat-kerja) · [Asisten dan pengetahuan tim](#asisten-dan-pengetahuan-tim) · [Desain layar](#desain-layar) · [Data dan hak akses](#data-dan-hak-akses) · [Arsitektur](#arsitektur) · [Pemasangan](#pemasangan) · [Pengujian](#pengujian) · [Manfaat dan batas penerapan](#manfaat-dan-batas-penerapan) · [Distribusi](#distribusi-dan-atribusi)
 
@@ -111,12 +113,51 @@ Contoh ini memperluas skenario dua tugas di atas. Mulai proyek aktif dengan **ti
 
 | Keadaan | Yang dilihat peninjau | Tindakan |
 | --- | --- | --- |
-| Kedua hasil sudah dikirim dan menunggu tinjauan | **Laporan → Waktu tinjauan → Menunggu beberapa keputusan** menampilkan Cetak denah dengan kedua bukti dan peninjaunya. Progres 0%. | Buka masing-masing bukti dari kelompoknya. |
+| Kedua hasil sudah dikirim dan menunggu tinjauan | **Laporan → Ringkasan → Waktu tinjauan → Menunggu beberapa keputusan** menampilkan Cetak denah dengan kedua bukti dan peninjaunya. Progres 0%. | Buka masing-masing bukti dari kelompoknya. |
 | Baru denah yang disetujui | Progres 33%. Cetak denah masih menunggu satu syarat. | Periksa anggaran. Jika ada kesalahan, minta revisi dan jelaskan angka yang harus diperbaiki. |
 | Kedua hasil sudah disetujui | Progres 67%. Jika tidak ada kendala baru, petugas cetak bisa mulai. | Pastikan pelaksana dapat membuka versi yang disetujui. |
 | Hasil cetak sudah terverifikasi | Tiga dari tiga tugas utama terverifikasi, progres 100%. | Bandingkan dengan rencana dan siapkan serah terima. |
 
 Kelompok ini hanya muncul bila semua syarat yang belum terpenuhi sedang menunggu tinjauan versi terbaru dan pekerjaan dapat dilanjutkan hari ini setelah disetujui. Subtugas yang juga dipilih sebagai prasyarat dihitung satu kali. Tim tetap menilai setiap bukti secara terpisah. Antrean mendahulukan kiriman lewat tenggat, kemudian jumlah tugas yang bisa langsung dimulai, lalu lama menunggu.
+
+### Simulasi giliran
+
+Koordinator memiliki waktu untuk meninjau dua kiriman. Memilih dua bukti terlama belum tentu membantu petugas yang menunggu. Satu tugas dapat memerlukan dua persetujuan sekaligus, sedangkan satu bukti lain dapat menentukan nasib beberapa tugas.
+
+1. Buka **Laporan → Ringkasan → Waktu tinjauan** saat bukti masih menunggu. **Simulasi giliran** muncul jika ada tugas yang bisa dilanjutkan hari ini setelah seluruh bukti terkait disetujui.
+2. Pilih **Tenggat** untuk mendahulukan tugas yang sudah terlambat atau jatuh tempo hari ini. Pilih **Jumlah tugas** untuk membuka sebanyak mungkin pekerjaan. Jika hanya ada satu kiriman, hasil langsung ditampilkan.
+3. Bandingkan batas satu, dua dan tiga bukti sesuai jumlah kiriman. Batas berlaku untuk seluruh tim. Satu bukti berarti satu keputusan, berapa pun lamanya pemeriksaan.
+4. Baca nama peninjau dan daftar tugas lanjutan. Jika jadwal pelaksana penuh, buka **Beban tim** untuk menilai pembagian kerja. Tugas yang lolos prasyarat masih bisa menunggu orang yang mengerjakannya.
+5. Pilih **Uji alternatif** pada bukti yang mungkin perlu perbaikan. Perhitungan diulang tanpa bukti itu. **Sertakan kembali** mengembalikan skenario awal. Tidak ada status, notifikasi atau penugasan yang berubah.
+6. Gunakan **Buka versi ini** untuk memeriksa berkas. Keputusan tetap dibuat satu per satu dengan izin peninjau yang sesuai.
+
+**Contoh saat prioritas berbeda**
+Anggap ketiga pekerjaan berikut sudah memasuki jadwal, tanpa hambatan lain. Mencetak denah harus selesai hari ini. Dua pekerjaan lain masih memiliki waktu tiga hari.
+
+| Pekerjaan lanjutan | Bukti yang menunggu | Jika hanya satu bukti diperiksa |
+| --- | --- | --- |
+| Cetak denah | Denah dan anggaran | Tetap menunggu satu syarat. |
+| Pesan kertas | Penawaran harga | Bisa dilanjutkan jika penawaran diterima. |
+| Siapkan faktur | Penawaran harga | Bisa dilanjutkan dengan keputusan yang sama. |
+
+Dengan batas dua pemeriksaan, **Tenggat** memilih denah dan anggaran. Hasilnya satu tugas mendesak siap. **Jumlah tugas** memilih penawaran saja. Dua pekerjaan terbuka dan keputusan kedua belum cukup untuk membuka tugas cetak. Dengan tiga persetujuan, ketiga pekerjaan bisa dilanjutkan. Ketika anggaran perlu revisi, penawaran masih membuka dua tugas lain.
+
+**Cara menghitung.** Setiap pekerjaan memiliki satu himpunan syarat yang belum selesai. Prasyarat dan subtugas yang sama hanya dihitung sekali. Perhitungan mengambil versi terbaru yang menunggu pada proyek terpilih, lalu memeriksa gabungan syarat untuk tiap batas. Pekerjaan yang belum masuk jadwal, terhambat, sedang ditinjau, atau terverifikasi tidak masuk hasil. Jika sebuah tugas memerlukan empat persetujuan, tiga bukti tidak akan dihitung cukup.
+
+Jika nilai prioritas sama, ukuran lainnya menjadi pembanding. Setelah itu TeamOur memilih jumlah persetujuan lebih sedikit, kemudian urutan antrean. Hasil tiap batas berdiri sendiri. Dua bukti terbaik bisa berbeda dari pilihan terbaik untuk satu bukti. Durasi peninjauan dan mutu bukti tidak diprediksi. Beban hari ini menggunakan jam terjadwal berikut penyesuaian hari libur dan ketersediaan, tanpa menambahkan lagi jam tugas yang sudah masuk jadwal.
+
+### Membaca perubahan bukti
+
+Buka kiriman yang dikirim ulang setelah **Perlu revisi**. Di **Perubahan sejak versi**, peninjau melihat catatan versi sebelumnya, perubahan deskripsi, syarat baru atau yang dilepas, dan syarat terdahulu yang belum lolos dan masih berlaku. Cocokkan dengan hasil, kemudian isi lagi acuan per syarat. Persetujuan lama tidak dicentang otomatis.
+
+| Yang muncul | Arti dan tindakan |
+| --- | --- |
+| Nama baru, isi sama | Data berkas yang tersimpan sama walaupun namanya diganti. Buka dokumen untuk memastikan versi benar. |
+| Isi berkas berubah | Data lampiran dengan nama yang sama berbeda. Periksa apakah perubahan menjawab alasan revisi. |
+| Lampiran baru atau dihapus | Cocokkan kembali kelengkapan. Mengubah urutan saja tidak menambah jumlah perubahan. |
+| Tautan sama | TeamOur membandingkan alamat. Isi Drive dan situs luar bisa berubah di alamat yang sama. Periksa versi dan izin akses secara langsung. |
+
+Gunakan **Bandingkan versi** bila pembanding yang diperlukan lebih lama. Daftar perubahan tidak mengukur mutu pekerjaan, mengakses situs pihak ketiga, atau memutuskan hasil.
 
 ### Saat pekerjaan belum bisa dilanjutkan
 
@@ -128,7 +169,7 @@ Kelompok ini hanya muncul bila semua syarat yang belum terpenuhi sedang menunggu
 | Bukti disetujui tetapi tugas berikutnya masih tertahan | Periksa tanggal mulai, prasyarat lain, subtugas, status proyek dan hambatan yang dilaporkan. | Buka tugas terkait lalu telusuri **Risiko**. Tuntaskan penyebab yang masih aktif. |
 | Penerima tugas atau pemilik baru tidak dapat dipilih | Pastikan akun aktif dan masih tergabung dalam ruang. | Pemilik memeriksa akses anggota. Pulihkan akses hanya bila sesuai kewenangan, lalu ulangi penugasan. |
 | Perubahan tim belum terlihat di perangkat lain | Periksa koneksi, alamat situs dan ruang kerja. Dua situs menggunakan penyimpanan terpisah. | Di Vercel, ikuti pemberitahuan sinkronisasi sebelum mengulang perubahan. Di GitHub Pages, buat cadangan lokal sebelum berpindah perangkat. |
-| Nilai progres berbeda dari perkiraan pelaksana | Lihat jumlah tugas utama dan status verifikasi, termasuk alasan revisi. | Buka **Laporan → Waktu tinjauan** untuk melihat kiriman yang belum mendapat keputusan. |
+| Nilai progres berbeda dari perkiraan pelaksana | Lihat jumlah tugas utama dan status verifikasi, termasuk alasan revisi. | Buka **Laporan → Ringkasan → Waktu tinjauan** untuk melihat kiriman yang belum mendapat keputusan. |
 
 ### Menemukan pekerjaan dan mengelola tim
 
@@ -331,6 +372,22 @@ Akun dan pekerjaan lokal di GitHub Pages tetap terpisah dari situs utama di Verc
 - **Koneksi.** Saat luring atau tab tersembunyi, pemeriksaan berkala dihentikan. Ketika tersambung, pemeriksaan dilanjutkan bertahap. Penyimpanan yang gagal memerlukan pemeriksaan pengguna agar tidak menimpa pekerjaan lain.
 - **Cadangan.** Unduh cadangan melalui **Pengaturan → Data** sebelum membersihkan peramban. Ekspor data kerja tidak menyertakan kredensial layanan. Simpan cadangan server terpisah dari penyimpanan utama dan uji pemulihannya di lingkungan terisolasi.
 
+### Memulihkan perubahan bersama
+
+Contoh berikut berlaku untuk ruang dengan server. Anda mengubah judul dan estimasi saat koneksi terputus. Rekan mengubah tenggat dan estimasi di server. Setelah tersambung, buka **Periksa sinkronisasi → Bandingkan tugas dengan server** pada salinan yang tertahan.
+
+| Bidang | Sebelum mengedit | Salinan Anda | Server saat ini | Hasil yang diharapkan |
+| --- | --- | --- | --- | --- |
+| Judul | Denah | Denah aula | Denah | Dapat dipilih tanpa bentrok. |
+| Tenggat | 24 Des | 24 Des | 25 Des | Perubahan rekan tetap tersimpan dan tidak ditawarkan untuk ditimpa. |
+| Estimasi | 4 jam | 6 jam | 5 jam | Kedua pihak mengubah nilai. Periksa perbedaan sebelum memilih. |
+
+Pilih tugas, kemudian **Pilih hanya yang tidak bentrok** bila tersedia. Baca hasil **Pratinjau penggabungan** dan peringatan jadwal. Pilih **Ubah pilihan** untuk kembali atau **Kirim bidang pilihan** untuk menyimpan. Periksa kembali keadaan server sebelum membuang salinan. Jika data berubah lagi, perbarui perbandingan.
+
+Jika sudah menutup panel, buka **Pengaturan → Data → Periksa sinkronisasi**. Untuk menggunakan berkas yang pernah diunduh, pilih **Buka salinan perubahan** dan buka berkas JSON dari akun dan ruang asal. Mengimpor berkas hanya menambahkannya ke daftar. Pengiriman memerlukan konfirmasi terpisah.
+
+Salinan lama tanpa nilai awal perlu diperiksa manual. Perbandingan hanya meliputi bidang tugas yang didukung pada tugas yang masih ada. Komentar, lampiran, pembuatan dan penghapusan tugas tidak digabungkan melalui panel ini. Hak edit dan kunci tinjauan tetap berlaku.
+
 ## Arsitektur
 
 ```mermaid
@@ -437,7 +494,24 @@ Pengembang dapat membangun ZIP server sendiri. Jalankan `npm run build` di akar 
 
 Pemeriksaan GitHub Pages tetap dijalankan bila Vercel gagal. Kedua pemeriksaan tidak membuat akun, mengirim undangan atau meminta jawaban model. Gunakan [skenario dua akun](#satu-skenario-dari-ruang-kosong) untuk memeriksa akses proyek dan pengiriman bukti.
 
-### Pemeriksaan lanjutan pada 24 Desember 2026
+### Pemeriksaan versi terkini
+
+Sebanyak **462 uji aplikasi** dalam 40 berkas serta **119 uji server dan penghubung** lulus di lingkungan lokal. Pengujian terbaru mencakup empat keputusan yang dapat diperiksa ulang.
+
+| Pertanyaan | Cara memeriksa | Hasil |
+| --- | --- | --- |
+| Apakah kombinasi bukti yang disarankan benar? | [Perhitungan pembanding](../src/insights/reviewPlan.test.ts) memeriksa 80 susunan, masing-masing berisi 24 tugas lanjutan. Untuk dua prioritas dan tiga batas keputusan, semua kombinasi yang diizinkan diperiksa terpisah. | Jumlah tugas siap, jumlah yang mendesak dan jumlah persetujuan cocok dalam 480 perbandingan. |
+| Apakah mengganti nama berarti pekerjaan sudah berubah? | [Uji lampiran](../src/work/changes.test.ts) menukar urutan dua berkas identik dan mengganti satu nama. | Hanya satu perubahan nama dilaporkan. Isi yang berbeda tetap terdeteksi meski ukuran sama. |
+| Dapatkah salinan lama menimpa hasil rekan? | [Uji penggabungan](../src/access/syncPreview.test.ts) mengubah tenggat, pelaksana dan diskusi pada dua versi. | Tugas digabung dari versi server. Hanya bidang pilihan yang dipakai. Versi kedaluwarsa dan progres di luar rentang ditolak sebelum dikirim. |
+| Apakah simulasi bisa dipakai di layar kecil? | [Uji navigasi](../tests/review-flow.spec.ts) mengganti tujuan dan mengeluarkan satu kiriman di lebar 375 dan 1440 piksel. | Alternatif membuka versi bukti yang dituju. Pengguna bisa membaca alasan revisi dan memeriksa ulang tanpa menyetujui bukti. |
+
+**23 skenario Chrome lulus** pada hasil build statis. Sebanyak 18 skenario mencakup tampilan, aksesibilitas otomatis di 11 halaman dalam dua tema, pemulihan, fokus, dan navigasi. Lima skenario lain mencakup keputusan risiko, validasi masuk, estimasi revisi, serta [alur dua peran](../tests/flows.spec.ts) di layar desktop dan ponsel. [Uji pemulihan](../tests/session-sync.spec.ts) memakai respons server simulasi dan memeriksa bahwa hanya perubahan judul diterapkan setelah konfirmasi, sementara estimasi dan deskripsi terbaru dari rekan tetap tersimpan.
+
+[Uji keselarasan](../tests/alignment.spec.ts) membandingkan tepi atas dan bawah kelompok tombol dengan pencarian serta filter. Pemeriksaan mencakup Beban tim, Bukti dan Aktivitas. Ukuran layar disimulasikan di Chrome. Pengujian ini belum mengukur keterbacaan pada perangkat fisik atau pengalaman pengguna pembaca layar.
+
+### Pemeriksaan sebelumnya pada 24 Desember 2026
+
+Hasil berikut berlaku untuk [versi sebelum simulasi giliran](https://github.com/alzakki624-afk/TeamOur/tree/44b1a86). Hasil lintas versi tidak dijumlahkan.
 
 | Cakupan pada cabang utama | Bukti pengujian lokal |
 | --- | --- |

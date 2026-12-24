@@ -1,25 +1,18 @@
 import { canManageProject, today, uid, type Task, type Space } from '../model'
 import { requestLimit, type Snapshot } from '../shared'
-import { sameSession, type Unsent } from '../community/pending'
+import { sameSession, taskFields as fields, type Unsent } from '../community/pending'
 import { updateSpace } from '../store'
 import { checkAllocation, personLabel, scheduleWarnings } from '../work/schedule'
-import { isLocked, isWritable, needsRevision, transitionError, validateTask } from '../work/workflow'
+import { validRevisionHours } from '../work/revision'
+import {
+  isLocked,
+  isWritable,
+  needsRevision,
+  priorities,
+  transitionError,
+  validateTask,
+} from '../work/workflow'
 
-const fields = {
-  title: 'Judul',
-  description: 'Keterangan',
-  status: 'Status',
-  priority: 'Prioritas',
-  start: 'Mulai',
-  due: 'Tenggat',
-  reviewDue: 'Tenggat tinjauan',
-  assignee: 'Pelaksana',
-  reviewer: 'Peninjau',
-  progress: 'Progres',
-  hours: 'Estimasi',
-  revisionHours: 'Sisa revisi',
-  blocker: 'Hambatan',
-} as const
 type Field = keyof typeof fields
 export type TaskSelection = { revision: string; taskId: string; keys: Field[] }
 type Difference = {
@@ -29,6 +22,8 @@ type Difference = {
   field: string
   local: string
   current: string
+  original?: string
+  conflict: boolean
   editable: boolean
 }
 
@@ -45,8 +40,8 @@ export function taskDifferences(copy: Unsent, current: Snapshot): Difference[] {
   const people = new Map(space.users.map((u) => [u.id, personLabel(u, space.users)]))
   const me = space.users.find((u) => u.id === current.userId && !u.pending)
   const projects = new Map(space.projects.map((p) => [p.id, p]))
-  const render = (field: Field, task: Task) => {
-    const value = task[field]
+  const bases = copy.taskBases && new Map(copy.taskBases.map((row) => [row.id, row]))
+  const render = (field: Field, value: Task[Field] | null) => {
     if (typeof value !== 'string' && typeof value !== 'number') return 'Kosong'
     if (field === 'assignee' || field === 'reviewer')
       return people.get(String(value)) ?? 'Tidak tercantum'
@@ -58,11 +53,16 @@ export function taskDifferences(copy: Unsent, current: Snapshot): Difference[] {
   for (const task of copy.data.spaces[0].tasks) {
     const server = task && tasks.get(task.id)
     if (!server || task.projectId !== server.projectId) continue
+    const base = bases?.get(task.id)
+    if (bases && base?.projectId !== server.projectId) continue
     const project = projects.get(server.projectId)
     const writable = !!me && !!project && !space.archived && isWritable(project) && !isLocked(server)
     const manage = writable && canManageProject(me, project)
     for (const key of Object.keys(fields) as Field[]) {
       if (task[key] === server[key]) continue
+      // A server-only edit is not a local change to restore.
+      if (base && (!Object.hasOwn(base.values, key) || base.values[key] === (task[key] ?? null)))
+        continue
       const work = key === 'progress' || key === 'status' || key === 'blocker' || key === 'revisionHours'
       const editable =
         (key !== 'revisionHours' || needsRevision(server)) &&
@@ -73,8 +73,10 @@ export function taskDifferences(copy: Unsent, current: Snapshot): Difference[] {
         task: server.title,
         key,
         field: fields[key],
-        local: render(key, task),
-        current: render(key, server),
+        local: render(key, task[key]),
+        current: render(key, server[key]),
+        original: base ? render(key, base.values[key]) : undefined,
+        conflict: !!base && base.values[key] !== (server[key] ?? null),
         editable,
       })
     }
@@ -121,6 +123,11 @@ export function prepareTaskMerge(copy: Unsent, current: Snapshot, selection: Tas
       throw Error('Nilai ' + fields[key] + ' dalam salinan tidak valid.')
     Object.assign(task, { [key]: value })
   }
+  if (task.progress < 0 || task.progress > 100)
+    throw Error('Progres dalam salinan harus antara 0 dan 100%.')
+  if (!priorities.includes(task.priority)) throw Error('Prioritas dalam salinan tidak dikenal.')
+  if (task.revisionHours !== undefined && !validRevisionHours(task.revisionHours))
+    throw Error('Sisa revisi harus 0,01 sampai 9.999,99 jam dengan maksimal dua angka desimal.')
   if (task.status !== server.status) {
     const error = transitionError(space.tasks, { ...server, progress: task.progress }, task.status)
     if (error) throw Error(error)

@@ -1,9 +1,73 @@
 import type { Data } from '../store'
 import type { Snapshot } from '../shared'
 import type { personalUpdate } from './personal'
+import type { Space, Task } from '../model'
+
+export const taskFields = {
+  title: 'Judul',
+  description: 'Keterangan',
+  status: 'Status',
+  priority: 'Prioritas',
+  start: 'Mulai',
+  due: 'Tenggat',
+  reviewDue: 'Tenggat tinjauan',
+  assignee: 'Pelaksana',
+  reviewer: 'Peninjau',
+  progress: 'Progres',
+  hours: 'Estimasi',
+  revisionHours: 'Sisa revisi',
+  blocker: 'Hambatan',
+} as const satisfies Partial<Record<keyof Task, string>>
+
+type TaskBase = {
+  id: string
+  projectId: string
+  values: Partial<Record<keyof typeof taskFields, string | number | null>>
+}
+
+// Keep the old values of edited fields only. Null represents an absent optional field in JSON.
+function changedFields(before: Space, after: Space): TaskBase[] {
+  const tasks = new Map(before.tasks.map((task) => [task.id, task]))
+  const fields = Object.keys(taskFields) as (keyof typeof taskFields)[]
+  const changes: TaskBase[] = []
+  for (const task of after.tasks) {
+    const base = tasks.get(task.id)
+    if (!base || base.projectId !== task.projectId) continue
+    const values: TaskBase['values'] = {}
+    for (const key of fields) {
+      if (task[key] !== base[key]) values[key] = base[key] ?? null
+    }
+    if (Object.keys(values).length) changes.push({ id: task.id, projectId: task.projectId, values })
+  }
+  return changes
+}
+
+function validBases(rows: unknown): rows is TaskBase[] {
+  if (!Array.isArray(rows)) return false
+  const seen = new Set<string>()
+  for (const row of rows) {
+    if (
+      typeof row?.id !== 'string' ||
+      seen.has(row.id) ||
+      typeof row.projectId !== 'string' ||
+      !row.values ||
+      typeof row.values !== 'object' ||
+      Array.isArray(row.values) ||
+      Object.entries(row.values).some(
+        ([key, value]) =>
+          !Object.hasOwn(taskFields, key) ||
+          (value !== null && typeof value !== 'string' && !Number.isFinite(value)),
+      )
+    )
+      return false
+    seen.add(row.id)
+  }
+  return true
+}
 
 export type Unsent = {
   update?: ReturnType<typeof personalUpdate>
+  taskBases?: TaskBase[]
   data: Data
   userId: string
   revision: string
@@ -46,6 +110,7 @@ export function rememberChange(
     reason,
     tooLarge,
     update,
+    taskBases: update ? undefined : changedFields(before, after),
   }
 }
 
@@ -87,6 +152,8 @@ export function openUnsent(raw: string, session: Snapshot): Unsent {
     !Array.isArray(space.users) ||
     !Array.isArray(space.projects) ||
     !Array.isArray(space.tasks) ||
+    space.tasks.some((t: Task) => typeof t?.id !== 'string' || typeof t.projectId !== 'string') ||
+    (item.taskBases !== undefined && !validBases(item.taskBases)) ||
     !Array.isArray(space.events) ||
     typeof space.name !== 'string' ||
     typeof item.label !== 'string' ||

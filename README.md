@@ -1,4 +1,4 @@
-# Sistem Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja
+# Aplikasi Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja
 
 ## TeamOur
 
@@ -36,11 +36,16 @@ Pemilik usaha, pengurus organisasi, kelompok belajar dan tim umum dapat membagi 
 | Pertanyaan | Langkah di aplikasi | Hasil yang terlihat |
 | --- | --- | --- |
 | Apakah bukti sudah lengkap? | **Tugas saya → Kirim bukti** | Daftar periksa berubah saat deskripsi, tautan atau berkas dan syarat yang diminta diisi. Saat revisi memakai tautan lama, pelaksana mendapat pengingat untuk mengecek pembaruan. |
+| Apa yang berubah setelah revisi? | **Bukti → Perubahan sejak versi** | Cocokkan alasan revisi dengan syarat yang perlu diperiksa lagi. TeamOur membedakan berkas yang sekadar berganti nama dari berkas dengan isi berbeda. |
 | Apa yang berubah jika saya setuju? | **Bukti → Menunggu → Setujui bukti** | Pratinjau menunjukkan persentase sebelum dan sesudah serta tugas lanjutan, pelaksana dan syarat yang tersisa. Pilih **Batal** untuk memeriksa ulang. |
-| Siapa yang perlu memutuskan bersama? | **Laporan → Waktu tinjauan** | Bagian **Menunggu beberapa keputusan** mengelompokkan bukti menurut tugas yang menunggu. Buka setiap versi dari kelompok untuk memeriksa hasilnya. |
+| Siapa yang perlu memutuskan bersama? | **Laporan → Ringkasan → Waktu tinjauan** | Bagian **Menunggu beberapa keputusan** mengelompokkan bukti menurut tugas yang menunggu. Buka setiap versi dari kelompok untuk memeriksa hasilnya. |
+| Tim hanya sempat memeriksa dua bukti. Mana dahulu? | **Laporan → Ringkasan → Waktu tinjauan → Simulasi giliran** | Bandingkan prioritas tenggat dengan jumlah tugas yang bisa dilanjutkan hari ini. Periksa beban pelaksana dan uji alternatif jika satu bukti harus direvisi. |
 | Siapa yang bisa mengambil alih? | **Risiko** dan **Beban tim** | Telusuri dampak keterlambatan ke tugas lain. Bandingkan sisa jam anggota dan simulasikan perpindahan sebelum menerapkannya. |
+| Bagaimana jika rekan mengedit saat koneksi saya putus? | **Periksa sinkronisasi → Bandingkan tugas dengan server** | Periksa nilai awal, salinan Anda dan data terbaru. Pilih bidang yang tidak bentrok, tinjau hasilnya, lalu kirim perubahan terpilih. |
 
-[Contoh tiga tugas dan dua peninjauan](docs/PENJELASAN-SISTEM.md#ketika-satu-keputusan-belum-cukup) · [Cara perhitungan](docs/PENJELASAN-SISTEM.md#cara-membaca-angka)
+**Coba saat kedua bukti masih menunggu.** Jadikan persetujuan denah dan anggaran sebagai syarat untuk mencetak. Jika tugas cetak dijadwalkan hari ini, simulasi satu persetujuan menghasilkan nol tugas siap. Dua persetujuan membuka satu tugas. Uji revisi anggaran untuk melihat akibatnya tanpa mengubah status satu pun. Hanya peninjau yang berwenang dapat menyetujui kiriman.
+
+[Contoh tiga tugas dan dua peninjauan](docs/PENJELASAN-SISTEM.md#ketika-satu-keputusan-belum-cukup) · [Simulasi dan batasnya](docs/PENJELASAN-SISTEM.md#simulasi-giliran) · [Cara perhitungan](docs/PENJELASAN-SISTEM.md#cara-membaca-angka) · [Pemulihan draf](docs/PENJELASAN-SISTEM.md#memulihkan-perubahan-bersama)
 
 ### Peta fitur dan peran
 
@@ -51,10 +56,10 @@ Pemilik usaha, pengurus organisasi, kelompok belajar dan tim umum dapat membagi 
 | 3 | Ruang kerja | Pemilik | Pilih jenis ruang, atur anggota, peran, keterampilan dan jam tersedia. Ruang usaha dan organisasi dapat dibuat tanpa data kampus. |
 | 4 | Proyek dan papan | Anggota aktif dapat membuat proyek | Dalam proyek yang Anda kelola, tetapkan tim, jadwal, pelaksana, peninjau, subtugas dan prasyarat. Pantau setiap tahap pada papan. |
 | 5 | Tugas saya dan diskusi | Pelaksana | Mulai tugas, perbarui progres, laporkan hambatan, tanyakan kebutuhan dan kirim bukti. |
-| 6 | Tinjauan bukti | Peninjau | Bandingkan versi, minta revisi dengan alasan, atau setujui kiriman. Tugas terkait dapat dimulai setelah semua syarat terpenuhi. |
+| 6 | Tinjauan bukti | Peninjau | Cocokkan kriteria dan acuan, bandingkan versi, alihkan peninjauan, minta revisi dengan alasan, atau setujui kiriman. Koreksi keputusan tersedia selama masih diizinkan. |
 | 7 | Beban tim | Pengelola | Bandingkan kebutuhan jam kerja dengan ketersediaan. Simulasikan perpindahan tugas sebelum menerapkannya. |
 | 8 | Pusat analisis dan risiko | Tim proyek | Telusuri pekerjaan yang ikut tertahan, tinjau saran pemulihan dan periksa kembali penyebabnya. |
-| 9 | Aktivitas dan laporan | Tim proyek | Baca riwayat keputusan, bandingkan perubahan rencana, unduh CSV dan cetak laporan ke PDF. |
+| 9 | Aktivitas dan laporan | Tim proyek | Baca riwayat keputusan, ukur waktu tinjauan, simulasikan urutan pemeriksaan, bandingkan perubahan rencana, unduh CSV dan cetak laporan ke PDF. |
 | 10 | Alat kerja | Tim proyek | Gunakan [30 alat sesuai kebutuhan](docs/PENJELASAN-SISTEM.md#30-alat-kerja), misalnya untuk membagi dana, menilai kapasitas atau meninjau hasil belajar. |
 | 11 | Asisten dan Smart Knowledge | Semua pengguna | Temukan petunjuk dan periksa proyek secara lokal. Percakapan daring dan analisis lampiran memerlukan layanan yang dikonfigurasi. |
 | 12 | Notifikasi, profil dan pengaturan | Semua pengguna | Buka pemberitahuan dari ikon lonceng, ubah profil dan atur ukuran teks, tampilan, navigasi serta cadangan. |
@@ -118,7 +123,9 @@ Pemilik terverifikasi mengurus ruang sendiri melalui **Pengaturan → Data → K
 
 ## 7. Pengujian Fungsional
 
-Pada 24 Desember 2026, **448 uji aplikasi, 119 uji server dan penghubung, serta 147 skenario Chrome** lulus dalam beberapa putaran pengujian lokal. Skenario Chrome mencakup layanan simulasi dan ukuran layar berbeda. Untuk memeriksa kolaborasi dengan akun sungguhan, ikuti [alur dua akun](#5-alur-pengguna). [GitHub Actions](.github/workflows/availability.yml) menjadwalkan pemeriksaan Vercel dan GitHub Pages setiap empat jam.
+Pemeriksaan terbaru mencakup **462 uji aplikasi dalam 40 berkas, 119 uji server dan penghubung, serta 23 skenario Chrome**. Semuanya lulus secara lokal. Untuk menguji simulasi, kami membandingkan hasil pilihan TeamOur dengan semua kombinasi yang memenuhi batas pada 80 susunan prasyarat. [Rincian pengujian dan batasnya](docs/PENJELASAN-SISTEM.md#pengujian) memisahkan hasil terbaru dari 147 skenario Chrome pada versi sebelumnya.
+
+Untuk memeriksa kolaborasi dengan akun sungguhan, ikuti [alur dua akun](#5-alur-pengguna). [GitHub Actions](.github/workflows/availability.yml) menjadwalkan pemeriksaan Vercel dan GitHub Pages setiap empat jam.
 
 | Skenario | Hasil yang diharapkan | Hasil aktual | Status |
 | --- | --- | --- | --- |
@@ -130,6 +137,8 @@ Pada 24 Desember 2026, **448 uji aplikasi, 119 uji server dan penghubung, serta 
 | Tampilan mobile | Tugas dan bukti dapat ditangani di layar sempit | Alur dua peran selesai pada simulasi ponsel 390 × 844 piksel. | Lulus |
 | Batalkan keputusan sebelum disimpan | Pembatalan tidak mengunci tugas | Pratinjau menunjukkan perubahan dari 0% ke 50%. Bukti masih menunggu setelah dibatalkan. | Lulus |
 | Buka dua syarat cetak | Peninjau dapat memilih bukti anggaran dari satu kelompok | Versi anggaran terbuka dan pratinjau menyebut satu syarat lagi. | Lulus |
+| Bandingkan prioritas saat waktu terbatas | Hasil menyesuaikan tujuan tanpa menyimpan keputusan | Pada lebar 375 dan 1440 piksel, pilihan berubah saat prioritas diganti. Mengeluarkan satu bukti mengembalikan alternatif yang masih dapat ditinjau. | Lulus |
+| Ganti nama satu dari dua salinan berkas identik | Berkas lain tetap dikenali | Pengujian mencatat satu perubahan nama meski urutan berkas juga berubah. | Lulus |
 | Putuskan permintaan modul saat membuka aplikasi | Pengguna dapat memulai ulang tanpa kehilangan alamat | Tombol **Coba lagi** dapat dijangkau dengan Tab dan Enter di layar kecil. | Lulus |
 | Sesuaikan lebar panel | Tab, kolom dan tombol tidak terpotong | Tinggi kontrol dalam kelompok sejajar dan tombol formulir tetap dapat dijangkau pada empat ukuran layar. | Lulus |
 
