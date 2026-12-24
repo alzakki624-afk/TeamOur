@@ -1,490 +1,101 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
-  ArrowUpRight,
-  BriefcaseBusiness,
   Bell,
-  ChevronRight,
-  CircleCheck,
-  CirclePause,
-  Clock3,
-  DatabaseBackup,
+  BriefcaseBusiness,
+  ChevronDown,
   Headphones,
-  LayoutDashboard,
   LogOut,
-  Menu,
   RefreshCw,
-  Server,
+  Search,
   ShieldCheck,
-  Star,
-  UsersRound,
-  TriangleAlert,
 } from 'lucide-react'
-import { AccountTools } from './AccountTools'
+import { AccountTools, type Drafts } from './AccountTools'
 import { SiteHelp, siteTime, siteError } from './SiteHelp'
 import { useApp } from '../app'
-import { api } from '../shared'
-import { Brand, Sheet } from '../ui'
-import { ThemeButton } from '../access/Welcome'
-import { useSoundSettings } from '../notifications/SoundSettings'
+import { api, ApiError } from '../shared'
+import { Avatar, Sheet } from '../ui'
+import { AppNavigation } from '../display/AppNavigation'
 import { playSound, parseSound, soundKey, stopSound } from '../notifications/sound'
 import { isQuiet } from '../community/inbox'
 import { read } from '../store'
+import { sections, type Section, type Jump, type Report } from './siteReport'
+import { Overview, Ratings } from './SiteOverview'
+import { Services } from './SiteServices'
+import { AdminSounds } from './AdminSounds'
+import '../styles/briefing.css'
 import './site.css'
 
-const sections = {
-  overview: ['Ringkasan', LayoutDashboard],
-  accounts: ['Pengguna', UsersRound],
-  help: ['Bantuan', Headphones],
-  ratings: ['Kepuasan', Star],
-  services: ['Layanan', Server],
-} as const
-type Section = keyof typeof sections
-type Support = {
-  pending: number
-  blocked: number
-  closed: number
-  rated: number
-  average: number | null
-  distribution: number[]
-  oldestAt: number | null
-  newestAt: number | null
-  medianMinutes: number | null
-  byCategory: { category: string; total: number; blocked: number }[]
-}
-type Report = {
-  stats: {
-    workspaces: number
-    accounts: number
-    verified: number
-    suspended: number
-    sessions: number
-    openTickets: number
-    siteTickets: number
-    aiUsed: number
-    backedUpToday: number
-  }
-  support: Support
-  registration: { paused: boolean; canChange: boolean; revision: string; changedAt: number | null }
-  services: {
-    mail: boolean
-    ai: boolean
-    pooled: boolean
-    scheduledBackup: boolean
-    accountLimit: number
-    serverLimit: number
-    signupLimit: number
-  }
-  checkedAt: number
-}
-
-function duration(minutes: number | null) {
-  if (minutes === null) return 'Belum ada jawaban'
-  if (minutes < 1) return 'Di bawah 1 menit'
-  const count = Math.round(minutes)
-  if (count < 60) return count + ' menit'
-  if (count >= 1440)
-    return Math.floor(count / 1440) + ' hari ' + Math.floor((count % 1440) / 60) + ' jam'
-  return Math.floor(count / 60) + ' jam ' + (count % 60) + ' menit'
-}
-
-function Satisfaction({ data, compact = false }: { data: Support; compact?: boolean }) {
+const keys = Object.keys(sections) as Section[]
+type Dialog = 'menu' | 'profile' | 'search' | 'sounds'
+function AdminSearch({ jump, close }: { jump: Jump; close: () => void }) {
+  const [text, input] = useState('')
+  const q = text.trim()
+  const results = keys.filter((key) => sections[key][0].toLowerCase().includes(q.toLowerCase()))
   return (
-    <section className="ops-card">
-      <h2>Kepuasan atas bantuan</h2>
-      <div className="ops-score">
-        <Star />
-        <b>
-          {data.average === null
-            ? 'Belum dinilai'
-            : data.average.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' / 5'}
-        </b>
-        <span>
-          {data.rated} dari {data.closed} jawaban dinilai
-        </span>
-      </div>
-      {data.rated || !compact ? (
-        <div className="ops-bars">
-          {[5, 4, 3, 2, 1].map((stars) => (
-            <div key={stars}>
-              <span>{stars} bintang</span>
-              <progress
-                aria-label={stars + ' bintang'}
-                max={Math.max(1, data.rated)}
-                value={data.distribution[stars - 1]}
-              />
-              <b>{data.distribution[stars - 1]}</b>
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p>Pengguna bisa memberi nilai setelah menerima jawaban. Hasilnya akan muncul di sini.</p>
-      )}
-      {!compact && (
-        <p>Setiap laporan dapat dinilai sekali. Rata-rata hanya mencakup jawaban yang telah dinilai.</p>
-      )}
-    </section>
-  )
-}
-
-function Queue({ data }: { data: Support }) {
-  return (
-    <section className="ops-card">
-      <h2>Laporan yang masih terbuka</h2>
-      {data.byCategory.map((group) => (
-        <div className="ops-line" key={group.category}>
-          <span>{group.category}</span>
-          <span>
-            {group.blocked > 0 && <strong>{group.blocked} terhambat · </strong>}
-            {group.total} laporan
-          </span>
-        </div>
-      ))}
-    </section>
-  )
-}
-
-function Usage({ report }: { report: Report }) {
-  const { stats, services } = report
-  return (
-    <section className="ops-card">
-      <h2>
-        Penggunaan hari ini <small>UTC</small>
-      </h2>
-      {(
-        [
-          ['Ruang yang dicadangkan', stats.backedUpToday, stats.workspaces],
-          ['Permintaan asisten', stats.aiUsed, services.serverLimit],
-        ] as const
-      ).map(([name, value, total]) => (
-        <div className="ops-meter" key={name}>
-          <div>
-            {name}
-            <strong>
-              {value} / {total}
-            </strong>
-          </div>
-          <progress aria-label={name} max={Math.max(1, total)} value={value} />
-        </div>
-      ))}
-      <p>Permintaan dihitung saat diterima, termasuk ketika penyedia gagal menjawab.</p>
-    </section>
-  )
-}
-
-type Jump = (key: Section, filter?: string) => void
-function Overview({ report, jump }: { report: Report; jump: Jump }) {
-  const { support, stats, registration } = report
-  const missing = Math.max(0, stats.workspaces - stats.backedUpToday)
-  return (
-    <>
-      <div className="ops-tiles">
-        {(
-          [
-            ['Pengguna', stats.accounts, stats.verified + ' terverifikasi', UsersRound, 'accounts'],
-            [
-              'Ruang kerja',
-              stats.workspaces,
-              stats.sessions + ' sesi aktif',
-              BriefcaseBusiness,
-              'services',
-            ],
-            ['Perlu jawaban', support.pending, support.closed + ' sudah dijawab', Headphones, 'help'],
-            ['Terhambat', support.blocked, 'Laporan prioritas', TriangleAlert, 'help'],
-          ] as const
-        ).map(([title, count, hint, Icon, key]) => (
-          <button
-            key={title}
-            className="ops-tile"
-            onClick={() => jump(key, title === 'Terhambat' ? 'blocked' : '')}
-          >
-            <span>
+    <Sheet title="Cari di pusat admin" island onClose={close}>
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (q) jump('accounts', q)
+        }}
+      >
+        <label className="field">
+          Nama, email, atau ID akun
+          <input
+            type="search"
+            value={text}
+            maxLength={254}
+            placeholder="Cari pengguna atau menu"
+            autoComplete="off"
+            autoFocus
+            onChange={(e) => input(e.target.value)}
+          />
+        </label>
+        {q && (
+          <button className="btn primary">
+            <Search size={16} />
+            Cari pengguna
+          </button>
+        )}
+        {results.map((key) => {
+          const [label, Icon] = sections[key]
+          return (
+            <button type="button" className="nav-item" key={key} onClick={() => jump(key)}>
               <Icon />
-              {title}
-            </span>
-            <b>{count.toLocaleString('id-ID')}</b>
-            <small>{hint}</small>
-            <ArrowUpRight className="ops-link" />
-          </button>
-        ))}
-      </div>
-      <div className="ops-grid ops-home">
-        <section className="ops-card">
-          <h2>Antrean bantuan</h2>
-          <h3>
-            {support.blocked
-              ? support.blocked + ' laporan menghambat pekerjaan'
-              : support.pending
-                ? 'Ada laporan menunggu jawaban'
-                : 'Tidak ada laporan menunggu'}
-          </h3>
-          <p>
-            {support.oldestAt
-              ? 'Laporan terlama masuk pada ' + siteTime(support.oldestAt) + '.'
-              : 'Laporan baru dari pengguna akan muncul di kotak masuk bantuan.'}
-          </p>
-          <button className="btn" onClick={() => jump('help', support.blocked ? 'blocked' : '')}>
-            {support.blocked ? 'Tangani prioritas' : 'Buka kotak masuk'} <ArrowRight />
-          </button>
-        </section>
-        <Satisfaction data={support} compact />
-        <Usage report={report} />
-        <section className="ops-card">
-          <h2>Kondisi situs</h2>
-          <div className="ops-line">
-            Pendaftaran ruang{' '}
-            <b>{!registration.canChange ? 'Dibatasi' : registration.paused ? 'Dijeda' : 'Terbuka'}</b>
-          </div>
-          <div className="ops-line">
-            Akun ditangguhkan <b>{stats.suspended}</b>
-          </div>
-          <div className="ops-line">
-            Cadangan hari ini <b>{missing ? missing + ' ruang belum tercakup' : 'Lengkap'}</b>
-          </div>
-          <button className="btn ghost" onClick={() => jump('services')}>
-            Periksa layanan <ChevronRight />
-          </button>
-        </section>
-      </div>
-    </>
-  )
-}
-
-function Services({ report, refresh }: { report: Report; refresh: () => void }) {
-  const { me } = useApp()
-  const { services, stats, registration } = report
-  const [busy, save] = useState(false)
-  const [error, fail] = useState('')
-  const [message, say] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [action, choose] = useState<'backup' | 'registration'>()
-  const word = action === 'backup' ? 'CADANGKAN' : registration.paused ? 'BUKA' : 'JEDA'
-  const label = registration.paused ? 'Buka pendaftaran' : 'Jeda pendaftaran'
-  const missing = Math.max(0, stats.workspaces - stats.backedUpToday)
-  function start(next?: typeof action) {
-    choose(next)
-    setConfirm('')
-    fail('')
-    say('')
-  }
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (busy || !action || confirm !== word) return
-    save(true)
-    fail('')
-    try {
-      let result = ''
-      if (action === 'backup') {
-        const { saved } = await api<{ saved: number }>('site-maintenance', { userId: me.id, confirm })
-        result = saved
-          ? saved + ' ruang berhasil dicadangkan.'
-          : 'Semua ruang sudah memiliki cadangan hari ini.'
-      } else {
-        await api('site-admin', {
-          userId: me.id,
-          paused: !registration.paused,
-          revision: registration.revision,
-          confirm,
-        })
-        result = registration.paused ? 'Pendaftaran kembali terbuka.' : 'Pendaftaran ruang baru dijeda.'
-      }
-      start()
-      say(result)
-      refresh()
-    } catch (err) {
-      fail(siteError(err))
-      setConfirm('')
-      refresh()
-    } finally {
-      save(false)
-    }
-  }
-  const confirmation = (
-    <form className="stack" onSubmit={submit}>
-      <label className="field">
-        Ketik {word} untuk melanjutkan
-        <input
-          autoFocus
-          autoComplete="off"
-          required
-          value={confirm}
-          disabled={busy}
-          maxLength={word.length}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
-      </label>
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-      <div className="ops-controls">
-        <button className="btn" disabled={busy || confirm !== word}>
-          {busy ? 'Memproses...' : action === 'backup' ? 'Jalankan pencadangan' : label}
-        </button>
-        <button type="button" className="btn ghost" disabled={busy} onClick={() => start()}>
-          Batal
-        </button>
-      </div>
-    </form>
-  )
-  return (
-    <>
-      {message && (
-        <p className="ops-success" role="status">
-          {message}
-        </p>
-      )}
-      <div className="ops-grid">
-        <section className="ops-card">
-          <h2>
-            <DatabaseBackup /> Cadangan ruang kerja
-          </h2>
-          <h3>
-            {missing ? missing + ' ruang belum dicadangkan hari ini' : 'Cadangan hari ini lengkap'}
-          </h3>
-          <p>
-            Server menyimpan salinan data setiap tim untuk pemulihan. Lengkapi salinan yang belum ada
-            untuk hari ini (UTC) tanpa menimpa salinan sebelumnya.
-          </p>
-          {action === 'backup' ? (
-            confirmation
-          ) : (
-            <button className="btn" disabled={busy || !missing} onClick={() => start('backup')}>
-              Lengkapi cadangan
-            </button>
-          )}
-        </section>
-        <section className="ops-card">
-          <h2>
-            <CirclePause /> Pendaftaran ruang baru
-          </h2>
-          <h3>
-            {!registration.canChange
-              ? 'Dibatasi oleh server'
-              : registration.paused
-                ? 'Dijeda'
-                : 'Terbuka'}
-          </h3>
-          <p>
-            Jeda jika ada lonjakan pendaftaran yang mencurigakan. Pengguna tetap bisa masuk dan menerima
-            undangan ke ruang yang sudah ada.
-          </p>
-          {registration.changedAt && <small>Diubah {siteTime(registration.changedAt)}</small>}
-          {registration.canChange &&
-            (action === 'registration' ? (
-              confirmation
-            ) : (
-              <button className="btn" disabled={busy} onClick={() => start('registration')}>
-                {label}
-              </button>
-            ))}
-        </section>
-        <section className="ops-card">
-          <h2>Koneksi dan konfigurasi</h2>
-          {(
-            [
-              ['Database Neon', true],
-              ['Koneksi bersama Neon', services.pooled],
-              ['Email verifikasi', services.mail],
-              ['Asisten daring', services.ai],
-              ['Cadangan terjadwal', services.scheduledBackup],
-            ] as const
-          ).map(([label, ok], i) => (
-            <div className="ops-line" key={label}>
               <span>{label}</span>
-              <b className={ok ? 'ops-ok' : 'ops-warn'}>
-                {ok ? <CircleCheck /> : <TriangleAlert />}
-                {!i ? 'Terbaca' : ok ? 'Diatur' : 'Periksa'}
-              </b>
-            </div>
-          ))}
-          <p>
-            Database terbaca saat pembaruan terakhir. Status diatur berarti pengaturan tersedia.
-            Pengiriman email dan jawaban AI perlu diuji terpisah.
-          </p>
-        </section>
-        <Usage report={report} />
-        <section className="ops-card">
-          <h2>Aturan server</h2>
-          <p>
-            Server menjalankan aturan TeamOur dan menyimpan perubahan agar bisa dibuka di perangkat lain.
-          </p>
-          <div className="ops-line">
-            Permintaan asisten per akun per hari <b>{services.accountLimit}</b>
-          </div>
-          <div className="ops-line">
-            Ruang baru per alamat IP per jam <b>{services.signupLimit}</b>
-          </div>
-        </section>
-        <section className="ops-card">
-          <h2>Ruang kerja</h2>
-          <p>
-            Setiap ruang berisi anggota dan pekerjaan satu tim. Panel ini hanya menampilkan jumlah
-            keseluruhan.
-          </p>
-          <div className="ops-line">
-            Laporan internal yang terbuka <b>{stats.openTickets}</b>
-          </div>
-          <p>
-            Pengelola tim menjawab laporan internal. Admin situs menerima laporan yang dikirim ke Bantuan
-            admin situs.
-          </p>
-        </section>
-      </div>
-    </>
-  )
-}
-
-function AdminSounds({ close }: { close: () => void }) {
-  const { me, db } = useApp()
-  const sound = useSoundSettings(db.id, me.id)
-  const [error, failed] = useState(false)
-  return (
-    <Sheet
-      title="Suara laporan"
-      onClose={close}
-      footer={
-        <>
-          <button className="btn ghost" onClick={close}>
-            Batal
-          </button>
-          <button
-            className="btn"
-            disabled={!sound.changed}
-            onClick={() => {
-              if (sound.save()) close()
-              else failed(true)
-            }}
-          >
-            Simpan
-          </button>
-        </>
-      }
-    >
-      <p className="small">
-        Saat pusat admin terbuka, bunyikan nada jika ada laporan baru pada pemeriksaan berikutnya.
-        Pengaturan ini juga berlaku untuk notifikasi ruang kerja Anda.
-      </p>
-      {sound.controls}
-      {error && <p role="alert">Periksa izin penyimpanan peramban.</p>}
+              <ArrowRight size={15} />
+            </button>
+          )
+        })}
+      </form>
     </Sheet>
   )
 }
 
 export default function SiteConsole({ onWorkspace }: { onWorkspace: () => void }) {
+  const { me, db } = useApp()
+  return <AdminSession key={JSON.stringify([me.id, db.id])} onWorkspace={onWorkspace} />
+}
+
+function AdminSession({ onWorkspace }: { onWorkspace: () => void }) {
   const { me, go, param, logout, db } = useApp()
   const section: Section = Object.hasOwn(sections, param) ? (param as Section) : 'overview'
   const [title] = sections[section]
   const [report, update] = useState<Report>()
   const [loading, load] = useState(true)
   const [error, fail] = useState('')
-  const [menu, show] = useState(false)
+  const [dialog, show] = useState<Dialog>()
+  const close = () => show(undefined)
   const [version, reload] = useState(0)
+  const [manual, refetch] = useState(0)
+  const [selection, resetSelection] = useState(0)
+  const [query, search] = useState('')
   const [filter, setFilter] = useState('')
-  const [sounds, editSounds] = useState(false)
   const [newTicket, setNewTicket] = useState(false)
-  const [inboxVersion, refetchInbox] = useState(0)
+  const [answers] = useState(() => new Map<string, string>())
+  const [reasons] = useState<Drafts>(() => new Map())
   const latest = useRef<number | undefined>(undefined)
   const stamp = report?.support.newestAt
   useEffect(() => {
@@ -500,131 +111,235 @@ export default function SiteConsole({ onWorkspace }: { onWorkspace: () => void }
   useEffect(() => () => stopSound(), [])
   const main = useRef<HTMLElement>(null)
   const refresh = () => reload((n) => n + 1)
-  const jump: Jump = (key, id = '') => {
-    show(false)
-    if (key === 'help') setNewTicket(false)
-    setFilter(id)
+
+  const refreshAll = () => {
+    refresh()
+    refetch((v) => v + 1)
+  }
+  const jump: Jump = (key, value = '') => {
+    close()
+    if (key === 'help') {
+      setNewTicket(false)
+      setFilter(value)
+    }
+    if (key === 'accounts') search(value)
+    if (key === section) {
+      resetSelection((n) => n + 1)
+      main.current?.scrollTo(0, 0)
+    }
     go('admin', key === 'overview' ? undefined : key)
   }
-
   useEffect(() => {
     document.title = title + ' - Admin situs | TeamOur'
     main.current?.scrollTo(0, 0)
     main.current?.focus({ preventScroll: true })
-    show(false)
-  }, [title])
+    if (section === 'help') setNewTicket(false)
+    close()
+  }, [title, section])
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    fail('')
     load(true)
     api<Report>('site-admin', undefined, signal)
       .then((data) => {
-        if (!signal.aborted) update(data)
+        if (!signal.aborted) {
+          update(data)
+          fail('')
+        }
       })
       .catch((err) => {
-        if (!signal.aborted) {
-          fail(siteError(err))
+        if (signal.aborted) return
+        fail(siteError(err))
+        if (err instanceof ApiError && [401, 403].includes(err.status)) {
           update(undefined)
+          close()
+          answers.clear()
+          reasons.clear()
         }
       })
       .finally(() => {
         if (!signal.aborted) load(false)
       })
     return () => controller.abort()
-  }, [me.id, version, section])
+  }, [version, section, answers, reasons])
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') refresh()
     }, 60000)
-    return () => window.clearInterval(timer)
+    const find = (e: KeyboardEvent) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.key.toLowerCase() === 'k' &&
+        !document.querySelector('dialog[open]')
+      ) {
+        e.preventDefault()
+        show('search')
+      }
+    }
+    window.addEventListener('keydown', find)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('keydown', find)
+    }
   }, [])
-  const navigation = (
-    <>
-      <nav aria-label="Navigasi admin">
-        {(Object.keys(sections) as Section[]).map((key) => {
-          const [label, Icon] = sections[key]
-          return (
-            <button
-              key={key}
-              aria-label={label}
-              aria-current={section === key ? 'page' : undefined}
-              onClick={() => jump(key)}
-            >
-              <Icon />
-              {label}
-              {key === 'help' && report?.support.pending ? <b>{report.support.pending}</b> : null}
-            </button>
-          )
-        })}
-      </nav>
-      <div className="ops-personal">
-        <strong>{me.name}</strong>
-        <button onClick={onWorkspace}>
-          <BriefcaseBusiness />
-          Ruang kerja saya
-        </button>
-        <button onClick={logout}>
-          <LogOut />
-          Keluar
-        </button>
-      </div>
-    </>
+  const pending = report?.support.pending ?? 0
+  const personal = (
+    <div className="nav-personal">
+      <button
+        className="nav-item"
+        title="Ruang kerja saya"
+        aria-label="Ruang kerja saya"
+        onClick={onWorkspace}
+      >
+        <BriefcaseBusiness />
+        <span>Ruang kerja saya</span>
+      </button>
+      <button className="nav-item" title="Keluar" aria-label="Keluar" onClick={logout}>
+        <LogOut />
+        <span>Keluar</span>
+      </button>
+    </div>
+  )
+  const nav = (mobile = false) => (
+    <nav className={'nav-list' + (mobile ? ' menu-list' : '')} aria-label="Navigasi admin">
+      {keys.map((key) => {
+        const [label, Icon] = sections[key]
+        return (
+          <button
+            key={key}
+            className={'nav-item' + (section === key ? ' current' : '')}
+            title={label}
+            aria-current={section === key ? 'page' : undefined}
+            onClick={() => jump(key)}
+          >
+            <Icon />
+            <span>{label}</span>{' '}
+            {key === 'help' && pending > 0 && (
+              <b>
+                {pending > 99 ? '99+' : pending}
+                <span className="sr-only"> laporan menunggu jawaban</span>
+              </b>
+            )}
+          </button>
+        )
+      })}
+      {personal}
+    </nav>
+  )
+  const profile = (
+    <button
+      className="profile-name"
+      onClick={() => show('profile')}
+      title={'Akun ' + me.name}
+      aria-haspopup="dialog"
+    >
+      <Avatar user={me} size={32} />
+      <span>{me.name}</span>
+      <ChevronDown size={16} />
+      <span className="sr-only">Akun saya</span>
+    </button>
   )
   return (
-    <div className="ops-root">
-      <aside className="ops-nav">
-        <Brand />
-        <span className="ops-identity">
-          <ShieldCheck /> Admin situs
-        </span>
-        {navigation}
-      </aside>
-      <div className="ops-frame">
-        <header>
-          <button
-            className="icon-btn ops-menu"
-            onClick={() => show(true)}
-            aria-label="Menu admin"
-            aria-haspopup="dialog"
-          >
-            <Menu />
-          </button>
-          <div>
-            <small>Admin situs</small>
-            <h1>{title}</h1>
-          </div>
-          <div className="ops-controls">
-            {report && <small>Diperbarui {siteTime(report.checkedAt)}</small>}
+    <div className="shell ops-root">
+      <a
+        className="skip-nav"
+        href="#konten"
+        onClick={(e) => {
+          e.preventDefault()
+          main.current?.focus()
+        }}
+      >
+        Lewati ke konten
+      </a>
+      <AppNavigation
+        active={section}
+        shortcuts={keys.slice(0, 3).map((key) => ({
+          key,
+          label: sections[key][0],
+          Icon: sections[key][1],
+          onClick: () => jump(key),
+        }))}
+        sidebar={
+          <>
+            <div className="workspace-select" title="Admin situs">
+              <span>
+                <ShieldCheck />
+              </span>
+              <b>Admin situs</b>
+            </div>
+            {nav()}
+          </>
+        }
+        profile={profile}
+        location="Admin situs"
+        menuOpen={dialog === 'menu'}
+        searchOpen={dialog === 'search'}
+        menuLabel="Menu admin"
+        searchLabel="Cari di pusat admin"
+        homeLabel="Beranda admin TeamOur"
+        onHome={() => jump('overview')}
+        onSearch={() => show('search')}
+        onMenu={() => show('menu')}
+        actions={
+          <>
             <button
-              className="icon-btn"
-              type="button"
-              title="Perbarui ringkasan"
-              aria-label="Perbarui ringkasan"
-              onClick={refresh}
-              disabled={loading}
+              className="island-assistant"
+              aria-label={'Buka laporan masuk, ' + (pending > 99 ? '99+' : pending) + ' menunggu'}
+              title="Laporan masuk"
+              onClick={() => {
+                if (section === 'help') refreshAll()
+                jump('help')
+              }}
             >
-              <RefreshCw />
+              <Headphones size={17} />
+              {pending > 0 && <span>{pending > 99 ? '99+' : pending}</span>}
             </button>
             <button
-              className="icon-btn"
+              className="island-bell"
               aria-label="Suara laporan"
               title="Suara laporan"
-              onClick={() => editSounds(true)}
+              aria-haspopup="dialog"
+              onClick={() => show('sounds')}
             >
-              <Bell />
+              <Bell size={17} />
             </button>
-            <ThemeButton compact />
-          </div>
-        </header>
-        <main ref={main} tabIndex={-1} aria-label={title}>
-          {newTicket && (
+          </>
+        }
+      />
+      <main ref={main} className="app-main" id="konten" tabIndex={-1} aria-label={title}>
+        <div className="page ops-page">
+          <header className="ops-between ops-heading">
+            <h1>{title}</h1>
+            <div className="ops-controls">
+              {report && (
+                <small title={siteTime(report.checkedAt)}>
+                  Diperbarui{' '}
+                  <time dateTime={new Date(report.checkedAt).toISOString()}>
+                    {new Date(report.checkedAt).toLocaleTimeString('id-ID', {
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </time>
+                </small>
+              )}
+              <button
+                className="icon-btn"
+                title="Perbarui ringkasan"
+                aria-label="Perbarui ringkasan"
+                onClick={refreshAll}
+                disabled={loading}
+              >
+                <RefreshCw size={17} />
+              </button>
+            </div>
+          </header>
+          {newTicket && report && (
             <div className="ops-controls ops-success" role="status">
               <span>Ada laporan baru.</span>
               <button
                 className="btn ghost"
                 onClick={() => {
-                  refetchInbox((v) => v + 1)
+                  refetch((v) => v + 1)
                   jump('help')
                 }}
               >
@@ -636,79 +351,67 @@ export default function SiteConsole({ onWorkspace }: { onWorkspace: () => void }
             </div>
           )}
           {error && (
-            <div role="alert" className="ops-card">
-              <p>{error}</p>
-              <button className="btn" onClick={refresh}>
+            <div role="alert" className="card ops-controls">
+              <p>
+                {error} {report && 'Masih menampilkan data terakhir.'}
+              </p>
+              <button className="btn" onClick={refreshAll} disabled={loading}>
                 Coba lagi
               </button>
             </div>
           )}
           {!report && loading && <p role="status">Memuat data situs...</p>}
-          {report && section === 'overview' && <Overview report={report} jump={jump} />}
-          {section === 'accounts' && (
-            <div className="ops-card">
-              <AccountTools
-                key={filter}
-                initialQuery={filter === 'blocked' ? '' : filter}
-                onChanged={refresh}
-              />
-            </div>
-          )}
-          {section === 'help' && (
-            <div className="ops-card">
-              <SiteHelp
-                key={inboxVersion + filter}
-                admin
-                initialBlocked={filter === 'blocked'}
-                onAccount={(id) => jump('accounts', id)}
-                onChanged={refresh}
-              />
-            </div>
-          )}
-          {section === 'ratings' && report && (
-            <div className="ops-grid">
-              <Satisfaction data={report.support} />
-              <section className="ops-card">
-                <h2>
-                  <Clock3 />
-                  Waktu respons
-                </h2>
-                <h3>{duration(report.support.medianMinutes)}</h3>
-                <p>
-                  Median waktu dari laporan masuk hingga dijawab admin, berdasarkan{' '}
-                  {report.support.closed} laporan yang sudah ditutup.
-                </p>
-                <div className="ops-line">
-                  Jawaban belum dinilai <b>{report.support.closed - report.support.rated}</b>
+          {report && (
+            <>
+              {section === 'overview' && <Overview report={report} jump={jump} />}
+              {section === 'accounts' && (
+                <div className="ops-directory">
+                  <AccountTools
+                    draftStore={reasons}
+                    selection={selection}
+                    initialQuery={query}
+                    refreshVersion={manual}
+                    onChanged={refresh}
+                  />
                 </div>
-                <div className="ops-line">
-                  Nilai 1 atau 2 bintang{' '}
-                  <b>{report.support.distribution[0] + report.support.distribution[1]}</b>
+              )}
+              {section === 'help' && (
+                <div className="ops-directory">
+                  <SiteHelp
+                    draftStore={answers}
+                    admin
+                    selection={selection}
+                    initialBlocked={filter === 'blocked'}
+                    initialClosed={filter === 'closed'}
+                    refreshVersion={manual}
+                    onAccount={(id) => jump('accounts', id)}
+                    onChanged={refresh}
+                  />
                 </div>
-              </section>
-              <Queue data={report.support} />
-              <section className="ops-card">
-                <h2>Prioritas bantuan</h2>
-                <h3>{report.support.blocked} laporan terhambat</h3>
-                <p>
-                  Pengguna menandai kendala ini saat pekerjaan tidak bisa dilanjutkan. Nama hanya
-                  dibagikan saat pengguna menandai laporan.
-                </p>
-                <button className="btn" onClick={() => jump('help', 'blocked')}>
-                  Periksa laporan <ArrowRight />
-                </button>
-              </section>
-            </div>
+              )}
+              {section === 'ratings' && <Ratings data={report.support} jump={jump} />}
+              {section === 'services' && <Services report={report} refresh={refresh} />}
+            </>
           )}
-          {section === 'services' && report && <Services report={report} refresh={refresh} />}
-        </main>
-      </div>
-      {sounds && <AdminSounds close={() => editSounds(false)} />}
-      {menu && (
-        <Sheet title="Admin situs" onClose={() => show(false)}>
-          <div className="ops-drawer">{navigation}</div>
+        </div>
+      </main>
+      {dialog === 'menu' && (
+        <Sheet menu title="Admin situs" onClose={close}>
+          {profile}
+          {nav(true)}
         </Sheet>
       )}
+      {dialog === 'profile' && (
+        <Sheet title="Akun saya" onClose={close}>
+          <div className="row">
+            <Avatar user={me} size={40} />
+            <strong>{me.name}</strong>
+          </div>
+          <div className="nav-list menu-list">{personal}</div>
+        </Sheet>
+      )}
+      {dialog === 'search' && <AdminSearch jump={jump} close={close} />}
+      {dialog === 'sounds' && <AdminSounds close={close} />}
     </div>
   )
 }

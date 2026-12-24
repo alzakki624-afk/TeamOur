@@ -335,7 +335,13 @@ Pengelola instalasi dapat menunjuk **satu akun aktif dengan email terverifikasi*
 
 1. Masuk dengan akun terverifikasi yang dipilih. Buka **Pengaturan → Data → Bantuan tim → Kode akun untuk admin situs** dan salin referensi akun untuk penetapan admin situs. Simpan referensi secara pribadi.
 2. Di pengaturan proyek Vercel, isi variabel server `TEAMOUR_SITE_ADMIN_ID` pada lingkungan **Production** dengan referensi tersebut. Terbitkan ulang aplikasi.
-3. Masuk kembali dengan akun yang ditunjuk. Akun tersebut langsung membuka **Ringkasan** pada halaman khusus admin situs. Di ponsel, tekan **Menu admin** di kiri atas. Pastikan akun pemilik lain hanya memiliki akses operasional ke ruang sendiri.
+3. Masuk kembali dengan akun yang ditunjuk. Akun tersebut langsung membuka **Ringkasan** pada halaman khusus admin situs. Di ponsel, tekan **Menu admin** di kanan atas. Pastikan akun pemilik lain hanya memiliki akses operasional ke ruang sendiri.
+
+Gunakan **Ctrl + K** atau pilih kaca pembesar untuk mencari nama, email lengkap, kode akun atau menu. Pada ponsel, bar bawah berisi **Ringkasan**, **Pengguna**, **Bantuan** dan pencarian. **Kepuasan**, **Layanan** dan **Ruang kerja saya** tersedia di menu kanan atas.
+
+Di **Aktivitas situs**, pilih laporan masuk, jawaban atau penilaian. Pilih rentang 7, 14 atau 30 hari. Gunakan tombol panah saat grafik mendapat fokus untuk membaca jumlah per hari. Waktu grafik dan pencadangan mengikuti UTC. Data cadangan ditampilkan selama tujuh hari terakhir. Di bawah grafik, pilih **Pemakaian** untuk memeriksa kuota atau **Akun** untuk melihat verifikasi, sesi, penangguhan dan pendaftaran.
+
+Tekan ikon panah melingkar untuk memperbarui ringkasan dan daftar yang sedang terbuka. Saat menulis jawaban, Anda dapat memilih **Lihat akun**, kembali ke **Bantuan**, lalu memilih **Lanjutkan jawaban** pada laporan yang sama. Draf hanya disimpan selama panel admin terbuka. Kirim jawaban sebelum memuat ulang halaman, keluar atau beralih ke ruang pribadi.
 
 Panel **Admin situs** menampilkan statistik gabungan akun, ruang kerja, sesi, pemakaian AI dan cadangan. Untuk mengatur pendaftaran publik bagi ruang baru, buka **Layanan**, pilih tindakan lalu ketik `JEDA` untuk menjeda atau `BUKA` untuk membuka kembali. Selama jeda, pengguna lama tetap dapat masuk dan undangan anggota tetap berlaku. Pengaturan instalasi seperti `TEAMOUR_SIGNUPS_PER_HOUR=0` atau kode penyiapan privat tetap membatasi pendaftaran.
 

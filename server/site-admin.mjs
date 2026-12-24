@@ -99,7 +99,7 @@ export async function manageSite({
   }
   requireThat(route === 'site-admin', 'Alamat layanan tidak ditemukan.', 404)
   if (method === 'GET') {
-    const [registration, stats, support] = await Promise.all([
+    const [registration, stats, { trend, ...support }] = await Promise.all([
       store.registrationState(),
       store.siteStats(),
       store.supportMetrics(),
@@ -107,8 +107,10 @@ export async function manageSite({
     authorize(await store.read(id))
     return {
       registration: { ...registration, canChange },
-      stats,
+      // Align totals with the chart even if a reply or backup arrives mid-refresh.
+      stats: { ...stats, siteTickets: support.pending, backedUpToday: trend.at(-1).backups },
       support,
+      trend,
       services,
       checkedAt: Date.now(),
     }

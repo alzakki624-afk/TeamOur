@@ -176,7 +176,10 @@ test('Hanya pelapor dapat memberi satu nilai bulat 1 sampai 5 setelah jawaban', 
 test('Ringkasan hanya memuat jumlah, distribusi, waktu dan kategori tanpa data pribadi', async () => {
   const categories = ['Akun', 'Sinkronisasi', 'Notifikasi', 'Asisten', 'Lainnya']
   const byCategory = categories.map((category) => ({ category, total: 0, blocked: 0 }))
-  assert.deepEqual(await supportMetrics(db.pool), {
+  const { trend: empty, ...initial } = await supportMetrics(db.pool)
+  assert.equal(empty.length, 30)
+  assert.ok(empty.every((d) => d.opened === 0 && d.answered === 0 && d.rated === 0))
+  assert.deepEqual(initial, {
     pending: 0,
     blocked: 0,
     closed: 0,
@@ -209,7 +212,9 @@ test('Ringkasan hanya memuat jumlah, distribusi, waktu dan kategori tanpa data p
   byCategory[0].total = 2
   byCategory[0].blocked = 1
   byCategory[2].total = 1
-  assert.deepEqual(await supportMetrics(db.pool), {
+  const { trend, ...summary } = await supportMetrics(db.pool)
+  assert.equal(trend.at(-1).rated, 3)
+  assert.deepEqual(summary, {
     pending: 3,
     blocked: 1,
     closed: 4,
@@ -221,6 +226,50 @@ test('Ringkasan hanya memuat jumlah, distribusi, waktu dan kategori tanpa data p
     medianMinutes: 10,
     byCategory,
   })
+})
+
+test('Tren 30 hari memakai tanggal UTC setiap kejadian, termasuk jawaban atas laporan lama', async (t) => {
+  await db.pool.query("SET TIME ZONE 'Asia/Bangkok'")
+  t.after(() => db.pool.query('RESET TIME ZONE'))
+  const day = 86400000
+  const today = Math.floor(Date.now() / day) * day
+  const start = today - 29 * day
+  const iso = (time) => new Date(time).toISOString()
+  await db.pool.query(
+    `INSERT INTO teamour_private.site_support
+       (account_id, category, message, created_at, closed_at, reply, rating, rated_at)
+     SELECT $1, 'Akun', 'Pesan privat', opened, answered,
+            CASE WHEN answered IS NOT NULL THEN 'Jawaban privat' END,
+            CASE WHEN rated IS NOT NULL THEN 5 END, rated
+     FROM (VALUES
+       ($2::timestamptz, $3::timestamptz, $4::timestamptz),
+       ($3, $4, $5), ($5, NULL, NULL), ($5, NULL, NULL)
+     ) events(opened, answered, rated)`,
+    [sender, iso(start - 1), iso(start), iso(today - 1), iso(today)],
+  )
+  // An infrequently updated workspace can retain older snapshots after others aged out.
+  await db.pool.query(
+    `INSERT INTO teamour_private.backups (workspace_id, day, state)
+     VALUES ('team', $1::date - 6, '{}'::jsonb), ('team', $1::date - 7, '{}'::jsonb)`,
+    [iso(today).slice(0, 10)],
+  )
+  const { trend } = await supportMetrics(db.pool)
+  const expected = Array.from({ length: 30 }, (_, index) => ({
+    day: iso(start + index * day).slice(0, 10),
+    opened: 0,
+    answered: 0,
+    rated: 0,
+    backups: index < 23 ? null : 0,
+  }))
+  expected[0].opened = 1
+  expected[0].answered = 1
+  expected[23].backups = 1
+  expected[28].answered = 1
+  expected[28].rated = 1
+  expected[29].opened = 2
+  expected[29].rated = 1
+  expected[29].backups = 2
+  assert.deepEqual(trend, expected)
 })
 
 test('Izin diperiksa ulang sebelum membaca, menulis atau menjawab laporan', async () => {

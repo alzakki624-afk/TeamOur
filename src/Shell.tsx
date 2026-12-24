@@ -21,18 +21,14 @@ import {
   ChevronDown,
   Settings as SettingsIcon,
   ClipboardCheck,
-  PanelLeftOpen,
-  PanelLeftClose,
   FileChartColumn,
   Files,
   FolderKanban,
   House,
   LogOut,
-  Menu,
   UserRound,
   Plus,
   Minus,
-  Search,
   Settings2,
   ShieldCheck,
   LifeBuoy,
@@ -46,8 +42,8 @@ import { roleLabel, displayName } from './labels'
 import { effectiveReviewer, type Page, type Space } from './model'
 import { useApp } from './app'
 import { useAdaptive, updateAdaptive } from './display/adaptive'
-import { Avatar, Brand, Empty, Sheet, ProjectPicker } from './ui'
-import { ThemeButton } from './access/Welcome'
+import { Avatar, Empty, Sheet, ProjectPicker } from './ui'
+import { AppNavigation } from './display/AppNavigation'
 import { useServiceAccount } from './access/SharedAccess'
 
 import { Settings, ProfilePage, Workspace, Team, Activity, Notifications } from './community'
@@ -62,7 +58,6 @@ import { Dashboard, GlobalSearch, ActivityPanel } from './home/Dashboard'
 import './styles/shell.css'
 import './styles/material.css'
 import './styles/island.css'
-import { useGlassSelection } from './display/useGlassSelection'
 import './styles/controls.css'
 import './styles/frame.css'
 
@@ -356,181 +351,42 @@ function IslandAlerts({ unread }: { unread: number }) {
   )
 }
 
-function useCompactHeader() {
-  const [small, setSmall] = useState(false)
-  useEffect(() => {
-    const area = document.getElementById('konten')
-    let last = false
-    const update = () => {
-      const offset = Math.max(window.scrollY, area?.scrollTop ?? 0)
-      const next = last ? offset > 40 : offset > 96
-      if (next !== last) {
-        last = next
-        setSmall(next)
-      }
-    }
-    update()
-    area?.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('scroll', update, { passive: true })
-    return () => {
-      area?.removeEventListener('scroll', update)
-      window.removeEventListener('scroll', update)
-    }
-  }, [])
-  return small
-}
-
-function SearchIsland({ unread, small }: { unread: number; small: boolean }) {
-  const { open } = useApp()
-  return (
-    <div className="island" data-compact={small}>
-      <button
-        className="desk-search"
-        aria-label="Cari di ruang kerja"
-        aria-keyshortcuts="Control+k Meta+k"
-        aria-haspopup="dialog"
-        title="Cari di ruang kerja"
-        onClick={() => open('search')}
-      >
-        <Search size={18} />
-        <span>
-          Cari<span className="island-detail"> di ruang kerja</span>
-        </span>
-        <kbd aria-hidden="true" data-keys={navigator.platform.includes('Mac') ? '⌘ K' : 'Ctrl K'} />
-      </button>
-      <AskProject />
-      <IslandAlerts unread={unread} />
-    </div>
-  )
-}
-
 function SideNav() {
   const { go, page, events, me, open, db, project, sheet } = useApp()
   const inbox = inboxFor(events, db, me)
   useNoticeSound(db, me, inbox)
   const unread = inbox.filter((e) => !e.readBy.includes(me.id)).length
-  const small = useCompactHeader()
+  const { favorite } = useAdaptive()
   const { values: terms } = useTerms()
-  const header = useRef<HTMLElement>(null)
-  const dock = useRef<HTMLElement>(null)
-  const selection = useGlassSelection(page)
-  const activeShortcut = ['project', 'members', 'timeline', 'board'].includes(page) ? 'projects' : page
-  useLayoutEffect(() => {
-    const style = document.documentElement.style
-    const measure = () => {
-      style.setProperty('--header-height', (header.current?.offsetHeight ?? 0) + 'px')
-      style.setProperty('--dock-height', (dock.current?.offsetHeight ?? 0) + 'px')
-    }
-    const observer = new ResizeObserver(measure)
-    if (header.current) observer.observe(header.current)
-    if (dock.current) observer.observe(dock.current)
-    measure()
-    return () => {
-      observer.disconnect()
-      style.removeProperty('--header-height')
-      style.removeProperty('--dock-height')
-    }
-  }, [])
-  const { rail, favorite } = useAdaptive()
-  const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 1149px)').matches)
-  useEffect(() => {
-    const query = matchMedia('(max-width: 1149px)')
-    const sync = () => setNarrow(query.matches)
-    query.addEventListener('change', sync)
-    return () => query.removeEventListener('change', sync)
-  }, [])
-  const compact = rail === 'icons' || (rail === 'auto' && narrow)
   const shortcuts = [first[0], first[1], all.find(([key]) => key === favorite) ?? first[2]]
-  const toggle = () => updateAdaptive({ rail: compact ? 'expanded' : 'icons' })
   return (
-    <>
-      <header className="desk-bar" data-compact={small}>
-        <div className="bar-leading">
-          <div className="desk-mark">
-            <button onClick={() => go('dashboard')} aria-label="Beranda TeamOur">
-              <Brand />
-            </button>
-            <button
-              className="icon-btn rail-toggle"
-              onClick={toggle}
-              aria-label="Ubah lebar sidebar"
-              aria-expanded={!compact}
-              title={compact ? 'Perluas sidebar' : 'Ringkas sidebar'}
-            >
-              {compact ? <PanelLeftOpen size={19} /> : <PanelLeftClose size={19} />}
-            </button>
-          </div>
-          {page === 'dashboard' && project ? (
-            <ProjectPicker />
-          ) : compact ? (
-            <span className="bar-location" title={db.name}>
-              {db.name}
-            </span>
-          ) : null}
-        </div>
-        <SearchIsland unread={unread} small={small} />
-        <div className="bar-trailing">
-          <ThemeButton compact />
-          <Profile />
-        </div>
-      </header>
-      <aside className="app-sidebar glass">
-        <Navigation />
-      </aside>
-      <header ref={header} className="mobile-header" data-compact={small}>
-        <button onClick={() => go('dashboard')} aria-label="Beranda TeamOur">
-          <Brand />
-        </button>
-        <div className="row">
-          <div className="island" data-compact={small}>
-            <AskProject />
-            <IslandAlerts unread={unread} />
-          </div>
-          <ThemeButton compact />
-          <button
-            className="icon-btn menu-trigger"
-            aria-label="Lainnya"
-            title="Lainnya"
-            aria-expanded={sheet?.type === 'menu'}
-            aria-haspopup="dialog"
-            data-current={
-              !shortcuts.some(([key]) => key === page) &&
-              !['project', 'members', 'timeline', 'board'].includes(page)
-            }
-            onClick={() => open('menu')}
-          >
-            <Menu size={21} />
-          </button>
-        </div>
-      </header>
-      <nav ref={dock} className="mobile-nav" data-compact={small} aria-label="Menu ponsel">
-        <div className="mobile-links">
-          {shortcuts.map(([key, label, Icon, short]) => (
-            <button
-              key={key}
-              title={terms[key] || short || label}
-              aria-current={key === activeShortcut ? 'page' : undefined}
-              onClick={() => go(key)}
-            >
-              {key === activeShortcut && (
-                <span className="glass-lens" aria-hidden="true" ref={selection} />
-              )}
-              <Icon size={19} />
-              <span>{terms[key] || short || label}</span>
-            </button>
-          ))}
-        </div>
-        <button
-          className="mobile-search"
-          aria-expanded={sheet?.type === 'search'}
-          aria-label="Cari di ruang kerja"
-          aria-haspopup="dialog"
-          onClick={() => open('search')}
-        >
-          <Search size={21} />
-        </button>
-      </nav>
-    </>
+    <AppNavigation
+      active={['project', 'members', 'timeline', 'board'].includes(page) ? 'projects' : page}
+      shortcuts={shortcuts.map(([key, label, Icon, short]) => ({
+        key,
+        label: terms[key] || short || label,
+        Icon,
+        onClick: () => go(key),
+      }))}
+      location={db.name}
+      context={page === 'dashboard' && project ? <ProjectPicker /> : undefined}
+      sidebar={<Navigation />}
+      profile={<Profile />}
+      actions={
+        <>
+          <AskProject />
+          <IslandAlerts unread={unread} />
+        </>
+      }
+      menuLabel="Lainnya"
+      menuOpen={sheet?.type === 'menu'}
+      onMenu={() => open('menu')}
+      searchLabel="Cari di ruang kerja"
+      searchOpen={sheet?.type === 'search'}
+      onSearch={() => open('search')}
+      homeLabel="Beranda TeamOur"
+      onHome={() => go('dashboard')}
+    />
   )
 }
 function Account({ signIn, allSpaces, onAdmin }: ShellProps) {

@@ -38,8 +38,35 @@ export const supportSchema = `
 `
 
 export async function supportMetrics(pool) {
+  // Bucket each event independently. A ticket opened months ago can receive a rating today.
   const { rows } = await pool.query(
-    `SELECT count(*) FILTER (WHERE closed_at IS NULL)::int AS pending,
+    `WITH calendar AS (
+       SELECT (statement_timestamp() AT TIME ZONE 'UTC')::date - days_ago AS day, days_ago
+       FROM generate_series(0, 29) AS days_ago
+     ), daily AS (
+       SELECT (event_time AT TIME ZONE 'UTC')::date AS day,
+              count(*) FILTER (WHERE kind = 'opened')::int AS opened,
+              count(*) FILTER (WHERE kind = 'answered')::int AS answered,
+              count(*) FILTER (WHERE kind = 'rated')::int AS rated
+       FROM teamour_private.site_support
+       CROSS JOIN LATERAL (VALUES ('opened', created_at), ('answered', closed_at), ('rated', rated_at))
+         AS events(kind, event_time)
+       WHERE event_time >= ((SELECT min(day) FROM calendar)::timestamp AT TIME ZONE 'UTC')
+       GROUP BY 1
+     ), retained AS (
+       SELECT day, count(*)::int AS backups
+       FROM teamour_private.backups
+       WHERE day >= (statement_timestamp() AT TIME ZONE 'UTC')::date - 6
+       GROUP BY day
+     ), trend AS (
+       SELECT to_char(calendar.day, 'YYYY-MM-DD') AS day, coalesce(opened, 0) AS opened,
+              coalesce(answered, 0) AS answered, coalesce(rated, 0) AS rated,
+              -- Only seven snapshots per workspace are retained. Older counts are incomplete.
+              CASE WHEN days_ago < 7 THEN coalesce(backups, 0) END AS backups
+       FROM calendar LEFT JOIN daily USING (day) LEFT JOIN retained USING (day)
+     )
+     SELECT (SELECT json_agg(trend ORDER BY day) FROM trend) AS trend,
+            count(*) FILTER (WHERE closed_at IS NULL)::int AS pending,
             count(*) FILTER (WHERE closed_at IS NULL AND blocked)::int AS blocked,
             count(closed_at)::int AS closed,
             count(rating)::int AS rated,

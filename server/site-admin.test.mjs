@@ -244,6 +244,13 @@ test('Admin situs mengelola akses dan menjawab laporan khusus tanpa membaca ruan
   assert.equal(initial.support.blocked, 1)
   assert.equal(initial.support.average, null)
   assert.equal(initial.support.rated, 0)
+  assert.equal(initial.trend.length, 30)
+  assert.equal(initial.trend.at(-1).opened, 1)
+  assert.equal(initial.trend.at(-1).answered, 0)
+  assert.equal(initial.trend.at(-1).rated, 0)
+  assert.equal(initial.trend.at(-1).backups, 2)
+  assert.equal(initial.trend.at(-7).backups, 0)
+  assert.equal(initial.trend.at(-8).backups, null)
   const {
     rows: [ticket],
   } = await api('site-inbox/list', { userId, closed: false, blockedOnly: true })
@@ -270,6 +277,8 @@ test('Admin situs mengelola akses dan menjawab laporan khusus tanpa membaca ruan
   assert.equal(answered.support.rated, 1)
   assert.equal(answered.support.average, 5)
   assert.deepEqual(answered.support.distribution, [0, 0, 0, 0, 1])
+  assert.equal(answered.trend.at(-1).answered, 1)
+  assert.equal(answered.trend.at(-1).rated, 1)
   assert.equal(answered.support.oldestAt, null)
   assert.ok(Number.isFinite(answered.support.medianMinutes))
   const users = await api('site-accounts/list', { userId, offset: 0, query: '' })
