@@ -1,6 +1,4 @@
-# TeamOur
-
-**Sistem Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja**
+# TeamOur - Sistem Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja
 
 TeamOur dibaca **TIMUR**, singkatan dari *Teknologi Inovasi Mahasiswa UIN-Suska Riau*.
 
