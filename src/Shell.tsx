@@ -35,6 +35,7 @@ import {
   Search,
   Settings2,
   ShieldCheck,
+  LifeBuoy,
   ShieldAlert,
   Users,
   Building2,
@@ -52,6 +53,7 @@ import { useServiceAccount } from './access/SharedAccess'
 import { Settings, ProfilePage, Workspace, Team, Activity, Notifications } from './community'
 import { Projects, ProjectDetail, MyTasks, EvidenceCenter, WorkSheet } from './work'
 import { inboxFor } from './community/inbox'
+import { useNoticeSound } from './notifications/useNoticeSound'
 import { shared } from './shared'
 import { useSyncCenter } from './access/SharedAccess'
 import { localAccount } from './access/localAccounts'
@@ -129,7 +131,8 @@ const rest: Item[] = [
   ['activity', 'Aktivitas', Pulse],
   ['reports', 'Laporan', FileChartColumn],
 ]
-const SitePanel = lazy(() => import('./admin/SiteAdmin'))
+const SiteConsole = lazy(() => import('./admin/SiteAdmin'))
+const SiteHelp = lazy(() => import('./admin/SiteHelp').then((m) => ({ default: m.SiteHelp })))
 const settingsItem: Item = ['settings', 'Pengaturan', Settings2]
 const profileItem: Item = ['profile', 'Profil saya', UserRound]
 const all = [...first, ...analysis, ...rest, profileItem, settingsItem]
@@ -137,11 +140,11 @@ type ShellProps = {
   notification?: import('react').ReactNode
   signIn: (id: string, ws: string) => void
   allSpaces: Space[]
+  onAdmin?: () => void
 }
 
 function Navigation({ mobile = false }: { mobile?: boolean }) {
-  const { page, param, go, db, me, project, tasks, open } = useApp()
-  const service = useServiceAccount()
+  const { page, param, go, db, me, project, tasks } = useApp()
   const latest = pendingProofs(db.evidence)
   const reviews =
     mobile && project && !db.archived && ['Aktif', 'Perencanaan'].includes(project.status)
@@ -279,18 +282,6 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
         )}
         {rest.filter(([key]) => !mobile || key !== favorite || terms[key]).map(item)}
         <div className="nav-personal">
-          {service?.siteAdmin && (
-            <button
-              className="nav-item"
-              title="Admin situs"
-              aria-label="Admin situs"
-              aria-haspopup="dialog"
-              onClick={() => open('site-admin')}
-            >
-              <ShieldCheck />
-              <span>Admin situs</span>
-            </button>
-          )}
           {item(profileItem)}
           {item(settingsItem)}
         </div>
@@ -415,7 +406,9 @@ function SearchIsland({ unread, small }: { unread: number; small: boolean }) {
 
 function SideNav() {
   const { go, page, events, me, open, db, project, sheet } = useApp()
-  const unread = inboxFor(events, db, me).filter((e) => !e.readBy.includes(me.id)).length
+  const inbox = inboxFor(events, db, me)
+  useNoticeSound(db, me, inbox)
+  const unread = inbox.filter((e) => !e.readBy.includes(me.id)).length
   const small = useCompactHeader()
   const { values: terms } = useTerms()
   const header = useRef<HTMLElement>(null)
@@ -540,13 +533,26 @@ function SideNav() {
     </>
   )
 }
-function Account({ signIn, allSpaces }: ShellProps) {
+function Account({ signIn, allSpaces, onAdmin }: ShellProps) {
   const { db, me, logout, close, go, open } = useApp()
+  const service = useServiceAccount()
   const personal = (
     <div className="account-actions">
+      {onAdmin && (
+        <button className="btn" onClick={onAdmin}>
+          <ShieldCheck size={17} />
+          Kembali ke pusat admin
+        </button>
+      )}
       <button className="btn" onClick={() => go('profile')}>
         <UserRound size={17} /> Profil saya
       </button>
+      {service?.siteHelp && !service.siteAdmin && (
+        <button className="btn" onClick={() => open('site-help')}>
+          <LifeBuoy size={17} />
+          Bantuan admin situs
+        </button>
+      )}
       <button className="btn" onClick={() => open('operations')}>
         <Settings2 size={17} /> Alat kerja
       </button>
@@ -646,11 +652,39 @@ function ShortcutGuide({ close }: { close: () => void }) {
   )
 }
 export function Shell(props: ShellProps) {
+  const admin = useServiceAccount()?.siteAdmin === true
+  const { page, go, me } = useApp()
+  const [workspace, setWorkspace] = useState(false)
+  const consoleMode = admin && (page === 'admin' || !workspace)
+  useEffect(() => {
+    if (consoleMode && page !== 'admin') go('admin', undefined, true)
+    if (!admin && page === 'admin') go('dashboard', undefined, true)
+    if (!admin || page === 'admin') setWorkspace(false)
+  }, [admin, page, consoleMode, go])
+  if (consoleMode)
+    return (
+      <PageGuard key={me.id}>
+        <Suspense fallback={<main role="status">Memuat pusat admin...</main>}>
+          <SiteConsole
+            onWorkspace={() => {
+              setWorkspace(true)
+              go('dashboard')
+            }}
+          />
+        </Suspense>
+        {props.notification}
+      </PageGuard>
+    )
+  if (page === 'admin') return null
+  return <WorkspaceShell {...props} onAdmin={admin ? () => go('admin') : undefined} />
+}
+
+function WorkspaceShell(props: ShellProps) {
   const service = useServiceAccount()
   const { sheet, page, param, db, me, project, open, close, go } = useApp()
   const { disableHelp } = useAdaptive()
   const [shortcuts, showShortcuts] = useState(false)
-  const Screen = Object.hasOwn(screens, page) ? screens[page] : null
+  const Screen = page !== 'admin' && Object.hasOwn(screens, page) ? screens[page] : null
   const routeSpace = new URLSearchParams(location.hash.split('?')[1]).get('space')
   const missing =
     ((['project', 'members', 'timeline', 'board'].includes(page) ||
@@ -777,14 +811,10 @@ export function Shell(props: ShellProps) {
           <Navigation mobile />
         </Sheet>
       )}
-      {((sheet?.type === 'site-admin' && service?.siteAdmin) ||
-        (sheet?.type === 'site-help' && service?.siteHelp)) && (
-        <Sheet
-          title={sheet.type === 'site-admin' ? 'Admin situs' : 'Bantuan admin situs'}
-          onClose={close}
-        >
-          <Suspense fallback={<p role="status">Memuat panel situs...</p>}>
-            <SitePanel admin={sheet.type === 'site-admin'} key={me.id + sheet.type} />
+      {sheet?.type === 'site-help' && service?.siteHelp && (
+        <Sheet title="Bantuan admin situs" onClose={close}>
+          <Suspense fallback={<p role="status">Memuat bantuan...</p>}>
+            <SiteHelp admin={false} key={me.id} />
           </Suspense>
         </Sheet>
       )}

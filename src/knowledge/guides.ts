@@ -637,8 +637,8 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
       'Siapkan salinan yang dapat digunakan jika data tidak tersedia.',
       shared
         ? [
-            'Sebagai pemilik, buka Pengaturan, Data lalu Cadangan ruang privat.',
-            'Pilih Unduh data kerja. Gunakan Uji salinan data kerja untuk memeriksa berkas.',
+            'Sebagai pemilik, buka Pengaturan, Data lalu Cadangan ruang kerja.',
+            'Pilih Unduh data kerja. Gunakan Periksa cadangan untuk memeriksa berkas.',
           ]
         : [
             'Sebagai pemilik, buka Pengaturan, Data lalu Cadangan ruang kerja. Pilih Unduh cadangan.',

@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import test, { after, before, beforeEach } from 'node:test'
 import { requireThat } from './access.mjs'
 import { testStore } from './cloud-fixture.mjs'
-import { siteSupport, supportSchema } from './site-support.mjs'
+import { siteSupport, supportMetrics, supportSchema } from './site-support.mjs'
 
 const sender = randomUUID()
 const peer = randomUUID()
@@ -73,7 +73,9 @@ test('Antrean situs terpisah dari bantuan ruang dan hanya pelapor yang melihat j
   assert.equal(page.total, 1)
   const [{ id, at }] = page.rows
   assert.ok(Number.isSafeInteger(at))
-  assert.deepEqual(page.rows, [{ id, at, reference: sender, ...request }])
+  assert.deepEqual(page.rows, [
+    { id, at, reference: sender, ...request, blocked: false, rating: null, ratedAt: null },
+  ])
   await assert.rejects(run(peer, 'POST', { id, reply }), { status: 400 })
   await assert.rejects(run(admin, 'POST', { id: randomUUID(), reply }), { status: 404 })
   const close = () => run(admin, 'POST', { id, reply })
@@ -88,6 +90,137 @@ test('Antrean situs terpisah dari bantuan ruang dan hanya pelapor yang melihat j
   assert.deepEqual(await run(sender), closed)
   assert.deepEqual(await run(peer), empty)
   assert.deepEqual((await db.store.read('team')).state.support, [{ message: 'Tiket khusus ruang' }])
+})
+
+test('Migrasi berulang mempertahankan laporan lama tanpa membagikan nama', async () => {
+  // Model a pre-rating installation inside this test's in-memory database.
+  const legacy = supportSchema.replaceAll('teamour_private.', 'legacy.')
+  await db.pool.query('CREATE SCHEMA legacy; ' + legacy.split('ALTER TABLE')[0])
+  await db.pool.query(
+    `INSERT INTO legacy.site_support (account_id, category, message, reply, closed_at)
+     VALUES ($1, 'Akun', 'Tiket lama', 'Sudah dijawab', statement_timestamp())`,
+    [sender],
+  )
+  await db.pool.query(legacy)
+  await db.pool.query(legacy)
+  const { rows } = await db.pool.query(
+    'SELECT message, reply, blocked, blocked_sender, rating, rated_at FROM legacy.site_support',
+  )
+  assert.deepEqual(rows, [
+    {
+      message: 'Tiket lama',
+      reply: 'Sudah dijawab',
+      blocked: false,
+      blocked_sender: null,
+      rating: null,
+      rated_at: null,
+    },
+  ])
+})
+
+test('Hanya kendala yang ditandai pelapor menampilkan nama kepada admin situs', async () => {
+  await assert.rejects(run(sender, 'POST', { ...request, blocked: 'true' }), { status: 400 })
+  await assert.rejects(run(admin, 'GET', { blockedOnly: 1 }), { status: 400 })
+  await run(sender, 'POST', { ...request, blocked: false, sender: 'Nama palsu' })
+  await run(sender, 'POST', { ...request, blocked: true, sender: 'Nama palsu' })
+  const current = await run(admin)
+  assert.equal(current.total, 2)
+  assert.equal(current.rows.find((item) => !item.blocked).sender, undefined)
+  const flagged = await run(admin, 'GET', { blockedOnly: true })
+  assert.equal(flagged.total, 1)
+  const [ticket] = flagged.rows
+  assert.equal(ticket.blocked, true)
+  assert.equal(ticket.sender, 'Nama privat')
+  const personal = await run(sender, 'GET', { blockedOnly: true })
+  assert.equal(personal.total, 1)
+  assert.equal(personal.rows[0].sender, undefined)
+  assert.equal((await run(peer, 'GET', { blockedOnly: true })).total, 0)
+  await run(admin, 'POST', { id: ticket.id, reply })
+  assert.equal((await run(admin, 'GET', { blockedOnly: true })).total, 0)
+  const closed = await run(admin, 'GET', { closed: true, blockedOnly: true })
+  assert.equal(closed.rows[0].sender, 'Nama privat')
+  await db.store.mutate('team', async (record) => {
+    record.state.space.users[1].name = 'nama@example.org'
+    return { record }
+  })
+  await run(peer, 'POST', { ...request, blocked: true })
+  const masked = await run(admin, 'GET', { blockedOnly: true })
+  assert.equal(masked.total, 1)
+  assert.equal(masked.rows[0].sender, undefined)
+  assert.doesNotMatch(JSON.stringify(masked), /example.org/)
+})
+
+test('Hanya pelapor dapat memberi satu nilai bulat 1 sampai 5 setelah jawaban', async () => {
+  await run(sender, 'POST', request)
+  const [{ id }] = (await run(sender)).rows
+  const vote = { id, rating: 4 }
+  await assert.rejects(run(sender, 'POST', vote), { status: 409 })
+  await run(admin, 'POST', { id, reply })
+  for (const rating of [0, 6, 2.5, '4', true, null])
+    await assert.rejects(run(sender, 'POST', { id, rating }), { status: 400 })
+  await assert.rejects(run(sender, 'POST', { id: 'invalid', rating: 1 }), { status: 400 })
+  await assert.rejects(run(sender, 'POST', { id: randomUUID(), rating: 3 }), { status: 404 })
+  await assert.rejects(run(peer, 'POST', { ...vote, accountId: sender }), { status: 404 })
+  await assert.rejects(run(admin, 'POST', vote), { status: 403 })
+  const attempts = await Promise.allSettled([run(sender, 'POST', vote), run(sender, 'POST', vote)])
+  assert.deepEqual(attempts.find((r) => r.status === 'fulfilled').value, { ok: true })
+  assert.equal(attempts.find((r) => r.status === 'rejected').reason.status, 409)
+  await assert.rejects(run(sender, 'POST', { id, rating: 2 }), { status: 409 })
+  const [rated] = (await run(sender)).rows
+  assert.equal(rated.rating, 4)
+  assert.ok(Number.isSafeInteger(rated.ratedAt) && rated.ratedAt >= rated.closedAt)
+  assert.deepEqual((await run(admin, 'GET', { closed: true })).rows, [rated])
+  assert.equal((await run(peer)).total, 0)
+})
+
+test('Ringkasan hanya memuat jumlah, distribusi, waktu dan kategori tanpa data pribadi', async () => {
+  const categories = ['Akun', 'Sinkronisasi', 'Notifikasi', 'Asisten', 'Lainnya']
+  const byCategory = categories.map((category) => ({ category, total: 0, blocked: 0 }))
+  assert.deepEqual(await supportMetrics(db.pool), {
+    pending: 0,
+    blocked: 0,
+    closed: 0,
+    rated: 0,
+    average: null,
+    distribution: [0, 0, 0, 0, 0],
+    newestAt: null,
+    oldestAt: null,
+    medianMinutes: null,
+    byCategory,
+  })
+  await db.pool.query(
+    `INSERT INTO teamour_private.site_support
+       (account_id, category, message, blocked, created_at, closed_at, reply, rating, rated_at)
+     SELECT $1, category, 'Pesan privat', blocked, created,
+            created + minutes * interval '1 minute',
+            CASE WHEN minutes IS NOT NULL THEN 'Jawaban privat' END, rating,
+            CASE WHEN rating IS NOT NULL THEN statement_timestamp() END
+     FROM (VALUES
+       ('Akun', true, '2026-03-10 00:00Z'::timestamptz, NULL::int, NULL::smallint),
+       ('Akun', false, '2026-03-11 00:00Z', NULL, NULL),
+       ('Notifikasi', false, '2026-03-12 00:00Z', NULL, NULL),
+       ('Akun', true, '2026-03-01 00:00Z', 2, 5),
+       ('Asisten', false, '2026-03-02 00:00Z', 8, 1),
+       ('Lainnya', false, '2026-03-03 00:00Z', 12, 3),
+       ('Notifikasi', false, '2026-03-04 00:00Z', 100, NULL)
+     ) tickets(category, blocked, created, minutes, rating)`,
+    [sender],
+  )
+  byCategory[0].total = 2
+  byCategory[0].blocked = 1
+  byCategory[2].total = 1
+  assert.deepEqual(await supportMetrics(db.pool), {
+    pending: 3,
+    blocked: 1,
+    closed: 4,
+    rated: 3,
+    average: 3,
+    distribution: [1, 0, 1, 0, 1],
+    newestAt: Date.parse('2026-03-12T00:00:00Z'),
+    oldestAt: Date.parse('2026-03-10T00:00:00Z'),
+    medianMinutes: 10,
+    byCategory,
+  })
 })
 
 test('Izin diperiksa ulang sebelum membaca, menulis atau menjawab laporan', async () => {

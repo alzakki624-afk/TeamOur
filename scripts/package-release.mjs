@@ -23,7 +23,7 @@ const web = Object.create(null)
 for (const [path, content] of Object.entries(entries)) {
   if (!path.startsWith('dist/')) continue
   const name = path.slice(5)
-  assert.match(name, /^(?:(?:assets|licenses)\/)?[\w-][\w.-]+$/)
+  assert.match(name, /^(?:(?:(?:assets|licenses)\/)?[\w-][\w.-]+|sounds\/(?:tetes|ketuk)\.wav)$/)
   web[name] = content
 }
 assert.ok(web['index.html'] && web['licenses/NOTICE.txt'])

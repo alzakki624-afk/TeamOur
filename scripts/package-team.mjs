@@ -113,7 +113,7 @@ add('SERVER-LICENSES.txt', notices.join('\n\n'))
 for (const name of readdirSync(built, { recursive: true })) {
   const relative = name.replaceAll('\\', '/')
   if (
-    !/^(index\.html|teamour-notices\.js|[\w-]+\.(?:webp|svg)|assets\/[\w.-]+\.(?:js|css|woff2)|licenses\/[\w.-]+\.txt)$/.test(
+    !/^(index\.html|teamour-notices\.js|[\w-]+\.(?:webp|svg)|assets\/[\w.-]+\.(?:js|css|woff2)|licenses\/[\w.-]+\.txt|sounds\/(?:tetes|ketuk)\.wav)$/.test(
       relative,
     )
   )

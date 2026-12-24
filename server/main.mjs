@@ -27,16 +27,17 @@ const mime = {
   '.woff2': 'font/woff2',
   '.svg': 'image/svg+xml',
   '.webp': 'image/webp',
+  '.wav': 'audio/wav',
   '.txt': 'text/plain; charset=utf-8',
 }
 function page(res, pathname) {
   const target = pathname === '/' ? '/index.html' : pathname
   const type = mime[path.extname(target)]
-  requireThat(
-    type && /^\/(?:assets\/|bukti\/|licenses\/)?[\w.-]+$/.test(target),
-    'Tidak ditemukan.',
-    404,
-  )
+  const allowed =
+    type === 'audio/wav'
+      ? /^\/sounds\/(?:tetes|ketuk)\.wav$/.test(target)
+      : /^\/(?:assets\/|bukti\/|licenses\/)?[\w.-]+$/.test(target)
+  requireThat(type && allowed, 'Tidak ditemukan.', 404)
   let file
   try {
     file = readFileSync(path.join(dist, target))

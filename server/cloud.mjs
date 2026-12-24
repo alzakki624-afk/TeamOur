@@ -41,6 +41,7 @@ const routes = {
     'admin/access',
     'admin/resolve',
     'site-admin',
+    'site-maintenance',
     'site-accounts/list',
     'site-accounts',
     'site-inbox/list',

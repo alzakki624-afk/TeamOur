@@ -246,6 +246,7 @@ export interface Space {
   risks: Record<string, RiskState>
 }
 export type Page =
+  | 'admin'
   | 'dashboard'
   | 'projects'
   | 'project'
@@ -264,7 +265,6 @@ export type Page =
   | 'settings'
   | 'profile'
 export type Panel =
-  | 'site-admin'
   | 'site-help'
   | 'operations'
   | 'outcomes'

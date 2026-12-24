@@ -86,9 +86,9 @@ npm run preview
 
 Di Windows, gunakan `npm.cmd` bila PowerShell memblokir `npm.ps1`. Arsip web pada rilis juga bisa diekstrak ke direktori yang dilayani server HTTP statis. Untuk menjalankan layanan tim, lihat [Vercel dan Neon](docs/PENJELASAN-SISTEM.md#vercel-dan-neon) atau [server mandiri](docs/PENJELASAN-SISTEM.md#server-mandiri).
 
-**Pengelolaan situs di Vercel.** Satu akun terverifikasi yang ditunjuk melalui `TEAMOUR_SITE_ADMIN_ID` mendapat menu **Admin situs**. Admin dapat meninjau pemakaian layanan dan cadangan, menjeda pembuatan ruang, mengelola sesi dan akses akun, serta menjawab laporan yang dikirim langsung ke situs. Hak ini tidak membuka proyek, pesan pribadi atau kata sandi. Pengalihan pemilik ruang tidak memindahkan hak admin situs.
+**Pengelolaan situs di Vercel.** Satu akun terverifikasi yang ditunjuk melalui `TEAMOUR_SITE_ADMIN_ID` langsung masuk ke **Pusat admin**. Akun lain tetap masuk ke ruang kerja masing-masing. Admin dapat meninjau pemakaian layanan dan cadangan, menjeda pembuatan ruang, mengelola sesi dan akses akun, melengkapi cadangan harian, memprioritaskan laporan terhambat, menjawab pelapor dan mengevaluasi kepuasan atas bantuan. Hak ini tidak membuka proyek, pesan pribadi atau kata sandi. Pengalihan pemilik ruang tidak memindahkan hak admin situs.
 
-Pemilik terverifikasi mengurus ruang sendiri melalui **Pengaturan → Data → Operasional server**. Pengguna terverifikasi dapat memilih **Bantuan admin situs** untuk masalah aplikasi atau **Bantuan dan pemakaian** untuk bantuan ruang. Lihat [penetapan admin dan batas akses](docs/PENJELASAN-SISTEM.md#admin-situs-di-vercel).
+Pemilik terverifikasi mengurus ruang sendiri melalui **Pengaturan → Data → Kelola akses tim**. Pengguna terverifikasi dapat memilih **Bantuan admin situs** untuk masalah aplikasi atau **Bantuan tim** untuk bantuan ruang. Pengguna dapat mengaktifkan suara di **Pengaturan → Notifikasi → Atur notifikasi**. Lihat [penetapan admin dan batas akses](docs/PENJELASAN-SISTEM.md#admin-situs-di-vercel).
 
 ## 7. Pengujian Fungsional
 

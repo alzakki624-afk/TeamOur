@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { supportSchema, siteSupport } from './site-support.mjs'
+import { supportMetrics, supportSchema, siteSupport } from './site-support.mjs'
 import { accountAudit, changeAccount, listAccounts } from './site-accounts.mjs'
 
 const ready = `
@@ -8,7 +8,11 @@ const ready = `
     AND attname = 'poll_xid' AND NOT attisdropped
     AND to_regclass('teamour_private.registration') IS NOT NULL
     AND to_regclass('teamour_private.site_account_audit') IS NOT NULL
-    AND to_regclass('teamour_private.site_support') IS NOT NULL
+    AND EXISTS (
+      SELECT 1 FROM pg_catalog.pg_attribute
+      WHERE attrelid = to_regclass('teamour_private.site_support')
+        AND attname = 'rated_at' AND NOT attisdropped
+    )
 `
 
 // Serialize DDL across simultaneous cold starts. The lock ends with the
@@ -465,6 +469,15 @@ export function createCloudStore(pool) {
     })
   }
 
+  async function siteBackup({ workspaceId, authorize }) {
+    await init()
+    return run(async (client) => {
+      // Re-check the admin's current session under lock before filling today's missing copies.
+      await authorize(decode(await load(client, workspaceId, true)))
+      return snapshot(client)
+    })
+  }
+
   async function getPushKeys(makeKeys) {
     await init()
     const select =
@@ -499,6 +512,8 @@ export function createCloudStore(pool) {
     changeAccount: (options) => changeAccount(pool, options),
     accountAudit: () => accountAudit(pool),
     siteSupport: (options) => siteSupport(pool, options),
+    supportMetrics: () => supportMetrics(pool),
+    siteBackup,
     siteStats,
     registrationState,
     setRegistration,

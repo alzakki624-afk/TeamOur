@@ -1,27 +1,27 @@
 import { AdminPanel, SupportPanel } from '../admin/AdminPanel'
-import { useServiceAccount } from '../access/SharedAccess'
-import { ShieldCheck, LifeBuoy } from 'lucide-react'
+import { EmailVerification, useServiceAccount } from '../access/SharedAccess'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { localAccount } from '../access/localAccounts'
 import { AccountSecurity } from '../access/LocalSecurity'
 import { formatHours } from '../model'
 import { PrivateBackup } from './PrivateBackup'
-import { LogOut, SunMoon, Bell, Database, Monitor, Sun, Moon } from 'lucide-react'
+import { LogOut, SunMoon, Bell, Database, Monitor, Sun, Moon, LifeBuoy } from 'lucide-react'
 import { useApp, useDisplay } from '../app'
 import { PageHeader, Sheet } from '../ui'
 import { BackupTools } from '../BackupTools'
 import { afterSave, shared } from '../shared'
 import { StartPreference } from '../display/StartPreference'
 import { ReadingPreferences } from '../display/ReadingPreferences'
-import { EmailVerification } from '../access/SharedAccess'
 import { DraftCenter } from './DraftCenter'
 import { Profile } from './Profile'
 import { DeviceAlerts } from './DeviceAlerts'
+import { useSoundSettings } from '../notifications/SoundSettings'
 import { TeamServerEntry } from './TeamServerEntry'
 
 const kinds = ['Tugas', 'Bukti', 'Risiko', 'Proyek', 'Tim', 'Keputusan']
 function NoticeSettings() {
-  const { me, db, save } = useApp()
+  const { me, db, save, toast } = useApp()
+  const sound = useSoundSettings(db.id, me.id)
   const [editing, edit] = useState(false)
   const [base, initial] = useState(me.notifications ?? {})
   const fields = ['muted', 'quietStart', 'quietEnd', 'digest'] as const
@@ -40,6 +40,14 @@ function NoticeSettings() {
       JSON.stringify(draft[k]) !== JSON.stringify(active?.[k]),
   )
   const hours = Array.from({ length: 24 }, (_, hour) => hour)
+  function finish() {
+    if (!sound.save()) {
+      toast('Suara belum tersimpan. Periksa izin penyimpanan peramban.', true)
+      return
+    }
+    if (!changed.length) toast('Pengaturan suara disimpan di peramban ini.')
+    edit(false)
+  }
   const label = (hour: number) => String(hour).padStart(2, '0') + '.00'
   return (
     <section
@@ -56,6 +64,7 @@ function NoticeSettings() {
             ? ' · Jam tenang ' + label(active.quietStart) + ' sampai ' + label(active.quietEnd)
             : ''}
           {active?.muted?.length ? ' · ' + active.muted.length + ' jenis dibisukan' : ''}
+          {' · ' + sound.summary}
         </p>
       </div>
       <button
@@ -64,6 +73,7 @@ function NoticeSettings() {
         onClick={() => {
           initial(active ?? {})
           set(active ?? {})
+          sound.begin()
           edit(true)
         }}
       >
@@ -81,9 +91,12 @@ function NoticeSettings() {
               <button
                 className="btn primary"
                 disabled={
-                  !changed.length || !!conflicts.length || (quiet && draft.quietStart === draft.quietEnd)
+                  (!changed.length && !sound.changed) ||
+                  !!conflicts.length ||
+                  (quiet && draft.quietStart === draft.quietEnd)
                 }
                 onClick={() => {
+                  if (!changed.length) return finish()
                   if (
                     save(
                       (space) => {
@@ -96,7 +109,7 @@ function NoticeSettings() {
                       'Pengaturan notifikasi disimpan.',
                     )
                   )
-                    afterSave(() => edit(false))
+                    afterSave(finish)
                 }}
               >
                 Simpan pengaturan
@@ -137,6 +150,7 @@ function NoticeSettings() {
             Berlaku untuk Anda di {db.name}. Sebutan langsung dan kabar yang memerlukan tindakan tetap
             tampil. Seluruh aktivitas tersimpan di Riwayat aktivitas.
           </p>
+          {sound.controls}
           {shared && <DeviceAlerts key={me.id} />}
           <fieldset className="cm-choice-grid">
             <legend>Jenis informasi di kotak masuk</legend>
@@ -318,7 +332,7 @@ export function Settings() {
       SunMoon,
     ],
     ['notifications', 'Notifikasi', me.notifications?.digest ? 'Ringkasan' : 'Per kabar', Bell],
-    ['data', 'Data', shared ? 'Server tim' : 'Peramban', Database],
+    ['data', 'Data', shared ? 'Ruang bersama' : 'Peramban', Database],
   ] as const
   return (
     <div className="page cm-page cm-settings-page" data-panel={panel}>
@@ -366,25 +380,30 @@ export function Settings() {
           Pintasan keyboard
         </button>
       </section>
-      <NoticeSettings />
+      <NoticeSettings key={JSON.stringify([db.id, me.id])} />
       <section className="cm-data-panels stack" id="cm-settings-data" tabIndex={-1} aria-label="Data">
         {shared && (
-          <>
-            {service?.siteAdmin && (
-              <button className="btn" aria-haspopup="dialog" onClick={() => open('site-admin')}>
-                <ShieldCheck />
-                Admin situs
-              </button>
-            )}
-            {service?.siteHelp && !service.siteAdmin && (
-              <button className="btn" aria-haspopup="dialog" onClick={() => open('site-help')}>
-                <LifeBuoy />
-                Bantuan admin situs
-              </button>
-            )}
+          <section className="card stack">
+            <h2>Ruang kerja dan bantuan</h2>
+            <p className="muted small">
+              Ruang kerja <strong>{db.name}</strong> berisi anggota, proyek dan tugas tim. Server
+              menyimpan perubahan agar setiap anggota bisa membuka pekerjaannya dari perangkat lain.
+            </p>
             <AdminPanel />
             <SupportPanel />
-          </>
+            {service?.siteHelp && !service.siteAdmin && (
+              <div className="cm-reset">
+                <div className="small">
+                  Laporkan masalah aplikasi langsung ke admin situs. Laporan ini terpisah dari bantuan
+                  tim.
+                </div>
+                <button className="btn" aria-haspopup="dialog" onClick={() => open('site-help')}>
+                  <LifeBuoy />
+                  Bantuan admin situs
+                </button>
+              </div>
+            )}
+          </section>
         )}
         {owner ? (
           shared ? (
@@ -396,8 +415,9 @@ export function Settings() {
           <section className="card stack">
             <h2>Penyimpanan data</h2>
             <p className="muted">
-              {shared ? 'Perubahan disimpan di server tim.' : 'Perubahan disimpan di peramban ini.'}{' '}
-              Hubungi pemilik ruang kerja untuk membuat cadangan atau memulihkan salinan.
+              {shared
+                ? 'Hubungi pemilik ruang kerja jika Anda memerlukan salinan data tim.'
+                : 'Perubahan disimpan di peramban ini. Minta pemilik ruang kerja membuat cadangan sebelum menghapus data situs.'}
             </p>
             <p className="small muted">
               Pemilik ruang kerja · {db.users.find((u) => u.role === 'Owner')?.name}
@@ -456,8 +476,8 @@ export function ProfilePage() {
             <section className="stack cm-shared-info">
               <h3>Ruang bersama</h3>
               <p className="small muted">
-                Perubahan disimpan di server tim. Sesi berlaku selama 8 jam. Keluar setelah memakai
-                perangkat bersama.
+                Anda dapat membuka ruang ini dari perangkat lain dengan akun yang sama. Anda tetap masuk
+                hingga 8 jam. Keluar setelah memakai perangkat bersama.
               </p>
               <EmailVerification />
             </section>

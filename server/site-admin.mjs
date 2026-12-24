@@ -46,6 +46,16 @@ export async function manageSite({
   }
 
   const account = authorize(await store.read(id))
+  if (route === 'site-maintenance') {
+    requireThat(method === 'POST', 'Metode tidak tersedia.', 405)
+    requireThat(payload.confirm === 'CADANGKAN', 'Ketik CADANGKAN untuk melanjutkan.', 400)
+    requireThat(
+      await store.throttle('site-admin/maintenance', 1, 60),
+      'Tunggu satu menit sebelum menjalankan pencadangan lagi.',
+      429,
+    )
+    return { saved: await store.siteBackup({ workspaceId: id, authorize }) }
+  }
   const actor = siteReference(account)
   const reading = method === 'GET' || route.endsWith('/list')
   requireThat(
@@ -89,9 +99,19 @@ export async function manageSite({
   }
   requireThat(route === 'site-admin', 'Alamat layanan tidak ditemukan.', 404)
   if (method === 'GET') {
-    const [registration, stats] = await Promise.all([store.registrationState(), store.siteStats()])
+    const [registration, stats, support] = await Promise.all([
+      store.registrationState(),
+      store.siteStats(),
+      store.supportMetrics(),
+    ])
     authorize(await store.read(id))
-    return { registration: { ...registration, canChange }, stats, services, checkedAt: Date.now() }
+    return {
+      registration: { ...registration, canChange },
+      stats,
+      support,
+      services,
+      checkedAt: Date.now(),
+    }
   }
   requireThat(canChange, 'Pendaftaran dibatasi oleh konfigurasi server.')
   const { paused, revision, confirm } = payload

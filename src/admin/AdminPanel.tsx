@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-import { Headphones, RefreshCw, Server } from 'lucide-react'
+import { Headphones, RefreshCw, UserCog } from 'lucide-react'
 import { useApp } from '../app'
 import { roleLabel } from '../labels'
 import { useServiceAccount } from '../access/SharedAccess'
-import { api } from '../shared'
+import { api, cloud } from '../shared'
 import { Sheet } from '../ui'
 
 type Ticket = {
@@ -46,7 +46,8 @@ const stamp = (value: number) =>
     minute: '2-digit',
   })
 const feedback = (error: unknown) =>
-  error instanceof Error && error.name === 'Error' ? error.message : 'Periksa sambungan ke server tim.'
+  error instanceof Error && error.name === 'Error' ? error.message : 'Periksa koneksi dan coba lagi.'
+const serviceTitle = (admin: boolean) => (admin ? 'Kelola akses tim' : 'Bantuan tim')
 
 function Records<T>({ items, render }: { items: T[]; render: (item: T, index: number) => ReactNode }) {
   const [limit, setLimit] = useState(12)
@@ -63,7 +64,7 @@ function Records<T>({ items, render }: { items: T[]; render: (item: T, index: nu
 }
 
 function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
-  const { me } = useApp()
+  const { me, db } = useApp()
   const [data, setData] = useState<Personal | Overview>()
   const [reload, refresh] = useState(0)
   const [busy, saving] = useState(false)
@@ -112,11 +113,11 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
       notify(
         suspend !== undefined
           ? suspend
-            ? 'Akses ditangguhkan. Semua sesi anggota diakhiri.'
+            ? 'Akses ditangguhkan. Anggota keluar dari semua perangkat.'
             : 'Akses dipulihkan. Anggota dapat masuk kembali.'
           : admin
             ? 'Jawaban tersimpan dan laporan ditutup.'
-            : 'Laporan dikirim. Periksa jawaban di panel ini.',
+            : 'Laporan dikirim ke pengelola ruang. Pilih Sudah dijawab untuk melihat balasan.',
       )
       refresh((n) => n + 1)
     } catch (err) {
@@ -128,8 +129,14 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
   const tickets = data?.tickets.filter((t) => Boolean(t.closedAt) === resolved) ?? []
   const overview = data && 'users' in data ? data : undefined
   return (
-    <Sheet title={admin ? 'Operasional server' : 'Bantuan dan pemakaian'} onClose={close}>
+    <Sheet title={serviceTitle(admin)} onClose={close}>
       <div className="stack">
+        <p className="small muted">
+          {admin
+            ? 'Atur siapa yang bisa masuk dan jawab laporan anggota di ruang kerja '
+            : 'Periksa pemakaian AI Anda dan minta bantuan pengelola ruang kerja '}
+          <strong>{db.name}</strong>.
+        </p>
         <button
           className="btn ghost"
           disabled={busy || loading}
@@ -155,31 +162,31 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
           <>
             <div className="cm-inset stack">
               <strong>
-                {admin ? 'Ruang ini' : 'Akun Anda'} · {data.used} dari{' '}
-                {overview?.maxTotal ?? data.maxPerAccount} permintaan
+                {admin ? 'Pemakaian AI oleh tim' : 'Pemakaian AI Anda'} · {data.used} dari{' '}
+                {overview?.maxTotal ?? data.maxPerAccount} permintaan hari ini
               </strong>
               <progress
-                aria-label="Pemakaian asisten"
+                aria-label="Pemakaian AI hari ini"
                 max={overview?.maxTotal ?? data.maxPerAccount}
                 value={data.used}
               />
               <p className="muted small">
-                {admin && 'Batas ini dipakai bersama di server. '}
-                Kuota asisten diperbarui {stamp(data.resetsAt)}. Analisis lokal tetap tersedia.
+                {admin && cloud && 'Batas harian ini berlaku untuk semua tim di situs ini. '}
+                Hitungan dimulai lagi pada {stamp(data.resetsAt)}. Analisis lokal tetap tersedia.
               </p>
               {overview && (
                 <p className="small">
-                  Cadangan terakhir ruang ini ·{' '}
+                  Cadangan terakhir di server ·{' '}
                   {overview.backupAt ? stamp(overview.backupAt) : 'Belum tersedia'}
                 </p>
               )}
             </div>
             {data.siteReference && (
               <details className="cm-rights">
-                <summary>Referensi pengelola</summary>
+                <summary>Kode akun untuk admin situs</summary>
                 <p className="small muted">
-                  Identitas akun terverifikasi Anda untuk konfigurasi server. Referensi ini tidak memberi
-                  hak akses.
+                  Pengelola situs memakai kode ini untuk menunjuk admin situs. Kode ini sendiri tidak
+                  memberi hak akses. Bagikan hanya kepada pengelola situs secara pribadi.
                 </p>
                 <code
                   style={{
@@ -196,7 +203,7 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
             {overview && (
               <>
                 <details className="cm-rights">
-                  <summary>Akun ({overview.users.length})</summary>
+                  <summary>Akses anggota ({overview.users.length})</summary>
                   <label className="field">
                     Cari nama
                     <input
@@ -221,7 +228,7 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                             : u.verified
                               ? 'Email terverifikasi'
                               : 'Email belum terverifikasi'}{' '}
-                          · {u.used}/{overview.maxPerAccount}
+                          · {u.used} dari {overview.maxPerAccount} permintaan AI
                         </p>
                         {u.suspendedAt && <p>Ditangguhkan sejak {stamp(u.suspendedAt)}</p>}
                         {!u.pending && u.id !== me.id && u.role !== 'Owner' && (
@@ -231,10 +238,10 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                               <p>
                                 {u.suspendedAt
                                   ? 'Anggota dapat masuk kembali.'
-                                  : 'Semua sesi anggota ini akan berakhir. Data kerja tetap disimpan.'}
+                                  : 'Anggota akan keluar dari semua perangkat dan tidak bisa masuk sampai akses dipulihkan. Data kerja tetap tersimpan.'}
                               </p>
                               <label className="field">
-                                Alasan keputusan
+                                Alasan perubahan akses
                                 <textarea name="reason" minLength={5} maxLength={500} required />
                               </label>
                               <label className="field">
@@ -242,7 +249,7 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                                 <input name="confirm" autoComplete="off" required />
                               </label>
                               <button className="btn" disabled={busy || loading}>
-                                {u.suspendedAt ? 'Pulihkan akun ini' : 'Akhiri sesi dan tangguhkan'}
+                                {u.suspendedAt ? 'Pulihkan akses anggota' : 'Tangguhkan akses anggota'}
                               </button>
                             </form>
                           </details>
@@ -252,7 +259,7 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                   />
                 </details>
                 <details className="cm-rights">
-                  <summary>Keputusan akses ({overview.decisions.length})</summary>
+                  <summary>Riwayat akses anggota ({overview.decisions.length})</summary>
                   {!overview.decisions.length && <p className="muted">Belum ada perubahan akses.</p>}
                   <Records
                     items={overview.decisions}
@@ -270,7 +277,7 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                   />
                 </details>
                 <details className="cm-rights">
-                  <summary>Riwayat penyimpanan ({overview.work.length})</summary>
+                  <summary>Riwayat perubahan tim ({overview.work.length})</summary>
                   {!overview.work.length && <p className="muted">Belum ada perubahan tersimpan.</p>}
                   <Records
                     items={overview.work}
@@ -302,7 +309,7 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                     </select>
                   </label>
                   <label className="field">
-                    Pesan untuk operator
+                    Pesan untuk pengelola ruang
                     <textarea
                       name="message"
                       placeholder="Apa yang terjadi dan kapan?"
@@ -312,8 +319,8 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                     />
                   </label>
                   <p className="small muted">
-                    Hanya Anda dan operator server yang melihat laporan ini. Jangan sertakan kata sandi,
-                    isi proyek, atau tautan undangan.
+                    Hanya Anda dan pengelola ruang yang bisa membaca laporan ini. Jangan sertakan kata
+                    sandi, isi proyek atau tautan undangan.
                   </p>
                   <button className="btn primary" disabled={busy || loading}>
                     Kirim laporan
@@ -321,7 +328,7 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                 </form>
               ) : (
                 <p className="muted">
-                  Dukungan dalam aplikasi belum aktif. Hubungi pengelola server tim.
+                  Bantuan tim belum aktif. Hubungi pengelola ruang secara langsung.
                 </p>
               ))}
             <h3>{admin ? 'Laporan anggota' : 'Laporan saya'}</h3>
@@ -385,10 +392,17 @@ function ServiceEntry({ admin }: { admin: boolean }) {
   if (!account || (admin && !account.operator)) return null
   return (
     <>
-      <button className="btn" aria-haspopup="dialog" onClick={() => show(true)}>
-        {admin ? <Server /> : <Headphones />}
-        {admin ? 'Operasional server' : 'Bantuan dan pemakaian'}
-      </button>
+      <div className="cm-reset">
+        <div className="small">
+          {admin
+            ? 'Atur akses anggota, lihat pemakaian AI tim dan jawab laporan di ruang ini.'
+            : 'Tanyakan soal undangan atau akses proyek secara pribadi kepada pengelola ruang. Periksa juga pemakaian AI Anda.'}
+        </div>
+        <button className="btn" aria-haspopup="dialog" onClick={() => show(true)}>
+          {admin ? <UserCog /> : <Headphones />}
+          {serviceTitle(admin)}
+        </button>
+      </div>
       {open && <ServiceView admin={admin} close={() => show(false)} />}
     </>
   )

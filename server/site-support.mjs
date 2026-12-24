@@ -20,12 +20,55 @@ export const supportSchema = `
     closed_at timestamptz,
     CHECK ((reply IS NULL) = (closed_at IS NULL))
   );
+  ALTER TABLE teamour_private.site_support
+    ADD COLUMN IF NOT EXISTS blocked boolean NOT NULL DEFAULT false,
+    ADD COLUMN IF NOT EXISTS blocked_sender text CHECK (
+      blocked_sender IS NULL OR (blocked AND char_length(blocked_sender) BETWEEN 1 AND 60
+        AND strpos(blocked_sender, '@') = 0)
+    ),
+    ADD COLUMN IF NOT EXISTS rating smallint CHECK (
+      rating IS NULL OR (rating BETWEEN 1 AND 5 AND closed_at IS NOT NULL)
+    ),
+    ADD COLUMN IF NOT EXISTS rated_at timestamptz CHECK ((rating IS NULL) = (rated_at IS NULL));
   REVOKE ALL ON teamour_private.site_support FROM PUBLIC;
   CREATE INDEX IF NOT EXISTS site_support_account
     ON teamour_private.site_support (account_id, created_at DESC, id DESC);
   CREATE INDEX IF NOT EXISTS site_support_status
     ON teamour_private.site_support ((closed_at IS NOT NULL), created_at DESC, id DESC);
 `
+
+export async function supportMetrics(pool) {
+  const { rows } = await pool.query(
+    `SELECT count(*) FILTER (WHERE closed_at IS NULL)::int AS pending,
+            count(*) FILTER (WHERE closed_at IS NULL AND blocked)::int AS blocked,
+            count(closed_at)::int AS closed,
+            count(rating)::int AS rated,
+            avg(rating)::float8 AS average,
+            ARRAY[
+              count(*) FILTER (WHERE rating = 1)::int,
+              count(*) FILTER (WHERE rating = 2)::int,
+              count(*) FILTER (WHERE rating = 3)::int,
+              count(*) FILTER (WHERE rating = 4)::int,
+              count(*) FILTER (WHERE rating = 5)::int
+            ] AS distribution,
+            floor(extract(epoch FROM max(created_at) FILTER (WHERE closed_at IS NULL)) * 1000)::float8 AS "newestAt",
+            floor(extract(epoch FROM min(created_at) FILTER (WHERE closed_at IS NULL)) * 1000)::float8 AS "oldestAt",
+            percentile_cont(0.5) WITHIN GROUP (
+              ORDER BY extract(epoch FROM closed_at - created_at)::float8 / 60
+            ) FILTER (WHERE closed_at IS NOT NULL) AS "medianMinutes",
+            (SELECT json_agg(summary) FROM (
+               SELECT category, count(*)::int AS total, count(*) FILTER (WHERE blocked)::int AS blocked
+               FROM teamour_private.site_support WHERE closed_at IS NULL GROUP BY category
+             ) summary) AS "byCategory"
+     FROM teamour_private.site_support`,
+  )
+  const metrics = rows[0]
+  metrics.byCategory = categories.map(
+    (category) =>
+      metrics.byCategory?.find((row) => row.category === category) ?? { category, total: 0, blocked: 0 },
+  )
+  return metrics
+}
 
 function note(value) {
   requireThat(
@@ -45,43 +88,76 @@ function note(value) {
   return value.trim()
 }
 
-async function list(client, accountId, admin, { offset = 0, closed = false }) {
+async function list(client, accountId, admin, { offset = 0, closed = false, blockedOnly = false }) {
   requireThat(
     Number.isSafeInteger(offset) && offset >= 0 && offset <= 2147483647,
     'Nomor halaman tidak valid.',
     400,
   )
   requireThat(typeof closed === 'boolean', 'Status laporan tidak valid.', 400)
+  requireThat(typeof blockedOnly === 'boolean', 'Filter kendala tidak valid.', 400)
   // Count and page must use the same snapshot, including when the requested page is empty.
   const filter = admin ? '(closed_at IS NOT NULL) = $1' : 'account_id = $1'
   const { rows } = await client.query(
     `WITH tickets AS NOT MATERIALIZED (
-       SELECT * FROM teamour_private.site_support WHERE ${filter}
+       SELECT * FROM teamour_private.site_support WHERE ${filter} AND (NOT $3::boolean OR blocked)
      )
      SELECT (SELECT count(*)::int FROM tickets) AS total,
             coalesce(json_agg(json_strip_nulls(row_to_json(page))), '[]'::json) AS rows
      FROM (
-       SELECT id, category, message, account_id AS reference,
+       SELECT id, category, message, account_id AS reference, blocked, rating,
+              CASE WHEN blocked AND $4::boolean THEN blocked_sender END AS sender,
+              floor(extract(epoch FROM rated_at) * 1000)::bigint AS "ratedAt",
               floor(extract(epoch FROM created_at) * 1000)::bigint AS at, reply,
               floor(extract(epoch FROM closed_at) * 1000)::bigint AS "closedAt"
        FROM tickets ORDER BY created_at DESC, id DESC LIMIT 20 OFFSET $2
      ) page`,
-    [admin ? closed : accountId, offset],
+    [admin ? closed : accountId, offset, blockedOnly, admin],
   )
-  return rows[0]
+  const page = rows[0]
+  page.rows = page.rows.map((ticket) => ({ rating: null, ratedAt: null, ...ticket }))
+  return page
 }
 
-async function submit(client, accountId, { category, message }) {
+async function submit(client, accountId, name, { category, message, blocked = false }) {
   requireThat(categories.includes(category), 'Pilih kategori bantuan situs.', 400)
+  requireThat(typeof blocked === 'boolean', 'Periksa status kendala.', 400)
+  // Capture only the name the user agreed to share, never a later profile or an email fallback.
+  const sender = blocked && typeof name === 'string' ? name.trim() : ''
+  const shareName =
+    sender &&
+    sender.length <= 60 &&
+    !/[@\p{Cc}\p{Bidi_Control}]/u.test(sender) &&
+    !containsPrivateText(sender)
   // The sender's workspace lock serializes simultaneous submissions by the same account.
   const result = await client.query(
-    `INSERT INTO teamour_private.site_support (account_id, category, message)
-     SELECT $1, $2, $3 WHERE (
+    `INSERT INTO teamour_private.site_support (account_id, category, message, blocked, blocked_sender)
+     SELECT $1, $2, $3, $4, $5 WHERE (
        SELECT count(*) FROM teamour_private.site_support WHERE account_id = $1 AND closed_at IS NULL
      ) < 3`,
-    [accountId, category, note(message)],
+    [accountId, category, note(message), blocked, shareName ? sender : null],
   )
   requireThat(result.rowCount, 'Tunggu jawaban untuk salah satu laporan sebelumnya.', 429)
+  return { ok: true }
+}
+
+async function rate(client, accountId, { id, rating }) {
+  requireThat(typeof id === 'string' && uuid.test(id), 'Pilih laporan situs.', 400)
+  requireThat(Number.isInteger(rating) && rating >= 1 && rating <= 5, 'Pilih nilai 1 sampai 5.', 400)
+  const result = await client.query(
+    `UPDATE teamour_private.site_support SET rating = $3, rated_at = statement_timestamp()
+     WHERE id = $1 AND account_id = $2 AND closed_at IS NOT NULL AND rating IS NULL`,
+    [id, accountId, rating],
+  )
+  if (!result.rowCount) {
+    const { rows } = await client.query(
+      'SELECT closed_at IS NOT NULL AS closed FROM teamour_private.site_support WHERE id = $1 AND account_id = $2',
+      [id, accountId],
+    )
+    requireThat(rows.length, 'Laporan situs tidak ditemukan.', 404)
+    requireThat(rows[0].closed, 'Tunggu jawaban sebelum memberi nilai.', 409)
+    throw new RequestError(409, 'Jawaban ini sudah dinilai.')
+  }
   return { ok: true }
 }
 
@@ -129,12 +205,13 @@ export async function siteSupport(
       runtime: { sessions: row.sessions.filter(([, session]) => session.id === user.id) },
     })
     requireThat(allowed !== false)
-    const result =
-      method === 'GET'
-        ? await list(client, accountId, admin, payload)
-        : admin
-          ? await respond(client, payload)
-          : await submit(client, accountId, payload)
+    let result
+    if (method === 'GET') result = await list(client, accountId, admin, payload)
+    else if (Object.hasOwn(payload, 'rating')) {
+      requireThat(!admin, 'Penilaian hanya tersedia untuk pelapor.', 403)
+      result = await rate(client, accountId, payload)
+    } else if (admin) result = await respond(client, payload)
+    else result = await submit(client, accountId, user.name, payload)
     await client.query('COMMIT')
     return result
   } catch (error) {

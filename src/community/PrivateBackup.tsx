@@ -29,7 +29,7 @@ export function PrivateBackup() {
       stamp(at)
       remember(key, at)
     } catch {
-      setError('Data ruang belum dapat diekspor. Hubungi operator server.')
+      setError('Cadangan belum bisa diunduh. Coba lagi atau hubungi pengelola layanan.')
     }
   }
   async function check(file: File) {
@@ -39,7 +39,7 @@ export function PrivateBackup() {
       setError('')
       if (file.size > 24 * 1024 * 1024) throw Error('Ukuran cadangan melebihi 24 MB.')
       const source = parseBackup(await file.text())
-      if (source.id !== db.id) throw Error('Pilih cadangan ruang ini.')
+      if (source.id !== db.id) throw Error('Pilih cadangan dari ruang kerja ini.')
       const test = copyWorkspace(source, 'Uji pemulihan', '')
       const message =
         file.name +
@@ -71,17 +71,22 @@ export function PrivateBackup() {
   }
   return (
     <section className="card stack">
-      <h2>Cadangan ruang privat</h2>
+      <h2>Cadangan ruang kerja</h2>
       <p className="muted small">
-        Ekspor berisi data kerja, anggota dan bukti tanpa kata sandi, sesi atau tautan aktivasi. Simpan
-        berkas secara pribadi. Cadangan server lengkap dikelola operator.
+        Unduh salinan proyek, tugas, bukti dan daftar anggota dari <strong>{db.name}</strong>. Simpan
+        berkas di tempat aman karena memuat data anggota. Kata sandi dan tautan aktivasi tidak
+        disertakan.
       </p>
-      <p>Unduhan terakhir di perangkat ini · {last || 'Belum ada'}</p>
+      <p>Unduhan terakhir di peramban ini · {last || 'Belum ada'}</p>
       <button className="btn" onClick={download}>
         Unduh data kerja
       </button>
+      <p className="small muted">
+        Pilih berkas cadangan untuk memeriksa apakah isinya bisa dibaca. Pemeriksaan berlangsung di
+        perangkat ini tanpa mengunggah berkas atau mengubah data tim.
+      </p>
       <label className="btn upload-backup">
-        Uji salinan data kerja
+        Periksa cadangan
         <input
           type="file"
           disabled={busy}
@@ -94,22 +99,22 @@ export function PrivateBackup() {
           }}
         />
       </label>
-      <p className="small muted">
-        Uji ini memeriksa data proyek di memori. Pemulihan akun dan konfigurasi memerlukan cadangan
-        server oleh operator.
-      </p>
       <p role="status" className={!busy && failure ? 'error' : ''}>
         {busy
           ? 'Memeriksa cadangan...'
           : failure
-            ? 'Uji terakhir gagal · ' + failure
+            ? 'Pemeriksaan gagal · ' + failure
             : checked
-              ? 'Uji terakhir berhasil · ' + checked
-              : 'Belum diuji'}
+              ? 'Cadangan bisa dibaca · ' + checked
+              : 'Belum ada cadangan yang diperiksa.'}
       </p>
       {!busy && failure && checked && (
-        <p className="small muted">Berkas terakhir yang dapat dipulihkan · {checked}</p>
+        <p className="small muted">Cadangan terakhir yang bisa dibaca · {checked}</p>
       )}
+      <p className="small muted">
+        Untuk memulihkan akun atau seluruh ruang kerja, hubungi pengelola layanan. Pemulihan lengkap
+        memerlukan cadangan yang disimpan di server.
+      </p>
       {error && (
         <p className="error" role="alert">
           {error}

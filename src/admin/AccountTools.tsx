@@ -143,24 +143,29 @@ function AccountRow({
     }
   }
   return (
-    <article className="cm-inset stack">
-      <div>
+    <article className="cm-inset stack" style={{ gap: '0.75rem' }}>
+      <div className="cm-team-tools">
         <strong>
           {account.name}
           {account.self && ' · Anda'}
-          {account.owner && ' · Pemilik ruang'}
         </strong>
+        <span className={account.suspended ? 'badge badge-amber' : 'badge badge-green'}>
+          {account.suspended ? 'Ditangguhkan' : 'Aktif'}
+        </span>
+      </div>
+      <div>
         <p className="small">
           {account.email} · {account.verified ? 'Terverifikasi' : 'Belum terverifikasi'}
         </p>
         <p className="small">
-          {account.suspended ? 'Ditangguhkan' : 'Aktif'} · {account.sessions} sesi aktif
-        </p>
-        <p className="muted small">
-          Referensi akun ·{' '}
-          <code style={{ userSelect: 'all', overflowWrap: 'anywhere' }}>{account.id}</code>
+          {account.owner && 'Pemilik ruang · '}
+          {account.sessions} sesi aktif
         </p>
       </div>
+      <p className="muted small">
+        Referensi akun ·{' '}
+        <code style={{ userSelect: 'all', overflowWrap: 'anywhere' }}>{account.id}</code>
+      </p>
       {account.suspended && !account.siteSuspended && (
         <p className="small muted">Hanya operator ruang yang dapat memulihkan penangguhan ini.</p>
       )}
@@ -247,10 +252,16 @@ function AccountRow({
   )
 }
 
-export function AccountTools() {
+export function AccountTools({
+  initialQuery = '',
+  onChanged,
+}: {
+  initialQuery?: string
+  onChanged?: () => void
+}) {
   const { me } = useApp()
-  const [input, setInput] = useState('')
-  const [query, search] = useState('')
+  const [input, setInput] = useState(initialQuery)
+  const [query, search] = useState(initialQuery)
   const [busy, setBusy] = useState(false)
   const [version, reload] = useState(0)
   const [notice, notify] = useState('')
@@ -263,6 +274,7 @@ export function AccountTools() {
     if (query === text) reload((n) => n + 1)
   }
   function saved(text: string) {
+    onChanged?.()
     notify(text)
     reload((n) => n + 1)
   }

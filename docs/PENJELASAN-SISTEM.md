@@ -253,16 +253,16 @@ Di desktop, atur sisi kiri atau kanan dan tampilan ikon beserta label. Di ponsel
 | Pengelola proyek | Menyusun pekerjaan, membagi tugas, meninjau risiko dan mencatat keputusan pada proyek yang dikelolanya. | Keanggotaan dan pembatasan per proyek tetap berlaku. |
 | Anggota | Mengakses proyek yang diikuti, berdiskusi, memperbarui tugas sendiri dan mengirim hasil. | Tidak otomatis memperoleh hak mengelola anggota atau proyek lain. |
 | Peninjau tugas | Menilai kiriman tertentu, menyetujui atau meminta perbaikan. | Penugasan tinjauan berlaku untuk tugas atau versi terkait. |
-| Operator ruang | Membuka **Pengaturan → Data → Operasional server**, menjawab laporan anggota serta menangguhkan atau memulihkan akses anggota. | Pada Vercel, pemilik aktif dengan email terverifikasi bertugas di ruang miliknya. Pada server mandiri, pengelola menetapkan akun operator. |
+| Operator ruang | Membuka **Pengaturan → Data → Kelola akses tim**, menjawab laporan anggota serta menangguhkan atau memulihkan akses anggota. | Pada Vercel, pemilik aktif dengan email terverifikasi bertugas di ruang miliknya. Pada server mandiri, pengelola menetapkan akun operator. |
 | Admin situs di Vercel | Memeriksa pemakaian layanan, menjeda pendaftaran ruang, mengelola akses akun dan menjawab laporan situs. | Hanya [satu akun aktif terverifikasi yang ditunjuk](#admin-situs-di-vercel). Peran ini tidak memberi akses ke proyek, percakapan pribadi atau kredensial. |
 
 ### Berbagi proyek dan mengelola akses
 
 - **Bergabung.** Gunakan [undangan pemilik](#satu-skenario-dari-ruang-kosong). Satu alamat email hanya dapat aktif di satu ruang per basis data. Untuk membuka ruang yang sama di perangkat lain, pilih **Masuk** dengan akun yang sudah aktif.
 - **Akses proyek.** Setelah aktivasi, tambahkan anggota ke **Tim** pada proyek yang dituju dan simpan. Jika proyek belum terlihat, cocokkan akun yang sedang dipakai dan periksa daftar anggota proyek. Untuk bukti berupa tautan, atur pula izin baca berkas di layanan asal.
-- **Bantuan.** Setiap anggota dapat memeriksa laporan sendiri di **Pengaturan → Data → Bantuan dan pemakaian**. Saat operator ruang aktif, anggota dapat mengirim laporan kepadanya. Hindari mencantumkan kata sandi atau tautan pribadi.
-- **Penangguhan.** Di **Operasional server**, pilih anggota, tulis alasan dan konfirmasikan nama. Penangguhan mengakhiri sesi anggota. Setelah akses dipulihkan, anggota harus masuk kembali.
-- **Alih kepemilikan.** Pilih penerima yang akunnya sudah aktif. Pulihkan aksesnya dahulu jika sedang ditangguhkan. Di Vercel, pemilik lama kehilangan hak operator ruang saat pengalihan berhasil. Pemilik baru perlu memverifikasi email untuk membuka **Operasional server**.
+- **Bantuan.** Setiap anggota dapat memeriksa laporan sendiri di **Pengaturan → Data → Bantuan tim**. Saat operator ruang aktif, anggota dapat mengirim laporan kepadanya. Hindari mencantumkan kata sandi atau tautan pribadi.
+- **Penangguhan.** Di **Kelola akses tim**, pilih anggota, tulis alasan dan konfirmasikan nama. Penangguhan mengakhiri sesi anggota. Setelah akses dipulihkan, anggota harus masuk kembali.
+- **Alih kepemilikan.** Pilih penerima yang akunnya sudah aktif. Pulihkan aksesnya dahulu jika sedang ditangguhkan. Di Vercel, pemilik lama kehilangan hak operator ruang saat pengalihan berhasil. Pemilik baru perlu memverifikasi email untuk membuka **Kelola akses tim**.
 
 ### Perbedaan cara menjalankan TeamOur
 
@@ -331,17 +331,25 @@ Untuk mencoba [situs utama](https://teamour.vercel.app/), cukup gunakan [petunju
 
 ### Admin situs di Vercel
 
-Pengelola instalasi dapat menunjuk **satu akun aktif dengan email terverifikasi**. Pemilik ruang tidak otomatis menjadi admin. Tanpa penunjukan, pemilik terverifikasi tetap dapat mengelola ruang sendiri melalui **Operasional server**.
+Pengelola instalasi dapat menunjuk **satu akun aktif dengan email terverifikasi**. Pemilik ruang tidak otomatis menjadi admin. Tanpa penunjukan, pemilik terverifikasi tetap dapat mengelola ruang sendiri melalui **Kelola akses tim**.
 
-1. Masuk dengan akun terverifikasi yang dipilih. Buka **Pengaturan → Data → Bantuan dan pemakaian → Referensi pengelola** dan salin referensi akun untuk penetapan admin situs. Simpan referensi secara pribadi.
+1. Masuk dengan akun terverifikasi yang dipilih. Buka **Pengaturan → Data → Bantuan tim → Kode akun untuk admin situs** dan salin referensi akun untuk penetapan admin situs. Simpan referensi secara pribadi.
 2. Di pengaturan proyek Vercel, isi variabel server `TEAMOUR_SITE_ADMIN_ID` pada lingkungan **Production** dengan referensi tersebut. Terbitkan ulang aplikasi.
-3. Masuk kembali dengan akun yang ditunjuk. Pilih **Admin situs** di menu utama atau **Pengaturan → Data → Admin situs**. Pastikan akun pemilik lain hanya memiliki akses operasional ke ruang sendiri.
+3. Masuk kembali dengan akun yang ditunjuk. Akun tersebut langsung membuka **Ringkasan** pada halaman khusus admin situs. Di ponsel, tekan **Menu admin** di kiri atas. Pastikan akun pemilik lain hanya memiliki akses operasional ke ruang sendiri.
 
-Panel **Admin situs** menampilkan statistik gabungan akun, ruang kerja, sesi, pemakaian AI dan cadangan. Untuk mengatur pendaftaran publik bagi ruang baru, pilih tindakan lalu ketik `JEDA` untuk menjeda atau `BUKA` untuk membuka kembali. Selama jeda, pengguna lama tetap dapat masuk dan undangan anggota tetap berlaku. Pengaturan instalasi seperti `TEAMOUR_SIGNUPS_PER_HOUR=0` atau kode penyiapan privat tetap membatasi pendaftaran.
+Panel **Admin situs** menampilkan statistik gabungan akun, ruang kerja, sesi, pemakaian AI dan cadangan. Untuk mengatur pendaftaran publik bagi ruang baru, buka **Layanan**, pilih tindakan lalu ketik `JEDA` untuk menjeda atau `BUKA` untuk membuka kembali. Selama jeda, pengguna lama tetap dapat masuk dan undangan anggota tetap berlaku. Pengaturan instalasi seperti `TEAMOUR_SIGNUPS_PER_HOUR=0` atau kode penyiapan privat tetap membatasi pendaftaran.
 
-Di **Akun**, cari sebagian nama, email lengkap atau referensi dari laporan. Alamat email dalam hasil disamarkan. Periksa identitas sebelum mengakhiri sesi, menangguhkan atau memulihkan akses. Tulis alasan dan kata konfirmasi sesuai tindakan. **Riwayat tindakan** memuat 20 perubahan terakhir. Admin tidak dapat menangguhkan dirinya sendiri. Hanya pihak yang menjatuhkan penangguhan (situs atau ruang) yang dapat memulihkannya melalui panel masing-masing.
+Di **Pengguna**, cari sebagian nama, email lengkap atau referensi dari laporan. Alamat email dalam hasil disamarkan. Periksa identitas sebelum mengakhiri sesi, menangguhkan atau memulihkan akses. Tulis alasan dan kata konfirmasi sesuai tindakan. **Riwayat tindakan** memuat 20 perubahan terakhir. Admin tidak dapat menangguhkan dirinya sendiri. Hanya pihak yang menjatuhkan penangguhan (situs atau ruang) yang dapat memulihkannya melalui panel masing-masing.
 
-Di **Bantuan**, admin menjawab laporan yang dikirim khusus ke situs. Pengguna terverifikasi membukanya melalui **Pengaturan → Data → Bantuan admin situs** dan melihat jawaban di tempat yang sama. Setiap akun boleh memiliki tiga laporan terbuka. Jangan kirim alamat email, kunci akses, tautan undangan atau isi proyek. Tiket internal ruang di **Bantuan dan pemakaian** tetap terpisah.
+Di **Bantuan**, admin menjawab laporan yang dikirim khusus ke situs. Pengguna terverifikasi membukanya melalui **Pengaturan → Data → Bantuan admin situs** dan melihat jawaban di tempat yang sama. Setiap akun boleh memiliki tiga laporan terbuka. Jangan kirim alamat email, kunci akses, tautan undangan atau isi proyek. Tiket internal ruang di **Bantuan tim** tetap terpisah.
+
+**Kendala dan kepuasan.** Ketika pekerjaan benar-benar berhenti, pelapor dapat mencentang **Saya tidak bisa melanjutkan pekerjaan**. Hanya saat itu nama profil ikut dicantumkan di laporan. Setiap laporan memiliki referensi untuk mencari akun melalui **Lihat akun**. Pengguna yang berwenang mengelola akun dapat melihat nama profil saat membuka hasil pencarian. Dari **Ringkasan**, pilih **Terhambat** untuk memfilter laporan ini. Admin menjawab dan menutup laporan. Pelapor bisa memberi satu nilai dari 1 hingga 5. **Kepuasan** menampilkan sebaran nilai, jumlah responden per laporan dan median waktu respons. Ini mengukur pengalaman bantuan yang dinilai, bukan kepuasan seluruh pengguna aplikasi.
+
+**Perawatan.** Ringkasan diperbarui setiap menit selama halaman terlihat. Nilai sesi menghitung sesi yang belum kedaluwarsa, termasuk beberapa sesi satu orang. **Layanan → Lengkapi cadangan** hanya tersedia saat ada ruang yang belum memiliki salinan hari ini menurut UTC. Ketik `CADANGKAN` lalu pilih **Jalankan pencadangan**. Tindakan ini dibatasi sekali per menit, tidak menimpa cadangan harian yang sudah ada dan tidak memulihkan data ke ruang. Status konfigurasi tidak menguji penyedia eksternal. Perbaikan kode dan pengaturan rahasia tetap dilakukan melalui rilis terpisah.
+
+**Suara.** Ikon lonceng pengelola membuka **Suara laporan**. Anggota dapat membuka **Pengaturan → Notifikasi → Atur notifikasi**. Pilih **Tetes** atau **Ketuk**, geser volume, pilih **Coba suara** dan simpan. Suara bersifat pilihan per akun, ruang dan peramban. Jam tenang tetap berlaku. Panel admin memberi tanda bila pemeriksaan menemukan laporan terbuka baru dan tab aktif. Di ruang kerja, suara mengikuti pembaruan yang tidak dibisukan setelah ada interaksi pada tab aktif.
+
+**Kembali bekerja.** Untuk berpindah ke ruang sendiri, gunakan **Ruang kerja saya**. Buka menu akun lalu **Kembali ke pusat admin** untuk kembali. Memuat ulang halaman dengan akun admin juga membuka pusat admin. Akun biasa yang membuka alamat admin diarahkan ke Beranda. Server memeriksa kewenangan secara mandiri.
 
 Hak admin situs tidak memberi akses ke isi proyek, kredensial atau isi cadangan. Alih kepemilikan ruang tidak memindahkan penunjukan admin situs. Jika alamat email admin berubah, salin ulang referensi akun. Untuk mencabut atau mengganti penunjukan, hapus atau ganti nilai `TEAMOUR_SITE_ADMIN_ID` lalu terbitkan ulang.
 

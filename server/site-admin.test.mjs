@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { randomBytes } from 'node:crypto'
 import test from 'node:test'
 import { testStore } from './cloud-fixture.mjs'
+import { createCloudStore } from './cloud-store.mjs'
 import { createCloudApp } from './cloud.mjs'
 
 const origin = 'https://teamour.example.org'
@@ -36,6 +37,7 @@ async function fixture(t) {
       const response = await app(request)
       assert.equal(response.status, status, request.method + ' ' + route)
       assert.match(response.headers.get('cache-control'), /no-store/)
+      if (status === 429) assert.equal(response.headers.get('retry-after'), '60')
       if (response.headers.has('set-cookie')) {
         cookie = response.headers.get('set-cookie').split(';')[0]
         privateValues.add(cookie.split('=')[1])
@@ -69,7 +71,7 @@ async function fixture(t) {
     for (const value of privateValues) assert.ok(!text.includes(value), 'Data privat masuk ke ringkasan')
     assert.ok(!/"(?:email|name|users|projects|token|siteReference|serviceId|password)":/i.test(text))
   }
-  return { device, owner, verify, env, checkPrivacy, privateValues }
+  return { db, device, owner, verify, env, checkPrivacy, privateValues }
 }
 
 test('Hanya akun terverifikasi yang ditunjuk dapat mengelola pendaftaran lintas ruang', async (t) => {
@@ -219,7 +221,7 @@ test('Peralihan pemilik ruang tidak memindahkan peran admin situs', async (t) =>
 })
 
 test('Admin situs mengelola akses dan menjawab laporan khusus tanpa membaca ruang atau tiket tim', async (t) => {
-  const { owner, env, device } = await fixture(t)
+  const { db, owner, env, device, checkPrivacy, privateValues } = await fixture(t)
   const { api, userId, siteReference } = await owner('Yani')
   const member = await owner('Andi')
   env.TEAMOUR_SITE_ADMIN_ID = siteReference
@@ -228,21 +230,48 @@ test('Admin situs mengelola akses dan menjawab laporan khusus tanpa membaca ruan
   await member.api('site-accounts/list', request, 403)
   await member.api('site-audit', undefined, 403)
   await member.api('site-inbox/list', request, 403)
-  await member.api('site-support', {
-    ...request,
-    category: 'Akun',
-    message: 'Saya ingin mengakhiri semua sesi.',
-  })
+  const message = 'Saya ingin mengakhiri semua sesi.'
+  privateValues.add(message)
+  await member.api('site-support', { ...request, category: 'Akun', message, blocked: true })
+  // Simulate a previous installation whose support table predates rating timestamps.
+  await db.pool.query('ALTER TABLE teamour_private.site_support DROP COLUMN rated_at')
+  await createCloudStore(db.pool).init()
   assert.equal((await api('site-support/list', { userId })).total, 0)
-  assert.equal((await api('site-admin')).stats.siteTickets, 1)
+  const initial = await api('site-admin')
+  checkPrivacy(initial)
+  assert.equal(initial.stats.siteTickets, 1)
+  assert.equal(initial.support.pending, 1)
+  assert.equal(initial.support.blocked, 1)
+  assert.equal(initial.support.average, null)
+  assert.equal(initial.support.rated, 0)
   const {
     rows: [ticket],
-  } = await api('site-inbox/list', { userId, closed: false })
+  } = await api('site-inbox/list', { userId, closed: false, blockedOnly: true })
   assert.equal(ticket.category, 'Akun')
+  assert.equal(ticket.sender, member.user.name)
+  assert.equal(ticket.rating, null)
+  assert.equal(ticket.at, initial.support.oldestAt)
+  assert.ok(!JSON.stringify(ticket).includes(member.user.email))
   const reply = 'Kami akan mengakhiri semua sesi Anda.'
+  privateValues.add(reply)
+  const vote = { ...request, id: ticket.id, rating: 5 }
+  await member.api('site-support', vote, 409)
   await member.api('site-inbox', { ...request, id: ticket.id, reply }, 403)
   await api('site-inbox', { userId, id: ticket.id, reply })
   assert.equal((await member.api('site-support/list', request)).rows[0].reply, reply)
+  await api('site-support', { ...vote, userId }, 404)
+  assert.deepEqual(await member.api('site-support', vote), { ok: true })
+  await member.api('site-support', { ...vote, rating: 1 }, 409)
+  const answered = await api('site-admin')
+  checkPrivacy(answered)
+  assert.equal(answered.support.blocked, 0)
+  assert.equal(answered.support.pending, 0)
+  assert.equal(answered.support.closed, 1)
+  assert.equal(answered.support.rated, 1)
+  assert.equal(answered.support.average, 5)
+  assert.deepEqual(answered.support.distribution, [0, 0, 0, 0, 1])
+  assert.equal(answered.support.oldestAt, null)
+  assert.ok(Number.isFinite(answered.support.medianMinutes))
   const users = await api('site-accounts/list', { userId, offset: 0, query: '' })
   assert.equal(users.total, 2)
   const other = users.rows.find((r) => !r.self)
@@ -271,4 +300,55 @@ test('Admin situs mengelola akses dan menjawab laporan khusus tanpa membaca ruan
     ['restore', 'suspend', 'logout'],
   )
   assert.equal((await api('site-admin')).stats.siteTickets, 0)
+})
+
+test('Cadangan manual memerlukan konfirmasi admin dan hanya melengkapi hari UTC yang belum tersimpan', async (t) => {
+  const { db, owner, env, device } = await fixture(t)
+  const { api, userId, siteReference, user } = await owner('Karina')
+  const other = await owner('Agus')
+  env.TEAMOUR_SITE_ADMIN_ID = siteReference
+  const action = { userId, confirm: 'CADANGKAN' }
+  const workspace = await db.store.findEmail(user.email)
+  const otherWorkspace = await db.store.findEmail(other.user.email)
+  const savedAt = async () =>
+    (
+      await db.pool.query('SELECT saved_at FROM teamour_private.backups WHERE workspace_id = $1', [
+        workspace,
+      ])
+    ).rows[0].saved_at
+  const original = await savedAt()
+  await db.pool.query('UPDATE teamour_private.backups SET day = day - 1 WHERE workspace_id = $1', [
+    otherWorkspace,
+  ])
+  await api('site-maintenance', undefined, 404)
+  await device()('site-maintenance', action, 401)
+  await other.api('site-maintenance', { ...action, userId: other.userId }, 403)
+  await api('site-maintenance', action, 403, { origin: 'https://lain.example.org' })
+  await api('site-maintenance', { ...action, userId: other.userId }, 409)
+  await api('site-maintenance', { ...action, confirm: 'YA' }, 400)
+  assert.equal((await api('site-admin')).stats.backedUpToday, 1)
+  assert.deepEqual(await api('site-maintenance', action), { saved: 1 })
+  assert.equal((await api('site-admin')).stats.backedUpToday, 2)
+  await api('site-maintenance', action, 429)
+  const expire = () =>
+    db.pool.query("UPDATE teamour_private.throttle SET expires_at = expires_at - interval '61 seconds'")
+  await expire()
+  assert.deepEqual(await api('site-maintenance', action), { saved: 0 })
+  assert.deepEqual(await savedAt(), original)
+
+  // A session revoked between initial authorization and the transaction must not trigger a backup.
+  await expire()
+  await db.pool.query('UPDATE teamour_private.backups SET day = day - 2 WHERE workspace_id = $1', [
+    otherWorkspace,
+  ])
+  const backup = db.store.siteBackup
+  t.mock.method(db.store, 'siteBackup', async (options) => {
+    await db.store.mutate(workspace, async (record) => {
+      record.runtime.sessions = []
+      return { record }
+    })
+    return backup(options)
+  })
+  await api('site-maintenance', action, 401)
+  assert.equal((await db.store.siteStats()).backedUpToday, 1)
 })
