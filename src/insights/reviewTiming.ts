@@ -2,6 +2,7 @@ import { effectiveReviewer, today, type Evidence, type Project, type Task } from
 import { readyToday } from '../work/schedule'
 import { evidenceQueue } from '../work/workflow'
 import { actionDue } from './engine'
+import { pendingRequirements } from './decisionImpact'
 
 export function elapsed(ms: number) {
   const minutes = Math.floor(ms / 60_000)
@@ -39,18 +40,23 @@ export function reviewTiming(
   const middle = Math.floor(times.length / 2)
   const median = times.length ? (times[middle] + times[times.length - 1 - middle]) / 2 : undefined
 
-  // A decision releases a task only when it resolves its last dependency or unfinished child.
-  const missing = new Map<string, Set<string>>()
-  for (const task of scoped) {
-    missing.set(task.id, new Set(task.deps.filter((id) => byId.get(id)?.status !== 'Terverifikasi')))
-  }
-  for (const task of scoped) {
-    if (task.parentId && task.status !== 'Terverifikasi') missing.get(task.parentId)?.add(task.id)
-  }
+  const missing = pendingRequirements(scoped)
+  const pending = new Map(
+    latest
+      .filter((item) => item.status === 'Menunggu' && byId.get(item.taskId)?.status === 'Ditinjau')
+      .map((item) => [item.taskId, item]),
+  )
+  const joint: { task: Task; items: Evidence[] }[] = []
   const released = new Map<string, Task[]>()
   for (const task of scoped) {
     const blockers = missing.get(task.id)!
-    if (archived || blockers.size !== 1 || !readyToday(task, [], project)) continue
+    if (archived || !blockers.size || !readyToday(task, [], project)) continue
+    if (blockers.size > 1) {
+      const ids = [...blockers]
+      if (ids.every((id) => pending.has(id)))
+        joint.push({ task, items: ids.map((id) => pending.get(id)!) })
+      continue
+    }
     const [id] = blockers
     const list = released.get(id) ?? []
     list.push(task)
@@ -78,5 +84,6 @@ export function reviewTiming(
         b.next.length - a.next.length ||
         (b.duration ?? -1) - (a.duration ?? -1),
     )
-  return { history, median, queue }
+  joint.sort((a, b) => a.task.due.localeCompare(b.task.due) || a.items.length - b.items.length)
+  return { history, median, queue, joint }
 }

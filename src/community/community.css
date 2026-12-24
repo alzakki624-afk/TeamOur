@@ -1371,7 +1371,7 @@
     font-size: var(--label);
   }
 }
-@container community (width < 21rem) {
+@container community (width < max(310px, 21rem)) {
   .cm-roster-tools .cm-team-search {
     flex-basis: 100%;
   }

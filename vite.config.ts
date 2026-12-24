@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -6,6 +7,13 @@ export default defineConfig(({ mode }) => ({
     react(),
     {
       name: 'teamour-cloud',
+      generateBundle() {
+        this.emitFile({
+          type: 'asset',
+          fileName: 'licenses/TeamOur.txt',
+          source: readFileSync(new URL('./LICENSE', import.meta.url), 'utf8'),
+        })
+      },
       transformIndexHtml() {
         if (mode === 'cloud')
           return [

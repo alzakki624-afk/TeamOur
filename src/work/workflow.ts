@@ -440,10 +440,23 @@ export function setRevisionHours(s: Session, task: Task, hours?: number) {
 
 export function submitEvidence(
   s: Session,
-  task: Task,
+  snapshot: Task,
   data: Pick<Evidence, 'type' | 'url' | 'description' | 'attachment' | 'attachments' | 'criteria'>,
   evidenceId = uid(),
 ) {
+  const task = s.db.tasks.find((t) => t.id === snapshot.id && t.projectId === snapshot.projectId)
+  if (
+    !task ||
+    task.updated !== snapshot.updated ||
+    task.reviewer !== snapshot.reviewer ||
+    task.assignee !== snapshot.assignee ||
+    task.status !== snapshot.status
+  )
+    return reject(s, 'Tugas sudah berubah. Buka kembali tugas sebelum mengirim bukti.')
+  if (
+    s.db.evidence.some((e) => e.id === evidenceId || (e.taskId === task.id && e.status === 'Menunggu'))
+  )
+    return reject(s, 'Kiriman sudah ada. Periksa versi terbaru di Bukti.')
   if (!canWork(s, task) || isLocked(task)) return reject(s, 'Bukti tidak bisa dikirim untuk tugas ini.')
   if (s.me.id !== task.assignee)
     return reject(s, 'Hanya penanggung jawab tugas yang dapat mengirim bukti.')
@@ -510,7 +523,7 @@ export function review(
   if (
     !active ||
     !current ||
-    s.db.evidence.some((e) => e.taskId === active.id && e.at > current.at) ||
+    latestSubmission(s.db.evidence, active.id)?.id !== current.id ||
     !canReview(s, active, current)
   )
     return reject(s, 'Hanya peninjau yang ditunjuk selain pengirim yang dapat memutuskan.')

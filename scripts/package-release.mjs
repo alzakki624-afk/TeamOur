@@ -35,7 +35,8 @@ writeFileSync(join(out, 'SHA256SUMS.txt'), hash + '  ' + archive + '\n')
 
 // Bundle shared TypeScript before installation in node_modules.
 for (const [path, content] of Object.entries(entries)) {
-  if (!path.startsWith('dist/') && !['SERVER-LICENSES.txt', 'env.example'].includes(path)) continue
+  if (!path.startsWith('dist/') && !['LICENSE', 'SERVER-LICENSES.txt', 'env.example'].includes(path))
+    continue
   const target = join(npm, path)
   mkdirSync(dirname(target), { recursive: true })
   writeFileSync(target, content)
@@ -56,12 +57,12 @@ const pkg = {
   description: 'Server mandiri TeamOur untuk penugasan, pemeriksaan bukti dan pelacakan progres tim.',
   private: true,
   homepage: 'https://alzakki624-afk.github.io/TeamOur/',
-  license: 'UNLICENSED',
+  license: manifest.license,
   type: 'module',
   engines: { node: '>=24.4.0 <25' },
   bin: { teamour: 'server/main.mjs' },
   exports: './server/main.mjs',
-  files: ['server/main.mjs', 'dist', 'env.example', 'SERVER-LICENSES.txt'],
+  files: ['server/main.mjs', 'dist', 'env.example', 'LICENSE', 'SERVER-LICENSES.txt'],
   dependencies: manifest.dependencies,
 }
 writeFileSync(join(npm, 'package.json'), JSON.stringify(pkg, null, 2) + '\n')
@@ -71,6 +72,10 @@ writeFileSync(
     '# TeamOur ' + version,
     '',
     pkg.description,
+    '',
+    '[Vercel (kerja tim)](https://teamour.vercel.app/) · [GitHub Pages (latihan lokal)](' +
+      pkg.homepage +
+      ')',
     '',
     'Paket ini hanya untuk instalasi lokal. Gunakan Node.js 24.4 atau versi lebih baru dalam lini 24.',
     'Setelah memasang paket, jalankan `npx --no-install teamour` di terminal privat.',

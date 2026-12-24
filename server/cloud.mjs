@@ -290,7 +290,7 @@ export function createCloudApp({
   const signupLimit =
     env.TEAMOUR_SIGNUPS_PER_HOUR?.trim() === '0' ? 0 : envLimit(env.TEAMOUR_SIGNUPS_PER_HOUR, 60, 2000)
   const previewDisabled = env.VERCEL_ENV === 'preview' && env.TEAMOUR_ALLOW_PREVIEW !== '1'
-  function pushConfig(origin) {
+  async function pushConfig(origin) {
     const contact =
       env.TEAMOUR_PUSH_CONTACT?.trim() ||
       (env.GMAIL_USER?.trim() ? 'mailto:' + env.GMAIL_USER.trim() : origin)

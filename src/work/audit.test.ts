@@ -73,6 +73,16 @@ function proof() {
   return { db, project, task: db.tasks[0], item: db.evidence[0] }
 }
 describe('Ketepatan keputusan dan peran proyek', () => {
+  it('tidak menggandakan bukti dari formulir lama atau mengubah keputusan versi lain', () => {
+    const { db, task, item } = proof()
+    const sender = session(db, task.assignee)
+    const stale: Task = { ...task, status: 'Dikerjakan', progress: 30 }
+    expect(submitEvidence(sender, stale, item)).toBe(false)
+    expect(db.evidence).toHaveLength(1)
+    db.evidence.unshift({ ...item, id: 'newer' })
+    expect(review(session(db, 'andi'), task, item, undefined, ['A', 'B'])).toBe(false)
+    expect(task.status).toBe('Ditinjau')
+  })
   it('mengunci keanggotaan pengganti hanya selama delegasi aktif', () => {
     const { db, task, item } = proof()
     task.delegation = { evidenceId: item.id, by: 'andi', to: 'eka', until: today(1), reason: 'Bantuan' }

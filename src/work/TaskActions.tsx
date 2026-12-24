@@ -1,4 +1,15 @@
-import { Ban, CodeXml, FileCheck, FileText, Image, PenTool, Rocket } from 'lucide-react'
+import {
+  Ban,
+  Circle,
+  CircleCheck,
+  CodeXml,
+  FileCheck,
+  FileText,
+  Image,
+  PenTool,
+  Rocket,
+} from 'lucide-react'
+import './decision.css'
 import { useState, useRef, type FormEvent } from 'react'
 import { afterSave } from '../shared'
 import { useApp } from '../app'
@@ -79,6 +90,14 @@ function EvidenceForm({ task, cancel, close, sent }: ActionProps) {
   }
   const latest = latestSubmission(app.db.evidence, task.id)
   const revision = latest?.status === 'Perlu revisi' ? latest : undefined
+  const checks = [
+    { label: 'Bukti', ok: !busy && (url.trim() ? !validateLink(url.trim()) : !!attachment) },
+    { label: 'Deskripsi', ok: !!description.trim() },
+    ...(task.criteria?.length
+      ? [{ label: 'Syarat', ok: task.criteria.every((c) => criteria.includes(c)) }]
+      : []),
+  ]
+  const complete = checks.filter((c) => c.ok).length
   return (
     <Sheet
       title="Kirim bukti"
@@ -96,9 +115,31 @@ function EvidenceForm({ task, cancel, close, sent }: ActionProps) {
         {autosave.banner}
         <h3>{task.title}</h3>
         <p className="small muted">
-          Peninjau {app.db.users.find((u) => u.id === task.reviewer)?.name}. Gunakan tautan, lampiran,
-          atau keduanya. Setelah dikirim, progres menjadi 100% dan tugas dikunci untuk ditinjau.
+          Peninjau {app.db.users.find((u) => u.id === task.reviewer)?.name}. Kirim tautan atau lampiran.
+          Tugas dikunci saat ditinjau. Progres proyek menunggu persetujuan.
         </p>
+        <div className="proof-check small" role="status" aria-atomic="true">
+          <strong>
+            {busy
+              ? 'Membaca lampiran'
+              : complete === checks.length
+                ? 'Siap dikirim'
+                : complete + ' dari ' + checks.length + ' lengkap'}
+          </strong>
+          {checks.map(({ label, ok }) => (
+            <span key={label} className={ok ? 'check-ready' : 'muted'}>
+              {ok ? <CircleCheck size={15} aria-hidden /> : <Circle size={15} aria-hidden />}
+              <span className="sr-only">{ok ? 'Lengkap' : 'Belum lengkap'} </span>
+              {label}
+            </span>
+          ))}
+        </div>
+        {revision?.url && revision.url === url.trim() && (
+          <p className="wk-note">
+            Tautan sama dengan versi sebelumnya. Pastikan revisi sudah tersimpan dan peninjau dapat
+            membuka versi terbaru.
+          </p>
+        )}
         {revision && (
           <p className="wk-note">
             <strong>Catatan revisi</strong>

@@ -71,6 +71,7 @@ test('Chat memakai rahasia server dan membatasi enam permintaan per menit tanpa 
   const denied = await send(env)
   assert.equal(denied.status, 429)
   assert.ok(Number(denied.headers.get('Retry-After')) > 0)
+  assert.equal(denied.headers.get('Access-Control-Expose-Headers'), 'Retry-After')
   assert.ok((await denied.json()).retryAt > Date.now())
   assert.equal(run.mock.calls.length, 12)
   assert.doesNotMatch(
@@ -80,11 +81,22 @@ test('Chat memakai rahasia server dan membatasi enam permintaan per menit tanpa 
 })
 
 test('Status gerbang memisahkan konfigurasi dan ketersediaan tanpa memakai kuota', async () => {
-  const health = (env) =>
-    worker.fetch(new Request('https://example.invalid/api/health', { headers: { Origin: origin } }), env)
+  const health = (env, from = origin) =>
+    worker.fetch(new Request('https://example.invalid/api/health', { headers: { Origin: from } }), env)
   const empty = await health({})
   assert.deepEqual(await empty.json(), { ok: true, chat: false })
   assert.equal(empty.headers.get('access-control-allow-origin'), origin)
+  for (const from of ['http://localhost:5173', 'http://127.0.0.1:5195']) {
+    assert.equal((await health({}, from)).headers.get('access-control-allow-origin'), from)
+    assert.equal(
+      (await send({}, undefined, from, 'OPTIONS')).headers.get('access-control-allow-origin'),
+      from,
+    )
+  }
+  assert.equal(
+    (await health({}, 'https://example.org')).headers.has('access-control-allow-origin'),
+    false,
+  )
   assert.deepEqual(await (await health({ DB: {}, DATTIO_API_KEY: 'unit-fixture' })).json(), {
     ok: true,
     chat: true,

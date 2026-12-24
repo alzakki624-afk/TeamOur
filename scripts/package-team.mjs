@@ -46,6 +46,7 @@ function source(name) {
   }
 }
 source('server/main.mjs')
+add('LICENSE', fromRoot('LICENSE'))
 for (const name of ['check.mjs', 'maintenance.mjs', 'env.example'])
   add(name, fromRoot('server/package/' + name))
 
@@ -58,6 +59,7 @@ const lock = JSON.parse(fromRoot('package-lock.json')).packages
 const manifest = {
   name: 'teamour-private',
   version: lock[''].version,
+  license: lock[''].license,
   private: true,
   type: 'module',
   engines: { node: '>=24' },
@@ -72,6 +74,7 @@ const packages = {
   '': {
     name: manifest.name,
     version: manifest.version,
+    license: manifest.license,
     engines: manifest.engines,
     dependencies: manifest.dependencies,
   },
@@ -120,8 +123,16 @@ for (const name of readdirSync(built, { recursive: true })) {
     continue
   add('dist/' + relative, read(path.join(built, name)))
 }
-for (const name of ['index.html', 'teamour-notices.js', 'licenses/NOTICE.txt', 'mark.svg'])
+for (const name of [
+  'index.html',
+  'teamour-notices.js',
+  'licenses/NOTICE.txt',
+  'licenses/TeamOur.txt',
+  'mark.svg',
+])
   if (!files['dist/' + name]) throw Error('Berkas aplikasi belum lengkap ' + name)
+if (!Buffer.from(files['dist/licenses/TeamOur.txt']).equals(files.LICENSE))
+  throw Error('Lisensi aplikasi berbeda dari lisensi paket. Bangun ulang aplikasi.')
 const readPage = (name) => Buffer.from(files['dist/' + name]).toString('utf8')
 if (isCloudBuild(readPage('index.html'), readPage))
   throw Error('Bangun versi mandiri dengan npm run build sebelum membuat paket privat.')

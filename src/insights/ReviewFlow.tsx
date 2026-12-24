@@ -17,7 +17,9 @@ export function ReviewFlow({ project, onClose }: { project: Project; onClose: ()
     const timer = window.setInterval(() => setNow(Date.now()), 60_000)
     return () => window.clearInterval(timer)
   }, [])
-  const { history, median, queue } = reviewTiming(project, tasks, db.evidence, !!db.archived, now)
+  const { history, median, queue, joint } = reviewTiming(project, tasks, db.evidence, !!db.archived, now)
+  const [groupLimit, setGroupLimit] = useState(4)
+  const pending = new Map(queue.map((row) => [row.item.id, row]))
   const name = eventActors(db)
   const writable = !db.archived && isWritable(project)
   function show(item: Evidence) {
@@ -36,6 +38,44 @@ export function ReviewFlow({ project, onClose }: { project: Project; onClose: ()
           {history.length} keputusan terukur · {queue.length} kiriman menunggu
         </span>
       </div>
+      {joint.length > 0 && (
+        <details className="ins-history-list">
+          <summary>Menunggu beberapa keputusan ({joint.length})</summary>
+          <div className="stack">
+            <p className="small muted">
+              Setiap tugas di bawah ini siap dilanjutkan bila semua bukti terkait disetujui. Periksa tiap
+              versi secara terpisah.
+            </p>
+            {joint.slice(0, groupLimit).map(({ task, items }) => (
+              <section key={task.id} className="stack">
+                <h3>{task.title}</h3>
+                <small>
+                  Tenggat {dateLabel(task.due)} · {items.length} tinjauan
+                </small>
+                {items.map((item) => {
+                  const row = pending.get(item.id)!
+                  return (
+                    <button key={item.id} className="ins-plan" onClick={() => show(item)}>
+                      <span>
+                        <strong>{row.task.title}</strong>
+                        <small>
+                          {row.reviewer === me.id ? 'Giliran Anda' : 'Peninjau ' + name(row.reviewer)}
+                        </small>
+                      </span>
+                      <ChevronRight aria-hidden />
+                    </button>
+                  )
+                })}
+              </section>
+            ))}
+            {joint.length > groupLimit && (
+              <button className="btn" onClick={() => setGroupLimit(groupLimit + 4)}>
+                Lihat tugas lainnya
+              </button>
+            )}
+          </div>
+        </details>
+      )}
       {queue.length > 0 && (
         <>
           <h3>{writable ? 'Perlu ditinjau' : 'Kiriman tertunda'}</h3>

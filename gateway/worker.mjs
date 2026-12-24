@@ -48,26 +48,25 @@ export default {
     const url = new URL(req.url)
     if (req.method === 'GET' && url.pathname === '/') return Response.redirect(home, 302)
     const origin = req.headers.get('Origin')
+    const allowed =
+      [new URL(home).origin, url.origin].includes(origin) ||
+      /^https?:\/\/(localhost|127\.0\.0\.1):5(173|195)$/.test(origin)
     const headers = {
       'Cache-Control': 'no-store',
       Vary: 'Origin',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, X-TeamOur',
+      'Access-Control-Expose-Headers': 'Retry-After',
       'Access-Control-Max-Age': '600',
     }
     const reply = (obj, status = 200) => Response.json(obj, { status, headers })
     if (url.pathname === '/api/health' && (req.method === 'GET' || req.method === 'OPTIONS')) {
-      if (origin && [new URL(home).origin, url.origin].includes(origin))
-        headers['Access-Control-Allow-Origin'] = origin
+      if (allowed) headers['Access-Control-Allow-Origin'] = origin
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
       return reply({ ok: true, chat: Boolean(env.DATTIO_API_KEY && env.DB) })
     }
     if (url.pathname !== '/api/chat') return reply({ error: 'Halaman tidak tersedia.' }, 404)
-    if (
-      ![new URL(home).origin, url.origin].includes(origin) &&
-      !/^https?:\/\/(localhost|127\.0\.0\.1):5(173|195)$/.test(origin)
-    )
-      return reply({ error: 'Buka asisten dari TeamOur.' }, 403)
+    if (!allowed) return reply({ error: 'Buka asisten dari TeamOur.' }, 403)
     headers['Access-Control-Allow-Origin'] = origin
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers })
     if (

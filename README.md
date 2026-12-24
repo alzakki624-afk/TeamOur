@@ -1,8 +1,14 @@
 # TeamOur
 
+**Sistem Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja**
+
+TeamOur dibaca **TIMUR**, singkatan dari *Teknologi Inovasi Mahasiswa UIN-Suska Riau*.
+
 > AXIS 2026 | Frontend Development Competition | GALAKSI 2026
 
-[Buka TeamOur di Vercel](https://teamour.vercel.app/) · [Coba dengan dua akun](#5-alur-pengguna) · [Penjelasan sistem](docs/PENJELASAN-SISTEM.md) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
+**[Vercel · Kerja tim](https://teamour.vercel.app/)** &nbsp; · &nbsp; **[GitHub Pages · Latihan lokal](https://alzakki624-afk.github.io/TeamOur/)**
+
+[Coba dengan dua akun](#5-alur-pengguna) · [Penjelasan sistem](docs/PENJELASAN-SISTEM.md) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
 
 | Identitas karya | Keterangan |
 | --- | --- |
@@ -25,12 +31,25 @@ Pemilik usaha, pengurus organisasi, kelompok belajar dan tim umum dapat membagi 
 
 ## 3. Fitur Utama
 
+**Kapan pekerjaan berikutnya boleh dimulai?** Di TeamOur, pelaksana melihat apa yang kurang sebelum mengirim hasil. Peninjau dapat memeriksa akibat keputusannya. Koordinator dapat membedakan pekerjaan yang tinggal menunggu satu persetujuan dari pekerjaan yang membutuhkan beberapa keputusan.
+
+| Pertanyaan | Langkah di aplikasi | Hasil yang terlihat |
+| --- | --- | --- |
+| Apakah bukti sudah lengkap? | **Tugas saya → Kirim bukti** | Daftar periksa berubah saat deskripsi, tautan atau berkas dan syarat yang diminta diisi. Saat revisi memakai tautan lama, pelaksana mendapat pengingat untuk mengecek pembaruan. |
+| Apa yang berubah jika saya setuju? | **Bukti → Menunggu → Setujui bukti** | Pratinjau menunjukkan persentase sebelum dan sesudah serta tugas lanjutan, pelaksana dan syarat yang tersisa. Pilih **Batal** untuk memeriksa ulang. |
+| Siapa yang perlu memutuskan bersama? | **Laporan → Waktu tinjauan** | Bagian **Menunggu beberapa keputusan** mengelompokkan bukti menurut tugas yang menunggu. Buka setiap versi dari kelompok untuk memeriksa hasilnya. |
+| Siapa yang bisa mengambil alih? | **Risiko** dan **Beban tim** | Telusuri dampak keterlambatan ke tugas lain. Bandingkan sisa jam anggota dan simulasikan perpindahan sebelum menerapkannya. |
+
+[Contoh tiga tugas dan dua peninjauan](docs/PENJELASAN-SISTEM.md#ketika-satu-keputusan-belum-cukup) · [Cara perhitungan](docs/PENJELASAN-SISTEM.md#cara-membaca-angka)
+
+### Peta fitur dan peran
+
 | No. | Fitur | Peran pengguna | Keterangan |
 | --- | --- | --- | --- |
 | 1 | Beranda dan navigasi | Semua pengguna | Pilih proyek untuk melihat progres, tindakan mendesak dan aktivitas. Di ponsel, menu tambahan tersedia di **Lainnya**. |
 | 2 | Pencarian dan filter | Semua pengguna | Cari tugas, bukti, diskusi dan risiko dengan `Ctrl+K` atau `⌘+K`. Saring hasil dan buka rincian yang sesuai. |
 | 3 | Ruang kerja | Pemilik | Pilih jenis ruang, atur anggota, peran, keterampilan dan jam tersedia. Ruang usaha dan organisasi dapat dibuat tanpa data kampus. |
-| 4 | Proyek dan papan | Pemilik, pengelola | Tetapkan tim, jadwal, pelaksana, peninjau, subtugas dan prasyarat. Pantau setiap tahap pada papan. |
+| 4 | Proyek dan papan | Anggota aktif dapat membuat proyek | Dalam proyek yang Anda kelola, tetapkan tim, jadwal, pelaksana, peninjau, subtugas dan prasyarat. Pantau setiap tahap pada papan. |
 | 5 | Tugas saya dan diskusi | Pelaksana | Mulai tugas, perbarui progres, laporkan hambatan, tanyakan kebutuhan dan kirim bukti. |
 | 6 | Tinjauan bukti | Peninjau | Bandingkan versi, minta revisi dengan alasan, atau setujui kiriman. Tugas terkait dapat dimulai setelah semua syarat terpenuhi. |
 | 7 | Beban tim | Pengelola | Bandingkan kebutuhan jam kerja dengan ketersediaan. Simulasikan perpindahan tugas sebelum menerapkannya. |
@@ -39,8 +58,11 @@ Pemilik usaha, pengurus organisasi, kelompok belajar dan tim umum dapat membagi 
 | 10 | Alat kerja | Tim proyek | Gunakan [30 alat sesuai kebutuhan](docs/PENJELASAN-SISTEM.md#30-alat-kerja), misalnya untuk membagi dana, menilai kapasitas atau meninjau hasil belajar. |
 | 11 | Asisten dan Smart Knowledge | Semua pengguna | Temukan petunjuk dan periksa proyek secara lokal. Percakapan daring dan analisis lampiran memerlukan layanan yang dikonfigurasi. |
 | 12 | Notifikasi, profil dan pengaturan | Semua pengguna | Buka pemberitahuan dari ikon lonceng, ubah profil dan atur ukuran teks, tampilan, navigasi serta cadangan. |
+| 13 | Rencana dan serah terima | Pengelola dan tim proyek | Bandingkan pelaksanaan dengan rencana tersimpan, salin ringkasan giliran dan kumpulkan bukti yang disetujui untuk penerima. |
+| 14 | Akses lintas ruang | Anggota layanan bersama | Terima undangan dengan akun yang sama. Pilih ruang tujuan sebelum membuka atau membuat proyek. |
+| 15 | Bantuan dan administrasi | Pelapor dan admin situs | Laporkan kendala, ikuti tanggapan dan nilai bantuan. Admin situs memantau gangguan dan akses akun secara terpisah dari pekerjaan tim. |
 
-[Pelajari cara menghitung progres](docs/PENJELASAN-SISTEM.md#cara-membaca-angka) · [Lihat batas hak akses](docs/PENJELASAN-SISTEM.md#data-dan-hak-akses) · [Lihat tampilan desktop dan ponsel](docs/PENJELASAN-SISTEM.md#desain-layar)
+[Lihat batas hak akses](docs/PENJELASAN-SISTEM.md#data-dan-hak-akses) · [Lihat tampilan desktop dan ponsel](docs/PENJELASAN-SISTEM.md#desain-layar)
 
 ## 4. Teknologi yang Digunakan
 
@@ -56,23 +78,23 @@ Pemilik usaha, pengurus organisasi, kelompok belajar dan tim umum dapat membagi 
 
 **Tujuan uji** adalah memastikan petugas cetak dapat mulai setelah denah disetujui. Siapkan dua alamat email berbeda dan dua perangkat atau dua profil peramban agar sesi pemilik dan pelaksana terpisah. Gunakan data latihan.
 
-1. **Pemilik membuat ruang.** Saat pendaftaran dibuka, pilih [Daftar di Vercel](https://teamour.vercel.app/#/daftar). Isi nama, ruang **Panitia Pameran**, jenis **Organisasi**, jam kerja, email dan kata sandi sedikitnya 12 karakter. Pilih **Buat ruang kerja**. Buka **Profil saya → Verifikasi email** dan ikuti tautan yang diterima.
+1. **Pemilik membuat ruang.** Saat pendaftaran dibuka, di Vercel pilih **Daftar**. Isi nama, ruang **Panitia Pameran**, jenis **Organisasi**, jam kerja, email dan kata sandi sedikitnya 12 karakter. Pilih **Buat ruang kerja**. Buka **Profil saya → Verifikasi email** dan ikuti tautan yang diterima.
 2. **Pemilik menambahkan Citra.** Buka **Ruang kerja → Tambah anggota**. Jika Citra sudah punya akun, pilih **Undang pengguna TeamOur** dan ketik emailnya. Jika belum, pilih **Daftarkan anggota baru** dan isi nama serta emailnya. Pilih peran **Anggota**, lalu **Lanjut ke undangan**. Pilih **Kirim undangan lewat email** setelah verifikasi email pemilik, atau **Buat tautan** dan bagikan secara pribadi.
-3. **Citra bergabung.** Buka undangan di peramban kedua atau pilih [Gabung tim](https://teamour.vercel.app/#/gabung) dan tempel tautan. Pengguna baru memilih **Daftar dan bergabung** dengan sandi yang dibuat sendiri. Pengguna terdaftar memakai email terverifikasi dan sandi lama. Jika sudah masuk, buka **Akun saya → Ruang & undangan**, periksa nama pemilik serta peran, lalu pilih **Terima undangan**. Undangan berlaku sekali selama 24 jam. Tidak ada ruang tambahan yang dibuat saat bergabung.
+3. **Citra bergabung.** Buka undangan di peramban kedua atau pilih **Gabung tim** dan tempel tautan. Pengguna baru memilih **Daftar dan bergabung** dengan sandi yang dibuat sendiri. Pengguna terdaftar memakai email terverifikasi dan sandi lama. Jika sudah masuk, buka **Akun saya → Ruang & undangan**, periksa nama pemilik serta peran, lalu pilih **Terima undangan**. Undangan berlaku sekali selama 24 jam. Tidak ada ruang tambahan yang dibuat saat bergabung.
 4. **Pemilik membagikan proyek.** Di **Proyek → Buat proyek**, pilih **Proyek kosong**. Beri nama **Pameran Kampus**, pilih status **Aktif** dan tentukan rentang hari ini sampai pekan depan. Di **Tim**, sertakan pemilik dan Citra lalu **Simpan proyek**. Citra kini dapat membuka proyek dari akunnya.
 5. **Pemilik menyusun dua tugas.** Di **Papan → Buat tugas**, buat **Susun denah** untuk Citra mulai hari ini. Di **Bukti dan tinjauan**, aktifkan **Wajib bukti** dan pilih pemilik sebagai peninjau. Buat tugas kedua **Cetak denah**. Di **Induk dan prasyarat**, pilih **Susun denah** sebagai prasyarat. Periksa tulisan **Menunggu Susun denah**.
 6. **Citra mengirim hasil.** Di **Tugas saya**, pilih proyek tadi. Jika tugas berstatus **Belum mulai**, tekan **Mulai tugas**. Pilih **Kirim bukti**, isi deskripsi dan tautan HTTPS yang dapat dibuka peninjau, lalu kirim. Status berubah menjadi **Ditinjau**.
-7. **Pemilik meninjau hasil.** Buka **Bukti → Menunggu**. Periksa hasil, lalu pilih **Setujui bukti → Konfirmasi persetujuan**. Prasyarat cetak terpenuhi. Jika hanya ada dua tugas utama dan satu sudah terverifikasi, **Beranda** menunjukkan progres 50%. Lihat jejak keputusan di **Aktivitas**.
+7. **Pemilik meninjau hasil.** Buka **Bukti → Menunggu**. Periksa hasil dan centang kriteria yang terpenuhi jika ada. Pilih **Setujui bukti**, periksa perubahan dari 0% menjadi 50%, lalu pilih **Konfirmasi persetujuan**. Prasyarat cetak terpenuhi. Jika hanya ada dua tugas utama dan satu sudah terverifikasi, **Beranda** menunjukkan progres 50%. Lihat jejak keputusan di **Aktivitas**.
 
 [Ikuti skenario lengkap dengan hambatan dan revisi](docs/PENJELASAN-SISTEM.md#proses-kerja) atau [lihat batas akses dan cara membagikan proyek](docs/PENJELASAN-SISTEM.md#data-dan-hak-akses).
 
 **Bekerja dengan tim lain di Vercel.** Semua anggota aktif dapat membuat dan memimpin proyek baru bersama rekan satu ruang. Buka **Akun saya → Ruang & undangan** untuk berpindah tim. Saat pendaftaran ruang dibuka, akun terverifikasi juga bisa membuat ruang lain dan mengundang orang baru sebagai pemilik ruang tersebut.
 
-**Latihan lokal di satu peramban.** Di [GitHub Pages](https://alzakki624-afk.github.io/TeamOur/#/daftar), pilih **Buat akun dan masuk**, lalu **Ruang kerja → Tambah anggota lokal**. Ikuti langkah 4 sampai 7 dengan berganti profil melalui **Akun saya**. Kedua profil memakai satu akun lokal. Simpan cadangan sebelum membersihkan peramban. Akun dan pekerjaan ini tidak tersinkron ke Vercel.
+**Latihan lokal di satu peramban.** Di **GitHub Pages**, buka **Daftar**, isi formulir dan pilih **Buat akun dan masuk**, lalu **Ruang kerja → Tambah anggota lokal**. Ikuti langkah 4 sampai 7 dengan berganti profil melalui **Akun saya**. Kedua profil memakai satu akun lokal. Simpan cadangan sebelum membersihkan peramban. Akun dan pekerjaan ini tidak tersinkron ke Vercel.
 
 ## 6. Menjalankan Karya
 
-[Situs utama](https://teamour.vercel.app/) dapat dibuka langsung tanpa instalasi. Untuk menjalankan versi lokal dari kode sumber, gunakan Node.js 24.4 atau lebih baru dalam lini 24 dan npm. Buka terminal di folder yang memuat `package.json`.
+**Situs utama** dapat dibuka langsung tanpa instalasi. Untuk menjalankan versi lokal dari kode sumber, gunakan Node.js 24.4 atau lebih baru dalam lini 24 dan npm. Buka terminal di folder yang memuat `package.json`.
 
 ```sh
 npm ci
@@ -96,7 +118,7 @@ Pemilik terverifikasi mengurus ruang sendiri melalui **Pengaturan → Data → K
 
 ## 7. Pengujian Fungsional
 
-Tabel ini mencatat pengujian versi lokal v1.0.0. [GitHub Actions](.github/workflows/availability.yml) memantau ketersediaan situs utama di Vercel. Untuk memeriksa kolaborasi lintas perangkat, ikuti [alur dua akun](#5-alur-pengguna).
+Tabel ini merangkum alur lokal dan pemeriksaan lanjutan pada cabang `main`. Pada 24 Desember 2026, sebanyak 448 uji aplikasi dan 119 uji server serta penghubung lulus. [GitHub Actions](.github/workflows/availability.yml) menjadwalkan pemeriksaan Vercel dan GitHub Pages setiap empat jam. Untuk memeriksa kolaborasi lintas perangkat, ikuti [alur dua akun](#5-alur-pengguna).
 
 | Skenario | Hasil yang diharapkan | Hasil aktual | Status |
 | --- | --- | --- | --- |
@@ -106,6 +128,8 @@ Tabel ini mencatat pengujian versi lokal v1.0.0. [GitHub Actions](.github/workfl
 | Minta revisi | Alasan wajib diisi dan versi baru dapat dinilai | Uji dua peran menolak alasan kosong, menerima pengiriman ulang dan membuka tugas lanjutan setelah persetujuan. | Lulus |
 | Navigasi papan ketik | Pencarian dapat dibuka dan fokus kembali setelah panel ditutup | Skenario pintasan pencarian, `Esc` dan pemulihan fokus lulus. | Lulus |
 | Tampilan mobile | Tugas dan bukti dapat ditangani di layar sempit | Alur dua peran selesai pada simulasi ponsel 390 × 844 piksel. | Lulus |
+| Batalkan keputusan sebelum disimpan | Pembatalan tidak mengunci tugas | Pratinjau menunjukkan perubahan dari 0% ke 50%. Bukti masih menunggu setelah dibatalkan. | Lulus |
+| Sesuaikan lebar panel | Tab, kolom dan tombol tidak terpotong | Tinggi kontrol dalam kelompok sejajar dan tombol formulir tetap dapat dijangkau pada empat ukuran layar. | Lulus |
 
 [Lihat cakupan pengujian, perintah dan batas pengukuran](docs/PENJELASAN-SISTEM.md#pengujian).
 
@@ -113,13 +137,12 @@ Tabel ini mencatat pengujian versi lokal v1.0.0. [GitHub Actions](.github/workfl
 
 | Materi | Akses |
 | --- | --- |
-| Situs utama untuk tim | [TeamOur di Vercel](https://teamour.vercel.app/) |
-| Latihan lokal | [TeamOur di GitHub Pages](https://alzakki624-afk.github.io/TeamOur/) |
+| Buka aplikasi | **[Vercel · Kerja tim](https://teamour.vercel.app/)** &nbsp; · &nbsp; **[GitHub Pages · Latihan lokal](https://alzakki624-afk.github.io/TeamOur/)** |
 | Repositori kode sumber | [alzakki624-afk/TeamOur](https://github.com/alzakki624-afk/TeamOur) |
-| Rilis web | [TeamOur v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0) |
+| Arsip rilis awal | [TeamOur v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0) |
 | Dokumentasi | [Penjelasan sistem lengkap](docs/PENJELASAN-SISTEM.md) |
-| Ringkasan PDF | `Ringkasan-TeamOur.pdf`, 4 halaman. Disimpan terpisah untuk pengumpulan. |
-| Video demonstrasi | Durasi maksimal 3 menit. Video disimpan lokal dan tautan untuk juri belum dipublikasikan. |
+| Ringkasan PDF | `Ringkasan-TeamOur.pdf`, 5 halaman A4. Disimpan terpisah untuk pengumpulan. |
+| Video demonstrasi | `TeamOur-AXIS-2026.mp4`, 2 menit 12 detik. Animasi vertikal 4K dengan narasi dan takarir bahasa Indonesia. Video disimpan lokal dan tautan untuk juri belum dipublikasikan. |
 
 ## 9. Akun Demonstrasi untuk Juri
 
@@ -127,7 +150,7 @@ TeamOur tidak menyediakan akun bawaan. Untuk mencoba [alur dua akun di Vercel](#
 
 ## 10. Tim Pengembang
 
-**TeamOur** dari Universitas Islam Negeri Sultan Syarif Kasim Riau.
+**TeamOur** dari Program Studi Sistem Informasi, Fakultas Sains dan Teknologi, Universitas Islam Negeri Sultan Syarif Kasim Riau.
 
 | Peran | Nama lengkap | NIM |
 | --- | --- | --- |
@@ -137,6 +160,8 @@ TeamOur tidak menyediakan akun bawaan. Untuk mencoba [alur dua akun di Vercel](#
 
 ## 11. Lisensi dan Atribusi
 
-Lambang dan antarmuka dirancang untuk TeamOur. Tim belum menetapkan lisensi distribusi untuk kode asli. Susunan README mengacu pada [templat resmi AXIS 2026](https://github.com/axis-competition/submission-template).
+Kode asli TeamOur menggunakan [Lisensi MIT](LICENSE). Penggunaan, perubahan, penjualan dan distribusi salinan diizinkan dengan tetap menyertakan pemberitahuan hak cipta dan izin MIT pada salinan atau bagian substansial kode. Perangkat lunak disediakan tanpa jaminan. Pustaka, font dan aset pihak ketiga mengikuti lisensinya masing-masing.
+
+Lambang dan antarmuka dirancang untuk TeamOur. Susunan README mengacu pada [templat resmi AXIS 2026](https://github.com/axis-competition/submission-template).
 
 React, React DOM, Scheduler dan fflate menggunakan lisensi MIT. Ikon berasal dari Lucide. Plus Jakarta Sans dan Inter menggunakan SIL Open Font License 1.1. PDF.js menggunakan Apache-2.0. [Pemberitahuan pihak ketiga](public/licenses/NOTICE.txt) memuat teks lisensi aset yang disertakan. Pustaka [web-push](https://github.com/web-push-libs/web-push) di server menggunakan MPL-2.0. Paket server menyertakan atribusi dependensinya di `SERVER-LICENSES.txt`.

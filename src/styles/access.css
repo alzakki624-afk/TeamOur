@@ -286,7 +286,6 @@
 .local-entry .field input:not([type='checkbox']),
 .local-entry .field select {
   border: 1px solid color-mix(in srgb, var(--input-edge) 74%, transparent);
-  min-height: 46px;
   font-size: max(16px, 1rem);
   width: 100%;
   border-radius: 10px;
@@ -334,7 +333,6 @@
   font-size: max(14px, var(--label));
 }
 .access-form > .btn {
-  min-height: 48px;
   font-size: max(16px, 1rem);
   border-radius: 30px;
   margin-top: 4px;

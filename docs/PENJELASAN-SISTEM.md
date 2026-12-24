@@ -1,12 +1,18 @@
 # TeamOur | Penjelasan sistem
 
+**Sistem Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja**
+
+TeamOur dibaca **TIMUR**, singkatan dari *Teknologi Inovasi Mahasiswa UIN-Suska Riau*.
+
 **AXIS 2026 · Frontend Development Competition · GALAKSI 2026**
 **Kategori C · Collaborative Digital Enterprise Platform · Versi 1.0.0**
 
-[Buka TeamOur di Vercel](https://teamour.vercel.app/) · [Panduan singkat juri](../README.md#5-alur-pengguna) · [Kode sumber](https://github.com/alzakki624-afk/TeamOur) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
+**[Vercel · Kerja tim](https://teamour.vercel.app/)** &nbsp; · &nbsp; **[GitHub Pages · Latihan lokal](https://alzakki624-afk.github.io/TeamOur/)**
 
-**Tim TeamOur**
-Universitas Islam Negeri Sultan Syarif Kasim Riau
+[Panduan singkat juri](../README.md#5-alur-pengguna) · [Kode sumber](https://github.com/alzakki624-afk/TeamOur) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
+
+**Tim TeamOur**<br>
+Program Studi Sistem Informasi, Fakultas Sains dan Teknologi, Universitas Islam Negeri Sultan Syarif Kasim Riau
 
 | Peran | Nama lengkap | NIM |
 | --- | --- | --- |
@@ -16,7 +22,7 @@ Universitas Islam Negeri Sultan Syarif Kasim Riau
 
 ## Isi dokumen
 
-[Masalah dan pengguna](#masalah-dan-pengguna) · [Proses kerja](#proses-kerja) · [Fitur utama](#fitur-utama) · [Cara membaca angka](#cara-membaca-angka) · [30 alat kerja](#30-alat-kerja) · [Asisten dan pengetahuan tim](#asisten-dan-pengetahuan-tim) · [Desain layar](#desain-layar) · [Data dan hak akses](#data-dan-hak-akses) · [Arsitektur](#arsitektur) · [Pemasangan](#pemasangan) · [Pengujian](#pengujian) · [Manfaat dan batas penerapan](#manfaat-dan-batas-penerapan)
+[Masalah dan pengguna](#masalah-dan-pengguna) · [Proses kerja](#proses-kerja) · [Fitur utama](#fitur-utama) · [Keputusan bersama](#ketika-satu-keputusan-belum-cukup) · [Pemecahan masalah](#saat-pekerjaan-belum-bisa-dilanjutkan) · [Cara membaca angka](#cara-membaca-angka) · [30 alat kerja](#30-alat-kerja) · [Asisten dan pengetahuan tim](#asisten-dan-pengetahuan-tim) · [Desain layar](#desain-layar) · [Data dan hak akses](#data-dan-hak-akses) · [Arsitektur](#arsitektur) · [Pemasangan](#pemasangan) · [Pengujian](#pengujian) · [Manfaat dan batas penerapan](#manfaat-dan-batas-penerapan) · [Distribusi](#distribusi-dan-atribusi)
 
 ## Masalah dan pengguna
 
@@ -37,11 +43,11 @@ TeamOur mengaitkan tugas **Cetak denah** dengan hasil **Susun denah**. Koordinat
 
 ### Satu skenario dari ruang kosong
 
-Gunakan [situs utama di Vercel](https://teamour.vercel.app/), data latihan dan dua alamat email yang belum terdaftar. Buka akun pemilik dan akun pelaksana pada dua perangkat atau dua profil peramban yang berbeda. Dua tab pada profil yang sama berbagi sesi.
+Gunakan **situs utama di Vercel**, data latihan dan dua alamat email yang belum terdaftar. Buka akun pemilik dan akun pelaksana pada dua perangkat atau dua profil peramban yang berbeda. Dua tab pada profil yang sama berbagi sesi.
 
-1. **Pemilik** membuka [Daftar](https://teamour.vercel.app/#/daftar) saat pendaftaran dibuka. Isi nama, ruang **Panitia Pameran**, jenis **Organisasi**, jam kerja per minggu, email dan kata sandi sedikitnya 12 karakter. Pilih **Buat ruang kerja**. Buka **Profil saya → Verifikasi email** dan ikuti tautan yang diterima.
+1. **Pemilik** membuka **Daftar** saat pendaftaran dibuka. Isi nama, ruang **Panitia Pameran**, jenis **Organisasi**, jam kerja per minggu, email dan kata sandi sedikitnya 12 karakter. Pilih **Buat ruang kerja**. Buka **Profil saya → Verifikasi email** dan ikuti tautan yang diterima.
 2. **Pemilik menambahkan Citra.** Buka **Ruang kerja → Tambah anggota**. Jika Citra sudah punya akun, pilih **Undang pengguna TeamOur** dan ketik emailnya. Jika belum, pilih **Daftarkan anggota baru** dan isi nama serta emailnya. Pilih peran **Anggota**, lalu **Lanjut ke undangan**. Pilih **Kirim undangan lewat email** setelah verifikasi email pemilik, atau **Buat tautan** dan bagikan secara pribadi.
-3. **Citra bergabung.** Buka undangan di peramban kedua atau pilih [Gabung tim](https://teamour.vercel.app/#/gabung) dan tempel tautan. Pengguna baru memilih **Daftar dan bergabung** dengan sandi yang dibuat sendiri. Pengguna terdaftar memakai email terverifikasi dan sandi lama. Jika sudah masuk, buka **Akun saya → Ruang & undangan**, periksa nama pemilik serta peran, lalu pilih **Terima undangan**. Undangan berlaku sekali selama 24 jam. Tidak ada ruang tambahan yang dibuat saat bergabung.
+3. **Citra bergabung.** Buka undangan di peramban kedua atau pilih **Gabung tim** dan tempel tautan. Pengguna baru memilih **Daftar dan bergabung** dengan sandi yang dibuat sendiri. Pengguna terdaftar memakai email terverifikasi dan sandi lama. Jika sudah masuk, buka **Akun saya → Ruang & undangan**, periksa nama pemilik serta peran, lalu pilih **Terima undangan**. Undangan berlaku sekali selama 24 jam. Tidak ada ruang tambahan yang dibuat saat bergabung.
 
 ### Satu akun di beberapa tim
 
@@ -67,7 +73,7 @@ Untuk membuat tim lain, pilih **Ruang & undangan → Buat ruang kerja** saat pen
 
 Di ponsel, buka **Lainnya** di kanan atas untuk menemukan menu yang tidak berada di bilah bawah. Jika hanya bekerja sendiri, buat tugas tanpa kewajiban bukti dan gunakan tinjauan mandiri yang tersedia.
 
-**Latihan lokal tanpa undangan.** Buka [GitHub Pages](https://alzakki624-afk.github.io/TeamOur/#/daftar), isi data pemilik dan pilih **Buat akun dan masuk**. Tambahkan Citra melalui **Ruang kerja → Tambah anggota lokal**. Ikuti tabel di atas mulai langkah 2 dan beralih profil melalui **Akun saya**. Kedua profil berbagi satu akun lokal. Untuk menguji akses terpisah, gunakan dua akun di Vercel.
+**Latihan lokal tanpa undangan.** Buka **GitHub Pages**, pilih **Daftar**, isi data pemilik dan pilih **Buat akun dan masuk**. Tambahkan Citra melalui **Ruang kerja → Tambah anggota lokal**. Ikuti tabel di atas mulai langkah 2 dan beralih profil melalui **Akun saya**. Kedua profil berbagi satu akun lokal. Untuk menguji akses terpisah, gunakan dua akun di Vercel.
 
 ### Alur keputusan untuk tugas wajib bukti
 
@@ -91,6 +97,37 @@ flowchart TD
 Persetujuan memenuhi satu prasyarat. Tanggal mulai, prasyarat lain, dan status proyek tetap berlaku. Peninjau dapat menunda keputusan selama hasil masih perlu diperiksa.
 
 ## Fitur utama
+
+### Dari bukti ke keputusan
+
+1. **Sebelum kirim.** Pelaksana membuka **Tugas saya → Kirim bukti**. Indikator menghitung kelengkapan deskripsi, berkas atau tautan, dan syarat jika ada. Saat semua tersedia, muncul **Siap dikirim**. Pemeriksaan ini membantu kelengkapan. Peninjau tetap perlu membuka hasil dan menilai isinya.
+2. **Sesudah revisi.** Pelaksana membaca alasan revisi pada formulir yang sama. Jika tautan tidak berubah, periksa apakah versi terbaru sudah tersimpan dan dapat diakses peninjau. Dokumen bersama boleh memakai tautan yang sama. Pengiriman baru memperoleh nomor versi sendiri.
+3. **Sebelum menyetujui.** Buka **Bukti → Menunggu**. Periksa tiap kriteria lalu pilih **Setujui bukti**. Pratinjau menampilkan judul, versi, perubahan progres, nama pelaksana berikutnya dan penyebab tugas masih tertahan. Jika daftar panjang, buka **Lihat tugas lainnya**. Pilih **Batal** bila perlu memeriksa ulang. Persetujuan baru tersimpan setelah **Konfirmasi persetujuan**.
+4. **Sesudah keputusan.** Lihat **Beranda** dan **Aktivitas**. Tugas yang persyaratannya sudah lengkap dapat dimulai sesuai jadwal. Persetujuan subtugas dapat memenuhi syarat induk, sedangkan persentase proyek baru bertambah ketika tugas utama terverifikasi.
+
+### Ketika satu keputusan belum cukup
+
+Contoh ini memperluas skenario dua tugas di atas. Mulai proyek aktif dengan **tiga tugas utama** yang dijadwalkan mulai hari ini. Jadikan **Susun denah** dan **Setujui anggaran** sebagai dua prasyarat **Cetak denah**. Wajibkan bukti untuk keduanya. Pastikan tugas cetak belum terhambat oleh hal lain.
+
+| Keadaan | Yang dilihat peninjau | Tindakan |
+| --- | --- | --- |
+| Kedua hasil sudah dikirim dan menunggu tinjauan | **Laporan → Waktu tinjauan → Menunggu beberapa keputusan** menampilkan Cetak denah dengan kedua bukti dan peninjaunya. Progres 0%. | Buka masing-masing bukti dari kelompoknya. |
+| Baru denah yang disetujui | Progres 33%. Cetak denah masih menunggu satu syarat. | Periksa anggaran. Jika ada kesalahan, minta revisi dan jelaskan angka yang harus diperbaiki. |
+| Kedua hasil sudah disetujui | Progres 67%. Jika tidak ada kendala baru, petugas cetak bisa mulai. | Pastikan pelaksana dapat membuka versi yang disetujui. |
+| Hasil cetak sudah terverifikasi | Tiga dari tiga tugas utama terverifikasi, progres 100%. | Bandingkan dengan rencana dan siapkan serah terima. |
+
+Kelompok ini hanya muncul bila semua syarat yang belum terpenuhi sedang menunggu tinjauan versi terbaru dan pekerjaan dapat dilanjutkan hari ini setelah disetujui. Subtugas yang juga dipilih sebagai prasyarat dihitung satu kali. Tim tetap menilai setiap bukti secara terpisah. Antrean mendahulukan kiriman lewat tenggat, kemudian jumlah tugas yang bisa langsung dimulai, lalu lama menunggu.
+
+### Saat pekerjaan belum bisa dilanjutkan
+
+| Gejala | Hal yang perlu diperiksa | Langkah berikutnya |
+| --- | --- | --- |
+| Proyek rekan tidak terlihat | Ruang aktif, akun, keanggotaan proyek dan filter arsip. | Pilih ruang yang sesuai di **Akun saya → Ruang & undangan**. Minta pengelola mengecek daftar tim proyek. |
+| Kiriman berubah saat sedang diperiksa | Versi yang dibuka mungkin sudah diganti atau diputuskan rekan lain. | Muat data terbaru dan periksa status versi terakhir sebelum mengulang tindakan. |
+| Bukti disetujui tetapi tugas berikutnya masih tertahan | Periksa tanggal mulai, prasyarat lain, subtugas, status proyek dan hambatan yang dilaporkan. | Buka tugas terkait lalu telusuri **Risiko**. Tuntaskan penyebab yang masih aktif. |
+| Penerima tugas atau pemilik baru tidak dapat dipilih | Pastikan akun aktif dan masih tergabung dalam ruang. | Pemilik memeriksa akses anggota. Pulihkan akses hanya bila sesuai kewenangan, lalu ulangi penugasan. |
+| Perubahan tim belum terlihat di perangkat lain | Periksa koneksi, alamat situs dan ruang kerja. Dua situs menggunakan penyimpanan terpisah. | Di Vercel, ikuti pemberitahuan sinkronisasi sebelum mengulang perubahan. Di GitHub Pages, buat cadangan lokal sebelum berpindah perangkat. |
+| Nilai progres berbeda dari perkiraan pelaksana | Lihat jumlah tugas utama dan status verifikasi, termasuk alasan revisi. | Buka **Laporan → Waktu tinjauan** untuk melihat kiriman yang belum mendapat keputusan. |
 
 ### Menemukan pekerjaan dan mengelola tim
 
@@ -325,7 +362,7 @@ Setiap instalasi menggunakan satu jalur penyimpanan. Aplikasi statis dapat memak
 
 ## Pemasangan
 
-Untuk mencoba [situs utama](https://teamour.vercel.app/), cukup gunakan [petunjuk di README](../README.md#5-alur-pengguna). Untuk mengembangkan aplikasi, gunakan Node.js 24.4 atau versi lebih baru dalam lini 24. Dari direktori utama, jalankan `npm ci` lalu `npm run dev`. Buka alamat yang diberikan Vite. Untuk menghasilkan situs statis, jalankan `npm run build` lalu `npm run preview`.
+Untuk mencoba **situs utama**, cukup gunakan [petunjuk di README](../README.md#5-alur-pengguna). Untuk mengembangkan aplikasi, gunakan Node.js 24.4 atau versi lebih baru dalam lini 24. Dari direktori utama, jalankan `npm ci` lalu `npm run dev`. Buka alamat yang diberikan Vite. Untuk menghasilkan situs statis, jalankan `npm run build` lalu `npm run preview`.
 
 ### Vercel dan Neon
 
@@ -388,9 +425,27 @@ Pengembang dapat membangun ZIP server sendiri. Jalankan `npm run build` di akar 
 
 ## Pengujian
 
-### Pemantauan situs utama
+### Pemantauan kedua situs
 
-[GitHub Actions](../.github/workflows/availability.yml) menjadwalkan [pemeriksaan ketersediaan](../scripts/check-public.mjs) setiap empat jam dan dapat dijalankan secara manual. Sasaran utamanya adalah [TeamOur di Vercel](https://teamour.vercel.app/). Pemeriksa membuka halaman masuk dan aset, memeriksa konfigurasi serta kesehatan API, lalu memastikan sesi pengunjung tanpa akun kosong. Pemeriksaan ini tidak membuat akun atau menguji pengiriman undangan. Gunakan [skenario dua akun](#satu-skenario-dari-ruang-kosong) untuk memeriksa akses proyek dan pengiriman bukti.
+[GitHub Actions](../.github/workflows/availability.yml) menjadwalkan [pemeriksaan ketersediaan](../scripts/check-public.mjs) setiap empat jam. Buka **Actions → Ketersediaan TeamOur** untuk melihat hasil tiap langkah. Pemilik repositori juga dapat memilih **Run workflow** pada cabang `main`. Kedua pemeriksaan dapat dijalankan dari komputer dengan Node.js.
+
+| Jalur | Perintah | Yang diperiksa |
+| --- | --- | --- |
+| Vercel | `node scripts/check-public.mjs` | Halaman masuk, aset, kebijakan peramban, konfigurasi, kesehatan API dan sesi pengunjung anonim. |
+| GitHub Pages | `node scripts/check-public.mjs --legacy` | Halaman, aset dan respons layanan penghubung percakapan untuk alamat GitHub Pages. |
+
+Pemeriksaan GitHub Pages tetap dijalankan bila Vercel gagal. Kedua pemeriksaan tidak membuat akun, mengirim undangan atau meminta jawaban model. Gunakan [skenario dua akun](#satu-skenario-dari-ruang-kosong) untuk memeriksa akses proyek dan pengiriman bukti.
+
+### Pemeriksaan lanjutan pada 24 Desember 2026
+
+| Cakupan pada cabang utama | Bukti pengujian lokal |
+| --- | --- |
+| Aturan aplikasi | 448 uji dalam 38 berkas lulus. Di antaranya perhitungan progres, prasyarat ganda, versi kiriman dan tugas di proyek lain. |
+| Server dan penghubung | 119 uji lulus. Termasuk pemulihan akses lintas ruang, penugasan anggota aktif, pengalihan pemilik, perubahan bersamaan dan layanan notifikasi. |
+| Pengalaman pengguna | Alur revisi, pembatalan dan persetujuan diperiksa di Chrome pada 1440 × 900 dan 390 × 844. Pemeriksaan aksesibilitas otomatis mencakup 11 halaman dalam dua tema. |
+| Ukuran kontrol | [Uji tata letak](../tests/visual-fit.spec.ts) membandingkan tinggi tab dan kontrol formulir serta batas dialog pada 1366 × 768, 768 × 1024, 667 × 375 dan 320 × 568. |
+
+Pengujian ini menggunakan data uji dan ukuran layar simulasi. Pengalaman pengguna dengan pembaca layar, perangkat fisik dan jaringan yang beragam masih memerlukan pengujian langsung.
 
 ### Pemeriksaan versi 1.0.0
 
@@ -406,13 +461,12 @@ Tabel berikut mencatat pengujian rilis v1.0.0. Hasil uji situs statis berlaku un
 
 ### Mengulang pengujian
 
-Gunakan direktori akar dengan dependensi yang sudah terpasang. Unduh peramban Chromium untuk Playwright pada pemasangan pertama.
+Gunakan direktori akar dengan dependensi yang sudah terpasang. Gunakan Google Chrome sesuai `playwright.config.ts`. Jika belum terpasang, jalankan `npx playwright install chrome` terlebih dahulu.
 
 ```sh
 npm test
 npm run test:server
-npx playwright install chromium
-npm run test:e2e -- tests/workspace.spec.ts tests/flows.spec.ts tests/decision.spec.ts tests/operations.spec.ts tests/knowledge.spec.ts --workers=1
+npm run test:e2e -- tests/workspace.spec.ts tests/flows.spec.ts tests/decision.spec.ts tests/operations.spec.ts tests/knowledge.spec.ts tests/review-flow.spec.ts tests/visual-fit.spec.ts tests/accessibility.spec.ts --workers=1
 npm run build:vercel
 npm run build
 ```
@@ -446,5 +500,11 @@ Pada contoh pameran, keputusan pentingnya adalah kapan denah boleh dicetak. Tim 
 | Apakah tim dapat bekerja mandiri? | Minta pengguna baru membagi tugas, meminta revisi dan menyetujui hasil. Catat langkah yang perlu dibantu dan waktu penyelesaian. | Ulangi pada ponsel dan desktop bersama pengguna dengan kebutuhan berbeda. |
 
 Kumpulkan data awal pada proses lama, sepakati indikator dengan tim, lalu bandingkan pekerjaan sejenis setelah satu siklus pemakaian. Angka efisiensi dan tingkat adopsi perlu diukur bersama pengguna nyata. Catatan aktivitas saja belum cukup untuk menilai kualitas kontribusi seseorang.
+
+## Distribusi dan atribusi
+
+Kode asli TeamOur menggunakan [Lisensi MIT](../LICENSE). Penggunaan, perubahan, penjualan dan distribusi salinan diizinkan dengan tetap menyertakan pemberitahuan hak cipta dan izin MIT pada salinan atau bagian substansial kode. Perangkat lunak disediakan tanpa jaminan. Pustaka, font dan aset pihak ketiga mengikuti lisensinya masing-masing.
+
+Hasil build web menyertakan `licenses/TeamOur.txt` dan `licenses/NOTICE.txt`. Paket server juga memuat `LICENSE` dan `SERVER-LICENSES.txt`. Gunakan cabang `main` untuk melihat perubahan terkini. Arsip v1.0.0 mempertahankan isi saat rilis.
 
 Untuk identitas karya, akses juri dan atribusi pustaka, lihat [README](../README.md#8-tautan-karya) dan [pemberitahuan pihak ketiga](../public/licenses/NOTICE.txt).

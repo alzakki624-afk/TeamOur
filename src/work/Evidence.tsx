@@ -30,6 +30,7 @@ import {
 import { postComment } from './comments'
 import { TaskAction } from './TaskActions'
 import { decisionDay, matchesReviewDate } from './find'
+import { DecisionPreview } from './DecisionPreview'
 
 const filters: Evidence['status'][] = ['Menunggu', 'Perlu revisi', 'Diterima']
 const time = (at: number) =>
@@ -461,11 +462,14 @@ function EvidenceItem({
   const comparison = history.find((e) => e.id === compare)
   const missing = (item.criteria ?? []).filter((c) => !accepted.includes(c))
   const submit = (revise: boolean) => {
+    if (!revise && missing.length) {
+      errors.report({ field: 'criteria', message: 'Periksa setiap syarat sebelum menyetujui.' })
+      return
+    }
     if (!revise && !confirming) {
       confirm(true)
       return
     }
-    if (!revise && missing.length) return app.toast('Periksa setiap syarat sebelum menyetujui.', true)
     if (revise && !note.trim()) return errors.report({ field: 'note', message: 'Tulis alasan revisi.' })
     if (
       review(
@@ -558,7 +562,7 @@ function EvidenceItem({
         {reviewer?.id === me.id ? ' (Anda)' : ''}
       </p>
       {!!item.criteria?.length && (
-        <fieldset className="wk-fieldset">
+        <fieldset className="wk-fieldset" {...errors.field('criteria')}>
           <legend>Syarat penerimaan</legend>
           {item.criteria.map((c, i) => (
             <div className="criterion-entry" key={c}>
@@ -572,6 +576,7 @@ function EvidenceItem({
                   }
                   onChange={(e) => {
                     confirm(false)
+                    errors.clear()
                     autosave.patch({
                       accepted: e.target.checked ? [...accepted, c] : accepted.filter((x) => x !== c),
                     })
@@ -599,11 +604,14 @@ function EvidenceItem({
           ))}
           {canReview(app, task, item) && (
             <p className="small muted">
-              Centang yang sudah sesuai. Syarat yang belum dicentang akan masuk catatan revisi.
+              {missing.length
+                ? missing.length + ' syarat belum dicentang. Syarat ini akan masuk catatan revisi.'
+                : 'Semua syarat sudah dicentang.'}
             </p>
           )}
         </fieldset>
       )}
+      {errors.message('criteria')}
       {canReview(app, task, item) && (
         <div className="wk-decision">
           {revision && (
@@ -630,12 +638,7 @@ function EvidenceItem({
               )}
             </>
           )}
-          {confirming && (
-            <p className="wk-note" role="status">
-              Setujui {task.title} versi {version}? Tugas akan dikunci dan dapat membuka pekerjaan
-              berikutnya.
-            </p>
-          )}
+          {confirming && <DecisionPreview task={task} project={project} version={version} />}
           <div className="wk-wrap">
             <button
               className="btn"

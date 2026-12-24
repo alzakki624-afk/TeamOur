@@ -159,6 +159,27 @@ test('Ruang tunggal dengan kode opsional tetap mendukung undangan setelah pendaf
   await api('request-reset', { email: 'other@example.org' }, 503)
 })
 
+test('Kunci notifikasi dari konfigurasi tetap mendukung pemeriksaan layanan dan penyimpanan ruang', async (t) => {
+  const db = await testStore()
+  t.after(db.close)
+  const env = { TEAMOUR_PUSH_PUBLIC: 'unit-test-public', TEAMOUR_PUSH_PRIVATE: 'unit-test-private' }
+  const generated = t.mock.method(db.store, 'getPushKeys')
+  const api = device({ env, database: db.store })
+  assert.equal((await api('config')).ready, true)
+  assert.equal((await api('health')).push, true)
+  const { data, userId } = await api('register', account('Indah'))
+  assert.deepEqual(await api('device-alerts'), {
+    available: true,
+    publicKey: env.TEAMOUR_PUSH_PUBLIC,
+    enabled: false,
+  })
+  const space = data.spaces[0]
+  space.description = 'Perubahan tersimpan'
+  await api('workspace', { space, userId, revision: data.revision })
+  assert.equal((await api('session')).data.spaces[0].description, space.description)
+  assert.equal(generated.mock.callCount(), 0)
+})
+
 test('AI daring hanya untuk email terverifikasi dan menghitung kuota lintas instans', async (t) => {
   const db = await testStore()
   t.after(db.close)
@@ -435,7 +456,7 @@ test('Satu akun bergabung melalui kotak undangan, bertukar ruang dan tetap terpi
   await user('switch-space', { id: invitation.id, userId: primary.userId }, 403)
 })
 
-test('Akun yang sudah terdaftar menerima tautan dengan sandi lama dan tetap bisa masuk setelah ruang awal mencabut akses', async (t) => {
+async function twoTeams(t) {
   const db = await testStore()
   t.after(db.close)
   const sent = []
@@ -451,6 +472,10 @@ test('Akun yang sudah terdaftar menerima tautan dengan sandi lama dan tetap bisa
     member = device(options),
     guest = device(options)
   const profile = account('Nina')
+  async function verify(actor) {
+    await actor('verify-email', {})
+    await actor('confirm-email', { token: link(sent.shift()) })
+  }
   async function invite(actor, name, existing) {
     const team = await actor('register', account(name))
     const space = team.data.spaces[0]
@@ -466,11 +491,15 @@ test('Akun yang sudah terdaftar menerima tautan dengan sandi lama dan tetap bisa
   }
   const a = await invite(first, 'Ayu', false)
   await member('register', { ...profile, token: a })
-  await member('verify-email', {})
-  await member('confirm-email', { token: link(sent.shift()) })
+  await verify(member)
   const b = await invite(second, 'Dian', true)
   const entered = await guest('register', { ...profile, existing: true, token: b })
   assert.equal(entered.userId, 'person-Dian')
+  return { first, second, member, guest, profile, verify }
+}
+
+test('Akun yang sudah terdaftar menerima tautan dengan sandi lama dan tetap bisa masuk setelah ruang awal mencabut akses', async (t) => {
+  const { first, member, profile } = await twoTeams(t)
   const current = await first('session')
   const space = current.data.spaces[0]
   space.users = space.users.filter((u) => u.id !== 'person-Ayu')
@@ -480,4 +509,44 @@ test('Akun yang sudah terdaftar menerima tautan dengan sandi lama dan tetap bisa
   assert.equal(next.userId, 'person-Dian')
   assert.equal(next.accountInfo.linked, false)
   assert.equal((await member('memberships')).spaces.length, 1)
+})
+
+test('Pemulihan ruang tertaut mengizinkan masuk saat ruang utama masih ditangguhkan', async (t) => {
+  const { first, second, member, guest, profile, verify } = await twoTeams(t)
+  await verify(first)
+  await verify(second)
+  async function access(owner, suspend) {
+    const { userId, data } = await owner('session')
+    const person = data.spaces[0].users.find((u) => u.email === profile.email)
+    await owner('admin/access', {
+      userId,
+      id: person.id,
+      confirm: person.name,
+      suspend,
+      reason: 'Perubahan akses tim',
+    })
+  }
+  await access(first, true)
+  assert.equal(await member('session'), null)
+  assert.equal((await guest('session')).accountInfo.linked, false)
+  await access(second, true)
+  assert.equal(await guest('session'), null)
+  await member('login', profile, 403)
+  await access(first, false)
+  assert.equal(await member('session'), null)
+  const restored = await member('login', profile)
+  assert.equal(restored.userId, 'person-Ayu')
+  assert.equal(restored.accountInfo.linked, false)
+  assert.equal((await member('memberships')).spaces.length, 1)
+  await access(second, false)
+  assert.equal(await guest('session'), null)
+  const { spaces } = await member('memberships')
+  assert.equal(spaces.length, 2)
+  assert.equal(spaces.find((s) => s.primary).name, 'Tim Ayu')
+  const switched = await member('switch-space', {
+    id: spaces.find((s) => !s.primary).id,
+    userId: restored.userId,
+  })
+  assert.equal(switched.userId, 'person-Dian')
+  assert.equal(switched.accountInfo.linked, true)
 })

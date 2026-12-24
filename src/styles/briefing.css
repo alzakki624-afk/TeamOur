@@ -362,7 +362,7 @@
 }
 .brief-nav {
   display: flex;
-  align-items: stretch;
+  align-items: center;
   min-height: 65px;
   gap: clamp(12px, 2.3cqi, 36px);
   max-width: max-content;
@@ -370,14 +370,14 @@
 .brief-nav button {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  min-height: var(--control-height);
   font-size: var(--label);
   color: var(--muted);
   border: 0;
   border-radius: 26px;
   min-width: 44px;
   justify-content: center;
-  padding-top: 2px;
+  padding-block: 4px;
 }
 .shell .brief-nav button[aria-pressed='true'] {
   font-weight: 700;

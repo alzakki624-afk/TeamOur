@@ -44,6 +44,10 @@
     transform: translateX(-78%);
   }
 }
+.private-entry form,
+.access-form {
+  --control-height: 48px;
+}
 .auth-control {
   position: relative;
   display: flex;
@@ -60,8 +64,7 @@
   right: 5px;
 }
 .auth-control input:is([type='email'], [type='text'], [type='password']) {
-  padding: 11px 48px;
-  min-height: 48px;
+  padding-inline: 48px;
   border-radius: 10px;
   background: var(--glass);
   border: 1px solid color-mix(in srgb, var(--muted) 58%, transparent);
@@ -128,7 +131,6 @@
   padding-left: 14px;
 }
 .private-entry .btn[type='submit'] {
-  min-height: 46px;
   margin-top: 4px;
 }
 .access-heading p {

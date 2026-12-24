@@ -134,10 +134,44 @@ export async function updateMemberships(client, id, old, current) {
     )
 }
 
+function makeLinked(record, account) {
+  account.linked = true
+  delete account.salt
+  delete account.hash
+  record.runtime.links = record.runtime.links?.filter(([key]) => !key.startsWith(account.id + '/'))
+}
+
+// If every team had suspended this user, the last team kept their sign-in
+// credentials. Restoring another team must make sign-in available there.
+async function restoreLogin(client, account) {
+  const { rows } = await client.query(
+    "SELECT workspace_id FROM teamour_private.lookup WHERE kind='email' AND lookup_key=$1",
+    [account.email],
+  )
+  const id = rows[0]?.workspace_id
+  const row = id && (await load(client, id, true))
+  const home = decode(row)
+  const primary = home?.state.accounts.find((a) => !a.linked && a.serviceId === account.serviceId)
+  requireThat(primary, 'Akun berubah. Muat ulang daftar anggota.', 409)
+  if (!primary.suspendedAt) return
+  requireThat(!primary.siteSuspendedAt, 'Penangguhan ini hanya dapat dipulihkan oleh admin situs.')
+  delete account.linked
+  Object.assign(account, { salt: primary.salt, hash: primary.hash })
+  makeLinked(home, primary)
+  home.state.revision = randomUUID()
+  await saveRecord(client, id, row, home, undefined, { synchronized: true })
+}
+
 export async function synchronizeIdentity(client, id, before, record, revoke) {
+  const byPrincipal = new Map(record.state.accounts.map((account) => [account.serviceId, account]))
   for (const old of before) {
-    if (!old.serviceId || old.linked) continue
-    const now = record.state.accounts.find((a) => a.serviceId === old.serviceId)
+    if (!old.serviceId) continue
+    const now = byPrincipal.get(old.serviceId)
+    if (old.linked) {
+      if (old.suspendedAt && !old.siteSuspendedAt && now?.linked && !now.suspendedAt)
+        await restoreLogin(client, now)
+      continue
+    }
     const changed =
       !now ||
       now.hash !== old.hash ||
@@ -163,12 +197,7 @@ export async function synchronizeIdentity(client, id, before, record, revoke) {
         "DELETE FROM teamour_private.lookup WHERE workspace_id=$1 AND kind='email' AND lookup_key=$2",
         [id, old.email],
       )
-    if (promote && now) {
-      now.linked = true
-      delete now.salt
-      delete now.hash
-      record.runtime.links = record.runtime.links?.filter(([key]) => !key.startsWith(old.id + '/'))
-    }
+    if (promote && now) makeLinked(record, now)
     for (const item of peers) {
       const { spaceId, row, peer, a } = item
       if (item === promote) {

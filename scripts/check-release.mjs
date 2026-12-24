@@ -4,6 +4,7 @@ import { createCloudApp } from '../server/vercel-runtime.mjs'
 
 const read = (path) => readFile(path, 'utf8')
 const config = JSON.parse(await read('vercel.json'))
+assert.equal(await read('dist/licenses/TeamOur.txt'), await read('LICENSE'))
 const policies = new Map(
   config.headers.flatMap(({ headers }) => headers.map(({ key, value }) => [key, value])),
 )

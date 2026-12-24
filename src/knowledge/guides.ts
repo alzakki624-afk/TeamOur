@@ -399,7 +399,7 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
         'Sebagai pelaksana, buka tugas lalu Kirim bukti. Cocokkan hasil dengan syarat penerimaan dan isi deskripsinya.',
         'Tambahkan tautan HTTPS atau hingga tiga lampiran PNG, JPG, WebP atau PDF dengan batas gabungan ' +
           fileLimit +
-          '. Tunggu pembacaan selesai lalu kirim.',
+          '. Tunggu tanda Siap dikirim. Jika tautan revisi sama, periksa isi versi terbaru sebelum mengirim.',
       ],
       readOnly ||
         'Jika terkunci, periksa hambatan, prasyarat, subtugas dan peninjau. Saat Ditinjau, tunggu keputusan sebelum mengirim lagi.',
@@ -412,12 +412,13 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
       'Berikan keputusan pada versi yang tepat.',
       [
         'Buka Bukti lalu Menunggu. Cocokkan versi terbaru, pengirim dan semua syarat penerimaan.',
-        'Peninjau memilih Setujui bukti lalu Konfirmasi persetujuan, atau Minta revisi dan menuliskan alasan sebelum mengirim.',
+        'Pilih Setujui bukti. Periksa perubahan progres dan pekerjaan yang masih menunggu. Pilih Konfirmasi persetujuan jika sudah tepat, atau Batal untuk memeriksa lagi.',
+        'Untuk meminta perubahan, pilih Minta revisi. Jelaskan bagian yang harus diperbaiki lalu pilih Kirim revisi.',
       ],
       access ||
         readOnly ||
         'Hanya peninjau aktif yang berwenang dan berbeda dari pengirim serta pelaksana dapat memberi keputusan. Periksa pengalihan peninjau.',
-      'bukti|setujui bukti|tinjau bukti|verifikasi bukti|minta revisi|bukti menunggu|tolak bukti|konfirmasi persetujuan|tombol setujui|antrian bukti',
+      'bukti|setujui bukti|tinjau bukti|verifikasi bukti|minta revisi|bukti menunggu|tolak bukti|konfirmasi persetujuan|tombol setujui|antrian bukti|dampak persetujuan|pratinjau keputusan',
     ),
     guide(
       'revision',
@@ -577,10 +578,11 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
       'Temukan keputusan yang masih ditunggu dan versi bukti yang mendasarinya.',
       [
         'Buka Laporan, pilih proyek dan Waktu tinjauan.',
+        'Jika ada bagian Menunggu beberapa keputusan, buka untuk melihat tugas yang memerlukan persetujuan beberapa bukti. Pilih setiap bukti untuk membuka versinya.',
         'Bandingkan antrean aktif dengan riwayat keputusan. Pilih baris bukti untuk melihat versi terkait.',
       ],
       'Median mengukur waktu kalender antara pengiriman dan keputusan pertama. Angka ini tidak mengukur jam kerja yang hilang.',
-      'waktu tinjauan|median tinjauan|lama tinjauan|antrean tinjauan|riwayat keputusan',
+      'waktu tinjauan|median tinjauan|lama tinjauan|antrean tinjauan|riwayat keputusan|menunggu beberapa keputusan|persetujuan bersama',
     ),
     guide(
       'shift',

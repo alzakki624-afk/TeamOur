@@ -40,4 +40,8 @@ output/
 !/README.md
 !/docs/PENJELASAN-SISTEM.md
 /docs/fix-*.json
+/docs/*-TeamOur.html
+/docs/*-TeamOur.pdf
+/docs/TeamOur-*.mp4
+/docs/TeamOur-*.srt
 *.tgz

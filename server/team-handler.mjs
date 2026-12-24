@@ -27,7 +27,11 @@ export const derive = (pass, salt) =>
   encode(pass, salt, 64, { N: 2 ** 16, r: 8, p: 1, maxmem: 96 * 1024 * 1024 })
 const hour = 3600000
 async function body(req, limitMB = 6) {
-  requireThat(req.headers['content-type'] === 'application/json', 'Gunakan JSON.', 415)
+  requireThat(
+    req.headers['content-type']?.split(';')[0].trim().toLowerCase() === 'application/json',
+    'Gunakan JSON.',
+    415,
+  )
   const chunks = []
   let size = 0
   for await (const chunk of req) {
@@ -803,8 +807,9 @@ export function createTeamHandler({
           'Versi berubah. Periksa data terbaru sebelum mengulangi.',
           409,
         )
+        const hasRows = (rows) => Array.isArray(rows) && rows.every((row) => typeof row?.id === 'string')
         requireThat(
-          Array.isArray(payload.space?.users) && Array.isArray(payload.space.events),
+          hasRows(payload.space?.users) && hasRows(payload.space.events),
           'Data ruang tidak lengkap. Muat ulang dan periksa perubahan.',
           400,
         )
@@ -823,19 +828,19 @@ export function createTeamHandler({
             u.notifications = prev.notifications
           else delete u.notifications
         }
+        if (me.role === 'Owner') {
+          const owner = payload.space.users.find((u) => u.role === 'Owner')
+          requireThat(
+            !state.accounts.some((a) => a.id === owner?.id && a.suspendedAt),
+            'Pulihkan akses anggota sebelum mengalihkan kepemilikan.',
+          )
+        }
         const space = applyWorkspace(
           state.space,
           me,
           payload.space,
-          new Set(state.accounts.map((a) => a.id)),
+          new Set(state.accounts.filter((a) => !a.suspendedAt).map((a) => a.id)),
         )
-        if (me.role === 'Owner') {
-          const owner = space.users.find((u) => u.role === 'Owner')
-          requireThat(
-            !state.accounts.some((a) => a.id === owner.id && a.suspendedAt),
-            'Pulihkan akses anggota sebelum mengalihkan kepemilikan.',
-          )
-        }
         const previousSpace = state.space
         const active = new Set(space.users.map((u) => u.id))
         requireThat(

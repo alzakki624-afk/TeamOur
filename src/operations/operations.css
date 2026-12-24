@@ -62,7 +62,7 @@
   display: block;
   box-sizing: border-box;
   width: 100%;
-  min-height: 40px;
+  min-height: var(--control-height);
   border: 1px solid var(--input-edge);
   background: var(--strong);
   border-radius: 9px;
@@ -109,14 +109,14 @@
   margin-top: 3px;
 }
 .op-panel :is(.op-back, .op-delete) {
-  min-height: 42px;
+  min-height: var(--control-height);
   padding: 6px 8px;
   justify-self: start;
   font-weight: 650;
   border-radius: 12px;
 }
 .op-panel .op-delete {
-  min-width: 42px;
+  min-width: var(--control-height);
 }
 .op-panel :is(.op-list > button, .op-back, .op-delete):is(:hover, :active) {
   background: var(--track);
@@ -161,14 +161,10 @@
 }
 .op-actions {
   flex-wrap: wrap;
+  align-items: stretch;
 }
 .op-panel .op-actions .btn {
-  white-space: normal;
-  overflow-wrap: anywhere;
-  line-height: 1.4;
-  min-height: 42px;
   height: auto;
-  padding-block: 8px;
 }
 .op-panel .op-result {
   background: var(--soft);
@@ -206,7 +202,6 @@
 @container operations (max-width:390px) {
   .op-panel .op-field :is(input, select) {
     font-size: max(16px, 1rem);
-    min-height: 44px;
   }
   .op-row .op-grid,
   .op-facts > div {

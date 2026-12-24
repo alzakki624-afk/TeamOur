@@ -33,19 +33,25 @@ export function view(db, me) {
   const visible = (t) => ids.has(t.projectId)
   const tasks = db.tasks.filter(visible)
   const taskIds = new Set(tasks.map((t) => t.id))
-  return {
+  const result = {
     ...db,
     users: db.users.map((user) => (user.id === me.id ? user : without(user, ['notifications']))),
-    records: db.records?.filter((r) => recordAccess(db, me, r)),
     hiddenLoad: hiddenWorkload(db, ids),
-    requests: db.requests?.filter((r) => (r.type === 'Cuti' ? r.by === me.id : ids.has(r.projectId))),
     projects,
     tasks,
     evidence: db.evidence.filter((e) => taskIds.has(e.taskId)),
     events: db.events.filter((e) => (!e.projectId || visible(e)) && canSeeRequestEvent(e, db, me)),
     risks: Object.fromEntries(Object.entries(db.risks).filter(([, risk]) => visible(risk))),
-    cancelled: db.cancelled?.filter((c) => visible(c.task)),
   }
+  // Archive comparisons must survive JSON serialization, which drops undefined fields.
+  if (db.formerUsers) result.formerUsers = db.formerUsers.map((user) => without(user, ['notifications']))
+  if (db.records) result.records = db.records.filter((r) => recordAccess(db, me, r))
+  if (db.requests)
+    result.requests = db.requests.filter((r) =>
+      r.type === 'Cuti' ? r.by === me.id : ids.has(r.projectId),
+    )
+  if (db.cancelled) result.cancelled = db.cancelled.filter((c) => visible(c.task))
+  return result
 }
 
 function checkLogs(old, next, me, projectIds) {
@@ -340,6 +346,13 @@ export function applyWorkspace(db, me, submitted, accountIds) {
     )
   }
   requireThat(next.id === db.id)
+  const current = next.users.find((user) => user.id === me.id)
+  requireThat(
+    current,
+    me.role === 'Owner'
+      ? 'Alihkan kepemilikan dahulu. Pemilik baru dapat melepas Anda dari ruang kerja.'
+      : 'Hubungi pemilik untuk keluar dari ruang kerja.',
+  )
   let handover
   const departures = old.users.filter((u) => !next.users.some((n) => n.id === u.id))
   if (departures.length) {
@@ -387,8 +400,7 @@ export function applyWorkspace(db, me, submitted, accountIds) {
     }
   }
   const fixed = ['name', 'description', 'type', 'users', 'formerUsers', 'archived', 'defaultDailyHours']
-  const current = next.users.find((user) => user.id === me.id)
-  const issue = current && profileIssue(me, current)
+  const issue = profileIssue(me, current)
   if (issue) throw new RequestError(400, issue.message)
   if (me.role !== 'Owner' || old.archived)
     requireThat(same(rosterFields(old.users, me.id), rosterFields(next.users, me.id)))
@@ -426,7 +438,6 @@ export function applyWorkspace(db, me, submitted, accountIds) {
         'Buat proyek dengan akun Anda sebagai pengelola.',
       )
       requireThat(!p.createdBy || p.createdBy === me.id)
-      requireThat(accountIds.has(p.manager), 'Pengelola proyek belum aktif.')
     } else {
       requireThat(p.createdBy === before.createdBy, 'Pembuat proyek tidak dapat diubah.')
       if (me.role === 'Member' && canManageProject(me, before)) requireThat(canManageProject(me, p))
@@ -439,6 +450,8 @@ export function applyWorkspace(db, me, submitted, accountIds) {
           .every((t) => next.tasks.some((i) => i.id === t.id)),
       )
     }
+    if (before?.manager !== p.manager)
+      requireThat(accountIds.has(p.manager), 'Pengelola proyek belum aktif.')
     if (before && me.role !== 'Owner')
       requireThat(
         same(
@@ -542,9 +555,10 @@ export function applyWorkspace(db, me, submitted, accountIds) {
       ...next.requests,
       ...(db.requests ?? []).filter((r) => !old.requests?.some((i) => i.id === r.id)),
     ]
-  for (const key of fixed) if (Object.hasOwn(next, key)) full[key] = next[key]
-  if (me.role !== 'Owner') {
-    // Restore fields that were excluded from the member's view.
+  if (me.role === 'Owner') {
+    for (const key of fixed) if (Object.hasOwn(next, key)) full[key] = next[key]
+  } else {
+    // Keep private fields omitted from both the active and former member lists.
     full.users = db.users.map((user) => (user.id === me.id ? users.get(me.id) : user))
   }
   for (const key of ['projects', 'tasks', 'evidence', 'events'])

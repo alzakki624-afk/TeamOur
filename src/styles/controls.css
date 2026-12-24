@@ -40,7 +40,8 @@ button {
   backdrop-filter: var(--blur);
 }
 :root :is(.shell, .team-sheet) :is(.tabs, .wk-tabs, .ins-mobile-tabs) > button {
-  min-height: 44px;
+  min-height: var(--control-height);
+  align-self: stretch;
   border-radius: 22px;
   color: var(--muted);
   font-weight: 600;
@@ -194,9 +195,7 @@ button {
   z-index: -1;
 }
 .brief-nav .glass-lens {
-  inset: 50% 0 auto;
-  translate: 0 -50%;
-  height: clamp(36px, 2.5rem, 100%);
+  inset: 0;
 }
 @container dashboard (width >= 43rem) {
   .brief-nav {

@@ -116,6 +116,41 @@ test('Pola kerja untuk anggota baru hanya dapat diatur pemilik', () => {
   assert.throws(() => applyWorkspace(db, person, draft, ids), /diizinkan/)
 })
 
+test('Preferensi mantan anggota tetap privat saat rekan memuat dan menyimpan ruang', () => {
+  const { db, person, next, ids } = sample()
+  db.users.pop()
+  db.projects[0].members.pop()
+  next.notifications = { digest: true, readDue: ['due:rahasia'] }
+  db.formerUsers = [next]
+  const draft = structuredClone(view(db, person))
+  assert.equal(draft.formerUsers[0].notifications, undefined)
+  draft.users.find((u) => u.id === person.id).name = 'Mira'
+  const updated = applyWorkspace(db, person, draft, ids)
+  assert.deepEqual(updated.formerUsers, db.formerUsers)
+  assert.equal(updated.users.find((u) => u.id === person.id).name, 'Mira')
+})
+
+test('Pengelola pengganti harus mengaktifkan akun sebelum menerima proyek', () => {
+  const { db, owner, next, ids } = sample()
+  ids.delete(next.id)
+  const draft = structuredClone(db)
+  draft.projects[0].manager = next.id
+  assert.throws(() => applyWorkspace(db, owner, draft, ids), /Pengelola proyek belum aktif/)
+  ids.add(next.id)
+  assert.equal(applyWorkspace(db, owner, draft, ids).projects[0].manager, next.id)
+})
+
+test('Anggota dapat menyimpan profil di ruang arsip saat data JSON tidak memiliki daftar opsional', () => {
+  const { db, person, ids } = sample()
+  db.archived = true
+  const draft = JSON.parse(JSON.stringify(view(db, person)))
+  draft.users.find((u) => u.id === person.id).bio = 'Fotografer'
+  const saved = applyWorkspace(db, person, draft, ids)
+  assert.equal(saved.users.find((u) => u.id === person.id).bio, 'Fotografer')
+  draft.projects[0].name = 'Tidak diizinkan'
+  assert.throws(() => applyWorkspace(db, person, draft, ids), { status: 403 })
+})
+
 import { randomBytes } from 'node:crypto'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
