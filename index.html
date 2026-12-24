@@ -10,6 +10,58 @@
     <link rel="icon" href="./mark.svg" type="image/svg+xml" />
     <link rel="preload" href="./mark.svg" as="image" />
     <title>TeamOur | Ruang kerja tim</title>
+    <style>
+      #opening {
+        box-sizing: border-box;
+        display: grid;
+        justify-items: center;
+        align-content: center;
+        min-height: 100svh;
+        padding: 1.5rem;
+        text-align: center;
+        font:
+          1rem/1.5 system-ui,
+          sans-serif;
+        background: #edf3fb;
+        color: #12233e;
+      }
+      [data-theme='tinted'] #opening {
+        background: #101827;
+        color: #f1f5fb;
+      }
+      #opening strong {
+        margin: 0.5rem 0;
+        font-size: 1.25rem;
+      }
+      #retry-opening {
+        visibility: hidden;
+        animation: offer-retry 0s 7s forwards;
+      }
+      #retry-opening p {
+        margin: 0.5rem auto 1rem;
+        max-width: 30ch;
+      }
+      #retry-opening button {
+        font: inherit;
+        font-weight: 600;
+        min-height: 44px;
+        padding: 0.5rem 1.5rem;
+        border-radius: 2rem;
+        border: 1px solid #8492a9;
+        color: white;
+        background: #10151e;
+        cursor: pointer;
+      }
+      #retry-opening button:focus-visible {
+        outline: 3px solid #407dee;
+        outline-offset: 2px;
+      }
+      @keyframes offer-retry {
+        to {
+          visibility: visible;
+        }
+      }
+    </style>
     <script>
       try {
         const m = localStorage.getItem('teamour.mode')
@@ -18,10 +70,25 @@
             ? 'tinted'
             : 'clear'
       } catch {}
+      document.addEventListener('submit', (event) => {
+        if (event.target.id !== 'retry-opening') return
+        event.preventDefault()
+        location.reload()
+      })
     </script>
   </head>
   <body style="margin: 0">
-    <div id="root"></div>
+    <div id="root">
+      <main id="opening">
+        <img src="./mark.svg" alt="" width="42" height="42" />
+        <strong role="status">Membuka TeamOur</strong>
+        <noscript>Aktifkan JavaScript di peramban untuk membuka ruang kerja.</noscript>
+        <form id="retry-opening">
+          <p>Masih menunggu? Periksa koneksi lalu muat ulang halaman ini.</p>
+          <button type="submit">Coba lagi</button>
+        </form>
+      </main>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

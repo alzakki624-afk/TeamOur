@@ -36,6 +36,10 @@ for (const file of await readdir('dist', { recursive: true })) {
 let boot = ''
 for (const page of ['index.html', 'cek-deploy.html']) {
   const html = await read('dist/' + page)
+  if (page === 'index.html') {
+    assert.match(html, /name="teamour-cloud" content="true"/)
+    assert.match(html, /id="retry-opening"/)
+  }
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
   assert.ok(scripts.length)
   for (const [, attrs, body] of scripts) {

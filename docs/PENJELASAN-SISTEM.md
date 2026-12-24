@@ -122,6 +122,7 @@ Kelompok ini hanya muncul bila semua syarat yang belum terpenuhi sedang menunggu
 
 | Gejala | Hal yang perlu diperiksa | Langkah berikutnya |
 | --- | --- | --- |
+| Layar berhenti di Membuka TeamOur | Koneksi terputus atau berkas aplikasi belum termuat saat pembaruan. | Setelah tujuh detik, pilih **Coba lagi**. Halaman akan dimuat ulang pada alamat yang sama. Jika JavaScript dinonaktifkan, aktifkan lebih dahulu. |
 | Proyek rekan tidak terlihat | Ruang aktif, akun, keanggotaan proyek dan filter arsip. | Pilih ruang yang sesuai di **Akun saya → Ruang & undangan**. Minta pengelola mengecek daftar tim proyek. |
 | Kiriman berubah saat sedang diperiksa | Versi yang dibuka mungkin sudah diganti atau diputuskan rekan lain. | Muat data terbaru dan periksa status versi terakhir sebelum mengulang tindakan. |
 | Bukti disetujui tetapi tugas berikutnya masih tertahan | Periksa tanggal mulai, prasyarat lain, subtugas, status proyek dan hambatan yang dilaporkan. | Buka tugas terkait lalu telusuri **Risiko**. Tuntaskan penyebab yang masih aktif. |
@@ -442,10 +443,11 @@ Pemeriksaan GitHub Pages tetap dijalankan bila Vercel gagal. Kedua pemeriksaan t
 | --- | --- |
 | Aturan aplikasi | 448 uji dalam 38 berkas lulus. Di antaranya perhitungan progres, prasyarat ganda, versi kiriman dan tugas di proyek lain. |
 | Server dan penghubung | 119 uji lulus. Termasuk pemulihan akses lintas ruang, penugasan anggota aktif, pengalihan pemilik, perubahan bersamaan dan layanan notifikasi. |
-| Pengalaman pengguna | Alur revisi, pembatalan dan persetujuan diperiksa di Chrome pada 1440 × 900 dan 390 × 844. Pemeriksaan aksesibilitas otomatis mencakup 11 halaman dalam dua tema. |
+| Pengalaman pengguna | 147 skenario Chrome dari 38 berkas lulus dalam beberapa putaran. Alur revisi, pembatalan dan persetujuan diuji pada 1440 × 900 dan 390 × 844. Pemeriksaan aksesibilitas otomatis mencakup 11 halaman dan lima menu admin dalam dua tema. |
+| Pemulihan saat membuka aplikasi | [Uji pembukaan](../tests/startup.spec.ts) memutus satu permintaan modul lalu mencoba lagi dengan papan ketik. Uji kedua memeriksa bahwa penanda Vercel tetap mengarah ke layanan tim meskipun skrip konfigurasi tidak tersedia. |
 | Ukuran kontrol | [Uji tata letak](../tests/visual-fit.spec.ts) membandingkan tinggi tab dan kontrol formulir serta batas dialog pada 1366 × 768, 768 × 1024, 667 × 375 dan 320 × 568. |
 
-Pengujian ini menggunakan data uji dan ukuran layar simulasi. Pengalaman pengguna dengan pembaca layar, perangkat fisik dan jaringan yang beragam masih memerlukan pengujian langsung.
+Skenario peramban menggunakan data latihan, ukuran layar simulasi dan respons layanan simulasi untuk beberapa kasus akun, admin dan percakapan. Pengujian ini belum mengukur keberhasilan pengiriman email, mutu jawaban model atau pengalaman dengan pembaca layar di perangkat fisik.
 
 ### Pemeriksaan versi 1.0.0
 
@@ -466,7 +468,7 @@ Gunakan direktori akar dengan dependensi yang sudah terpasang. Gunakan Google Ch
 ```sh
 npm test
 npm run test:server
-npm run test:e2e -- tests/workspace.spec.ts tests/flows.spec.ts tests/decision.spec.ts tests/operations.spec.ts tests/knowledge.spec.ts tests/review-flow.spec.ts tests/visual-fit.spec.ts tests/accessibility.spec.ts --workers=1
+npm run test:e2e -- --workers=1
 npm run build:vercel
 npm run build
 ```

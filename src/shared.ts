@@ -7,7 +7,11 @@ declare global {
     __TEAMOUR_ADVICE__?: boolean
   }
 }
-export const cloud = typeof window !== 'undefined' && window.__TEAMOUR_CLOUD__ === true
+// The static marker remains available if the cloud startup script fails to load.
+export const cloud =
+  typeof window !== 'undefined' &&
+  (window.__TEAMOUR_CLOUD__ === true ||
+    !!window.document?.querySelector?.('meta[name="teamour-cloud"][content="true"]'))
 export const shared = cloud || (typeof window !== 'undefined' && window.__TEAMOUR_SHARED__ === true)
 export const requestLimitMB = cloud ? 4 : 6
 export const requestLimit = requestLimitMB * 1024 * 1024

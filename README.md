@@ -118,7 +118,7 @@ Pemilik terverifikasi mengurus ruang sendiri melalui **Pengaturan → Data → K
 
 ## 7. Pengujian Fungsional
 
-Tabel ini merangkum alur lokal dan pemeriksaan lanjutan pada cabang `main`. Pada 24 Desember 2026, sebanyak 448 uji aplikasi dan 119 uji server serta penghubung lulus. [GitHub Actions](.github/workflows/availability.yml) menjadwalkan pemeriksaan Vercel dan GitHub Pages setiap empat jam. Untuk memeriksa kolaborasi lintas perangkat, ikuti [alur dua akun](#5-alur-pengguna).
+Pada 24 Desember 2026, **448 uji aplikasi, 119 uji server dan penghubung, serta 147 skenario Chrome** lulus dalam beberapa putaran pengujian lokal. Skenario Chrome mencakup layanan simulasi dan ukuran layar berbeda. Untuk memeriksa kolaborasi dengan akun sungguhan, ikuti [alur dua akun](#5-alur-pengguna). [GitHub Actions](.github/workflows/availability.yml) menjadwalkan pemeriksaan Vercel dan GitHub Pages setiap empat jam.
 
 | Skenario | Hasil yang diharapkan | Hasil aktual | Status |
 | --- | --- | --- | --- |
@@ -129,6 +129,8 @@ Tabel ini merangkum alur lokal dan pemeriksaan lanjutan pada cabang `main`. Pada
 | Navigasi papan ketik | Pencarian dapat dibuka dan fokus kembali setelah panel ditutup | Skenario pintasan pencarian, `Esc` dan pemulihan fokus lulus. | Lulus |
 | Tampilan mobile | Tugas dan bukti dapat ditangani di layar sempit | Alur dua peran selesai pada simulasi ponsel 390 × 844 piksel. | Lulus |
 | Batalkan keputusan sebelum disimpan | Pembatalan tidak mengunci tugas | Pratinjau menunjukkan perubahan dari 0% ke 50%. Bukti masih menunggu setelah dibatalkan. | Lulus |
+| Buka dua syarat cetak | Peninjau dapat memilih bukti anggaran dari satu kelompok | Versi anggaran terbuka dan pratinjau menyebut satu syarat lagi. | Lulus |
+| Putuskan permintaan modul saat membuka aplikasi | Pengguna dapat memulai ulang tanpa kehilangan alamat | Tombol **Coba lagi** dapat dijangkau dengan Tab dan Enter di layar kecil. | Lulus |
 | Sesuaikan lebar panel | Tab, kolom dan tombol tidak terpotong | Tinggi kontrol dalam kelompok sejajar dan tombol formulir tetap dapat dijangkau pada empat ukuran layar. | Lulus |
 
 [Lihat cakupan pengujian, perintah dan batas pengukuran](docs/PENJELASAN-SISTEM.md#pengujian).
