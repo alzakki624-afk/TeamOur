@@ -1,6 +1,8 @@
-# TeamOur - Sistem Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja
+# Sistem Manajemen Proyek dan Kolaborasi Tim Cerdas Berbasis Verifikasi Bukti, Analisis Risiko, dan Keseimbangan Beban Kerja
 
-TeamOur dibaca **TIMUR**, singkatan dari *Teknologi Inovasi Mahasiswa UIN-Suska Riau*.
+## TeamOur
+
+> dibaca **TIMUR** - *Teknologi Inovasi Mahasiswa Universitas Islam Negeri Sultan Syarif Kasim Riau*.
 
 > AXIS 2026 | Frontend Development Competition | GALAKSI 2026
 
@@ -155,8 +157,8 @@ TeamOur tidak menyediakan akun bawaan. Untuk mencoba [alur dua akun di Vercel](#
 | Peran | Nama lengkap | NIM |
 | --- | --- | --- |
 | Ketua | Ahmad Alzakki | 12450310498 |
-| Anggota | Shalya Rahma Azzahra | |
-| Anggota | M. Fikri Abdillah Pratama | |
+| Anggota | Shalya Rahma Azzahra | 12450321247 |
+| Anggota | M. Fikri Abdillah Pratama | 12450313448 |
 
 ## 11. Lisensi dan Atribusi
 
