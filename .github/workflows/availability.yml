@@ -17,5 +17,8 @@ jobs:
           git remote add origin https://github.com/alzakki624-afk/TeamOur.git
           git fetch --no-tags --depth=1 --filter=blob:none origin "$GITHUB_SHA"
           git show "$GITHUB_SHA:scripts/check-public.mjs" > check-public.mjs
-      - name: Periksa halaman, aset, dan gateway
+      - name: Periksa situs Vercel, aset, API dan sesi anonim
         run: node check-public.mjs
+      - name: Periksa GitHub Pages, aset dan penghubung percakapan
+        if: ${{ !cancelled() }}
+        run: node check-public.mjs --legacy
