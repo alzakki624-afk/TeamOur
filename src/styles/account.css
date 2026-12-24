@@ -1,0 +1,124 @@
+:root .team-sheet.account-sheet {
+  --account-edge: clamp(10px, 1vw, 18px);
+  --account-top: calc(var(--account-edge) + 76px);
+  --account-limit: calc(100dvh / var(--desktop-scale, 1) - var(--account-top) - var(--account-edge));
+  inset: var(--account-top) var(--account-edge) auto auto;
+  width: min(360px, 100vw - 2 * var(--account-edge));
+  height: auto;
+  max-height: var(--account-limit);
+  margin: 0;
+  border-radius: 20px;
+  box-shadow:
+    var(--rim),
+    0 16px 54px -12px #06173842,
+    0 3px 10px #04163214;
+  transform-origin: top right;
+  animation: account-open 160ms cubic-bezier(0.2, 0, 0, 1);
+}
+.account-sheet::backdrop {
+  background: color-mix(in srgb, var(--veil) 46%, transparent);
+  backdrop-filter: blur(2px);
+}
+.account-sheet .sheet-inner {
+  height: auto;
+  max-height: calc(var(--account-limit) - 2px);
+}
+.account-sheet .sheet-inner > header {
+  padding: 16px 12px 16px 20px;
+  gap: 8px;
+}
+.account-id {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+}
+.account-id > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.account-id strong {
+  font-size: max(15px, 1.05rem);
+  font-weight: 750;
+  line-height: 1.35;
+}
+.account-id > div > span {
+  color: var(--muted);
+  font-size: var(--label);
+}
+.account-sheet .sheet-body {
+  flex: 0 1 auto;
+  padding: 10px;
+}
+.account-menu .account-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  gap: 13px;
+  font-size: max(13.5px, var(--label));
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: normal;
+}
+.account-row:not(.btn) {
+  color: var(--text);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 11px;
+}
+.account-menu .account-row svg {
+  flex: none;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.75;
+}
+.account-menu .account-row span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.account-menu .account-row .account-next {
+  width: 16px;
+  color: var(--muted);
+}
+.account-row.account-switch {
+  margin: 3px 0 8px;
+}
+.account-local,
+.account-exit {
+  margin-top: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 6px;
+}
+.account-local {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+}
+.account-row:not(.btn):active {
+  background: var(--track);
+}
+@keyframes account-open {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.96);
+  }
+}
+@media (max-width: 767px), (max-width: 1023px) and (max-height: 510px) {
+  :root .team-sheet.account-sheet {
+    --account-bottom: max(env(safe-area-inset-bottom), 8px);
+    --account-limit: calc(100dvh - var(--account-bottom) - max(8px, env(safe-area-inset-top)));
+    inset: auto 8px var(--account-bottom);
+    margin-inline: auto;
+    width: min(440px, 100vw - 16px);
+    animation-name: rise-in;
+  }
+  .account-sheet .sheet-inner > header {
+    padding-top: 22px;
+  }
+}

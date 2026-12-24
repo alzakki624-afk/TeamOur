@@ -245,6 +245,10 @@ async function checkWidth(page: Page) {
 async function capture(page: Page, name: string) {
   await expect(page.getByRole('main').getByRole('button', { name: 'Perbarui ringkasan' })).toBeEnabled()
   await checkWidth(page)
+  await screenshot(page, name)
+}
+
+async function screenshot(page: Page, name: string) {
   if (process.env.TEAMOUR_CAPTURE_ADMIN === '1')
     await page.screenshot({
       path: join('Dokumen Pendukung', 'Arsip-TeamOur', 'tmp', 'admin-' + name + '.png'),
@@ -354,12 +358,132 @@ test('Ctrl+K mencari nama di pusat admin tanpa menaruh pencarian di alamat halam
   expect(page.url()).not.toContain(query)
 })
 
-for (const [device, width, height] of [
+const consoleSizes = [
   ['desktop', 1440, 960],
   ['mobile', 390, 844],
   ['ponsel-kecil', 320, 640],
   ['tablet', 820, 1024],
-] as const) {
+] as const
+
+async function openAccount(page: Page, consoleView = false) {
+  if (page.viewportSize()!.width < 768) {
+    await page
+      .locator('header.mobile-header')
+      .getByRole('button', {
+        name: consoleView ? 'Menu admin' : 'Lainnya',
+        exact: true,
+      })
+      .click()
+  }
+  await page.locator('button.profile-name:visible').click()
+  const dialog = page.getByRole('dialog', { name: 'Akun saya', exact: true })
+  await expect(dialog).toBeVisible()
+  return dialog
+}
+
+async function checkAccount(page: Page, view: 'console' | 'admin' | 'user') {
+  const dialog = await openAccount(page, view === 'console')
+  const role = { console: 'Admin situs', admin: 'Anggota', user: 'Pemilik' }[view]
+  await expect(dialog).toContainText(view === 'user' ? 'Eka' : 'Citra Lestari')
+  await expect(dialog).toContainText(role)
+  const actions =
+    view === 'console'
+      ? ['Ruang kerja saya', 'Keluar']
+      : [
+          view === 'admin' ? 'Kembali ke pusat admin' : 'Bantuan admin situs',
+          'Profil saya',
+          'Alat kerja',
+          'Pengaturan',
+          'Keluar',
+        ]
+  const menu = dialog.locator('.account-menu')
+  await expect(menu).toHaveCount(1)
+  await expect(menu.getByRole('button')).toHaveCount(actions.length)
+  await expect(menu.locator('button.account-row')).toHaveCount(actions.length)
+  for (const name of actions) await expect(menu.getByRole('button', { name, exact: true })).toBeVisible()
+
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  const layout = await dialog.evaluate((panel) => {
+    const rect = panel.getBoundingClientRect()
+    const buttons = Array.from(panel.querySelectorAll<HTMLElement>('button.account-row'))
+    const bounds = buttons.map((button) => button.getBoundingClientRect())
+    const elements = [
+      panel,
+      ...panel.querySelectorAll<HTMLElement>('.sheet-body, .account-menu'),
+      ...buttons,
+    ]
+    return {
+      overflow: Math.max(
+        document.documentElement.scrollWidth - window.innerWidth,
+        ...elements.map((el) => el.scrollWidth - el.clientWidth),
+      ),
+      outside: Math.max(
+        -rect.left,
+        rect.right - window.innerWidth,
+        -rect.top,
+        rect.bottom - window.innerHeight,
+        ...bounds.map((row) =>
+          Math.max(
+            rect.left - row.left,
+            row.right - rect.right,
+            rect.top - row.top,
+            row.bottom - rect.bottom,
+          ),
+        ),
+      ),
+      below: rect.bottom - bounds.at(-1)!.bottom,
+      between: Math.max(...bounds.slice(1).map((row, i) => row.top - bounds[i].bottom)),
+    }
+  })
+  expect(layout.overflow).toBeLessThanOrEqual(1)
+  expect(layout.outside).toBeLessThanOrEqual(1)
+  // Leave room for bottom padding and separators, but catch an empty full-height sheet.
+  expect(layout.below).toBeLessThanOrEqual(64)
+  expect(layout.between).toBeLessThanOrEqual(32)
+  return dialog
+}
+
+for (const [device, width, height] of consoleSizes) {
+  test('Menu akun ringkas untuk admin di konsol dan ruang kerja pada ' + device, async ({ page }) => {
+    if (device === 'tablet' || device === 'ponsel-kecil')
+      await page.emulateMedia({ colorScheme: 'dark' })
+    await page.setViewportSize({ width, height })
+    await loginAdmin(page)
+    const consoleAccount = await checkAccount(page, 'console')
+    await consoleAccount.getByRole('button', { name: 'Ruang kerja saya', exact: true }).click()
+    await expect(page).toHaveURL(/#\/app\/dashboard$/)
+    await expect(page.getByRole('main')).toBeVisible()
+    const account = await checkAccount(page, 'admin')
+    await screenshot(page, 'account-' + device)
+    await page.keyboard.press('Escape')
+    await expect(account).toBeHidden()
+    await expect(page).toHaveURL(/#\/app\/dashboard$/)
+    await openAccount(page)
+    await account.getByRole('button', { name: 'Kembali ke pusat admin' }).click()
+    await expect(page).toHaveURL(/#\/app\/admin$/)
+    await expect(page.getByRole('heading', { name: 'Ringkasan', level: 1 })).toBeVisible()
+  })
+
+  test('Menu akun ringkas untuk pengguna situs membuka bantuan pada ' + device, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await mockConsole(page, false)
+    await page.goto('/#/app/dashboard')
+    await expect(page.getByRole('main')).toBeVisible()
+    const account = await checkAccount(page, 'user')
+    await expect(account.getByRole('button', { name: 'Kembali ke pusat admin' })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(account).toBeHidden()
+    await openAccount(page)
+    await account.getByRole('button', { name: 'Bantuan admin situs' }).click()
+    const help = page.getByRole('dialog', { name: 'Bantuan admin situs' })
+    await expect(help).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(help).toBeHidden()
+    await expect(page).toHaveURL(/#\/app\/dashboard$/)
+  })
+}
+
+for (const [device, width, height] of consoleSizes) {
   test('Admin situs masuk ke ringkasan dan menemukan akun pelapor di ' + device, async ({ page }) => {
     if (device === 'tablet' || device === 'ponsel-kecil')
       await page.emulateMedia({ colorScheme: 'dark' })

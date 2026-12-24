@@ -25,19 +25,17 @@ import {
   Files,
   FolderKanban,
   House,
-  LogOut,
   UserRound,
   Plus,
   Minus,
   Settings2,
-  ShieldCheck,
-  LifeBuoy,
   ShieldAlert,
   Users,
   Building2,
   Check,
   type LucideIcon,
 } from 'lucide-react'
+import { AccountMenu } from './display/AccountMenu'
 import { roleLabel, displayName } from './labels'
 import { effectiveReviewer, type Page, type Space } from './model'
 import { useApp } from './app'
@@ -390,91 +388,48 @@ function SideNav() {
   )
 }
 function Account({ signIn, allSpaces, onAdmin }: ShellProps) {
-  const { db, me, logout, close, go, open } = useApp()
+  const { db, me, close } = useApp()
   const service = useServiceAccount()
-  const personal = (
-    <div className="account-actions">
-      {onAdmin && (
-        <button className="btn" onClick={onAdmin}>
-          <ShieldCheck size={17} />
-          Kembali ke pusat admin
-        </button>
-      )}
-      <button className="btn" onClick={() => go('profile')}>
-        <UserRound size={17} /> Profil saya
-      </button>
-      {service?.siteHelp && !service.siteAdmin && (
-        <button className="btn" onClick={() => open('site-help')}>
-          <LifeBuoy size={17} />
-          Bantuan admin situs
-        </button>
-      )}
-      <button className="btn" onClick={() => open('operations')}>
-        <Settings2 size={17} /> Alat kerja
-      </button>
-      <button className="btn" onClick={() => go('settings')}>
-        <Settings2 size={17} /> Pengaturan
-      </button>
-    </div>
-  )
   const [id, select] = useState(db.id)
-  if (shared || !localAccount || (allSpaces.length === 1 && db.users.length === 1))
-    return (
-      <Sheet title="Akun saya" onClose={close}>
-        <h3>{me.name}</h3>
-        <p>
-          {roleLabel(me.role)} di {db.name}
-        </p>
-        {personal}
-        <button className="btn" onClick={logout}>
-          <LogOut /> Keluar
-        </button>
-      </Sheet>
-    )
   const space = allSpaces.find((s) => s.id === id) ?? db
+  const canSwitch = !shared && localAccount && (allSpaces.length > 1 || db.users.length > 1)
   return (
-    <Sheet
-      title="Akun saya"
-      onClose={close}
-      footer={
-        <button className="btn ghost" onClick={logout}>
-          <LogOut />
-          Keluar
-        </button>
-      }
-    >
-      {allSpaces.length > 1 && (
-        <label className="field">
-          Ruang kerja
-          <select value={space.id} onChange={(e) => select(e.target.value)}>
-            {allSpaces.map((s) => (
-              <option value={s.id} key={s.id}>
-                {s.name}
-              </option>
+    <AccountMenu onClose={close} onAdmin={onAdmin} help={service?.siteHelp && !service.siteAdmin}>
+      {canSwitch && (
+        <section className="account-local">
+          {allSpaces.length > 1 && (
+            <label className="field">
+              Ruang kerja
+              <select value={space.id} onChange={(e) => select(e.target.value)}>
+                {allSpaces.map((s) => (
+                  <option value={s.id} key={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <h3>Pilih profil lokal</h3>
+          {space.users
+            .filter((u) => !u.pending)
+            .map((u) => (
+              <button
+                key={u.id}
+                className="member-account"
+                aria-current={me.id === u.id && db.id === space.id ? 'true' : undefined}
+                onClick={() => signIn(u.id, space.id)}
+              >
+                <Avatar user={u} />
+                <span>
+                  {displayName(u, space.users)}
+                  <small>{roleLabel(u.role)}</small>
+                </span>
+                {me.id === u.id && id === db.id && <Check aria-label="Akun aktif" />}
+              </button>
             ))}
-          </select>
-        </label>
+        </section>
       )}
-      {personal}
-      <h3>Pilih profil lokal</h3>
-      {space.users
-        .filter((u) => !u.pending)
-        .map((u) => (
-          <button
-            key={u.id}
-            className="member-account"
-            aria-current={me.id === u.id && db.id === space.id ? 'true' : undefined}
-            onClick={() => signIn(u.id, space.id)}
-          >
-            <Avatar user={u} />
-            <span>
-              {displayName(u, space.users)}
-              <small>{roleLabel(u.role)}</small>
-            </span>
-            {me.id === u.id && id === db.id && <Check aria-label="Akun aktif" />}
-          </button>
-        ))}
-    </Sheet>
+    </AccountMenu>
   )
 }
 

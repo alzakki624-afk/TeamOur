@@ -46,7 +46,7 @@
     :root .team-sheet:not(.shell .team-sheet) {
       zoom: var(--desktop-scale, 1);
     }
-    :root .team-sheet:not(.island-results) {
+    :root .team-sheet:not(.island-results, .account-sheet) {
       max-height: calc(100dvh / var(--desktop-scale, 1));
       height: calc(100dvh / var(--desktop-scale, 1));
     }
@@ -300,11 +300,6 @@
   padding-block-start: 6px;
   margin-block-start: auto;
   gap: 3px;
-}
-.account-actions {
-  display: grid;
-  gap: 10px;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
 }
 .nav-sub {
   position: relative;

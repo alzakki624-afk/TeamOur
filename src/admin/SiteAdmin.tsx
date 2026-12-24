@@ -14,6 +14,7 @@ import { AccountTools, type Drafts } from './AccountTools'
 import { SiteHelp, siteTime, siteError } from './SiteHelp'
 import { useApp } from '../app'
 import { api, ApiError } from '../shared'
+import { AccountMenu } from '../display/AccountMenu'
 import { Avatar, Sheet } from '../ui'
 import { AppNavigation } from '../display/AppNavigation'
 import { playSound, parseSound, soundKey, stopSound } from '../notifications/sound'
@@ -401,15 +402,7 @@ function AdminSession({ onWorkspace }: { onWorkspace: () => void }) {
           {nav(true)}
         </Sheet>
       )}
-      {dialog === 'profile' && (
-        <Sheet title="Akun saya" onClose={close}>
-          <div className="row">
-            <Avatar user={me} size={40} />
-            <strong>{me.name}</strong>
-          </div>
-          <div className="nav-list menu-list">{personal}</div>
-        </Sheet>
-      )}
+      {dialog === 'profile' && <AccountMenu onClose={close} onWorkspace={onWorkspace} />}
       {dialog === 'search' && <AdminSearch jump={jump} close={close} />}
       {dialog === 'sounds' && <AdminSounds close={close} />}
     </div>

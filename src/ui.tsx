@@ -254,10 +254,12 @@ export function Sheet({
   onClose,
   island = false,
   menu = false,
+  accountHeader,
 }: {
   title: ReactNode
   island?: boolean
   menu?: boolean
+  accountHeader?: ReactNode
   children: ReactNode
   footer?: ReactNode
   onClose: () => void
@@ -295,7 +297,9 @@ export function Sheet({
         ? 'translateY(100%)'
         : island
           ? 'translateY(-10px) scale(.68, .18)'
-          : 'translateX(100%)'
+          : accountHeader
+            ? 'translateY(-6px) scale(.96)'
+            : 'translateX(100%)'
     node
       .animate(
         [
@@ -372,7 +376,15 @@ export function Sheet({
   return (
     <dialog
       ref={ref}
-      className={island ? 'team-sheet island-results' : menu ? 'team-sheet menu-sheet' : 'team-sheet'}
+      className={
+        accountHeader
+          ? 'team-sheet account-sheet'
+          : island
+            ? 'team-sheet island-results'
+            : menu
+              ? 'team-sheet menu-sheet'
+              : 'team-sheet'
+      }
       aria-labelledby={id}
       onKeyDown={(event) => {
         if (
@@ -438,9 +450,10 @@ export function Sheet({
               start.current = []
             }}
           />
-          <h2 id={id} tabIndex={-1}>
+          <h2 className={accountHeader ? 'sr-only' : undefined} id={id} tabIndex={-1}>
             {title}
           </h2>
+          {accountHeader}
           <button className="icon-btn" type="button" aria-label="Tutup panel" onClick={dismiss}>
             <X />
           </button>
