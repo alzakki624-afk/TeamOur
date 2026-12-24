@@ -2,14 +2,14 @@
 
 > AXIS 2026 | Frontend Development Competition | GALAKSI 2026
 
-[Buka TeamOur](https://alzakki624-afk.github.io/TeamOur/) · [Coba alur dua peran](#5-alur-pengguna) · [Penjelasan sistem](docs/PENJELASAN-SISTEM.md) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
+[Buka TeamOur di Vercel](https://teamour.vercel.app/) · [Coba dengan dua akun](#5-alur-pengguna) · [Penjelasan sistem](docs/PENJELASAN-SISTEM.md) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
 
 | Identitas karya | Keterangan |
 | --- | --- |
 | Kategori | C. Collaborative Digital Enterprise Platform |
 | Tim | TeamOur |
 | Perguruan tinggi | Universitas Islam Negeri Sultan Syarif Kasim Riau |
-| Status proyek | Versi 1.0.0 siap dicoba di GitHub Pages. Data tersimpan di peramban yang dipakai. |
+| Status proyek | Situs utama di Vercel mendukung kerja tim lintas perangkat. Versi lokal di GitHub Pages tersedia untuk latihan mandiri. |
 
 ## 1. Ringkasan Proyek
 
@@ -47,27 +47,30 @@ Pemilik usaha, pengurus organisasi, kelompok belajar dan tim umum dapat membagi 
 | Bagian | Implementasi |
 | --- | --- |
 | Antarmuka | React, TypeScript, Vite, HTML, CSS Grid, Flexbox, SVG dan ikon Lucide. |
-| Situs publik | GitHub Pages menjalankan aplikasi statis. Pengguna mengisi data sendiri. Akun lokal dan pekerjaan tersimpan pada profil peramban untuk alamat situs tersebut. |
-| Layanan per tim | Server mandiri berbasis Node.js dengan direktori data privat, atau Vercel Functions dengan PostgreSQL di Neon. Keduanya memerlukan pemasangan tersendiri. |
+| Situs utama | Vercel Functions memeriksa sesi, keanggotaan dan izin. PostgreSQL di Neon menyimpan akun dan pekerjaan tiap ruang. |
+| Versi lokal | GitHub Pages menjalankan aplikasi statis. Akun dan pekerjaan tersimpan di profil peramban pada alamat tersebut, terpisah dari Vercel. |
+| Server mandiri | Satu tim dapat menjalankan layanan Node.js dengan direktori data privat. |
 | Pengujian | Vitest untuk aturan aplikasi, Node.js Test Runner untuk server dan Playwright untuk interaksi peramban. |
 
 ## 5. Alur Pengguna
 
-**Tujuan uji** adalah memastikan petugas cetak dapat mulai setelah denah disetujui. Gunakan satu peramban dan dua profil di ruang lokal yang sama.
+**Tujuan uji** adalah memastikan petugas cetak dapat mulai setelah denah disetujui. Siapkan dua alamat email berbeda dan dua perangkat atau dua profil peramban agar sesi pemilik dan pelaksana terpisah. Gunakan data latihan.
 
-1. **Buat ruang.** Buka [Daftar](https://alzakki624-afk.github.io/TeamOur/#/daftar). Isi nama, email dan kata sandi khusus sedikitnya 12 karakter. Pilih **Organisasi**, isi nama ruang **Panitia Pameran** dan pilih **Buat akun dan masuk**.
-2. **Tambahkan pelaksana.** Buka **Ruang kerja → Tambah anggota lokal**. Isi nama **Citra**, email yang berbeda dan peran **Anggota**. Simpan.
-3. **Buat proyek.** Di **Proyek → Buat proyek**, pilih **Proyek kosong**. Beri nama **Pameran Kampus**, pilih status **Aktif**, tentukan rentang hari ini sampai pekan depan. Di **Tim**, pilih semua anggota lalu **Simpan proyek**.
-4. **Susun dua tugas.** Di **Papan → Buat tugas**, buat **Susun denah** untuk Citra mulai hari ini. Di **Bukti dan tinjauan**, aktifkan **Wajib bukti** dan pilih pemilik sebagai peninjau. Buat tugas kedua **Cetak denah**. Di **Induk dan prasyarat**, pilih **Susun denah** sebagai prasyarat. Periksa tulisan **Menunggu Susun denah**.
-5. **Kirim hasil.** Buka **Akun saya** dan pilih Citra. Di **Tugas saya**, pilih proyek tadi. Jika tugas berstatus **Belum mulai**, tekan **Mulai tugas**. Pilih **Kirim bukti**, isi deskripsi dan tautan HTTPS yang boleh dibagikan, lalu kirim. Status berubah menjadi **Ditinjau**.
-6. **Periksa sebagai pemilik.** Kembali ke profil pemilik melalui **Akun saya**. Buka **Bukti → Menunggu**. Periksa hasil, pilih **Setujui bukti → Konfirmasi persetujuan**. Untuk mencoba revisi, minta perbaikan dahulu dan kirim ulang sebagai Citra.
-7. **Periksa dampak.** Buka papan lagi. Ketergantungan pada denah sudah terpenuhi. Jika kedua tugas utama ini satu-satunya pekerjaan dan baru satu terverifikasi, **Beranda** menunjukkan progres 50%. Lihat jejak keputusan di **Aktivitas**.
+1. **Pemilik membuat ruang.** Saat pendaftaran dibuka, pilih [Daftar di Vercel](https://teamour.vercel.app/#/daftar). Isi nama, ruang **Panitia Pameran**, jenis **Organisasi**, jam kerja, email dan kata sandi sedikitnya 12 karakter. Pilih **Buat ruang kerja**. Buka **Profil saya → Verifikasi email** dan ikuti tautan yang diterima.
+2. **Pemilik mengundang Citra.** Di **Ruang kerja → Tambah calon anggota**, masukkan nama Citra, email kedua yang belum terdaftar dan peran **Anggota**. Simpan. Di **Undangan akun**, pilih Citra lalu **Buat tautan → Salin tautan**. Kirim hanya kepada Citra melalui pesan pribadi. Cara ini dapat dipakai sebelum email pemilik terverifikasi. Untuk mengirim lewat aplikasi setelah verifikasi, centang **Kirim juga lewat email** lalu pilih **Kirim undangan**.
+3. **Citra mengaktifkan akun.** Di perangkat atau profil peramban kedua, buka undangan, isi email yang diundang dan buat kata sandi sendiri. Pilih **Aktifkan akun**. Tautan berlaku sekali selama 24 jam. Gunakan undangan untuk bergabung karena **Daftar** membuat ruang terpisah.
+4. **Pemilik membagikan proyek.** Di **Proyek → Buat proyek**, pilih **Proyek kosong**. Beri nama **Pameran Kampus**, pilih status **Aktif** dan tentukan rentang hari ini sampai pekan depan. Di **Tim**, sertakan pemilik dan Citra lalu **Simpan proyek**. Citra kini dapat membuka proyek dari akunnya.
+5. **Pemilik menyusun dua tugas.** Di **Papan → Buat tugas**, buat **Susun denah** untuk Citra mulai hari ini. Di **Bukti dan tinjauan**, aktifkan **Wajib bukti** dan pilih pemilik sebagai peninjau. Buat tugas kedua **Cetak denah**. Di **Induk dan prasyarat**, pilih **Susun denah** sebagai prasyarat. Periksa tulisan **Menunggu Susun denah**.
+6. **Citra mengirim hasil.** Di **Tugas saya**, pilih proyek tadi. Jika tugas berstatus **Belum mulai**, tekan **Mulai tugas**. Pilih **Kirim bukti**, isi deskripsi dan tautan HTTPS yang dapat dibuka peninjau, lalu kirim. Status berubah menjadi **Ditinjau**.
+7. **Pemilik meninjau hasil.** Buka **Bukti → Menunggu**. Periksa hasil, lalu pilih **Setujui bukti → Konfirmasi persetujuan**. Prasyarat cetak terpenuhi. Jika hanya ada dua tugas utama dan satu sudah terverifikasi, **Beranda** menunjukkan progres 50%. Lihat jejak keputusan di **Aktivitas**.
 
-[Ikuti skenario lengkap dengan hambatan dan revisi](docs/PENJELASAN-SISTEM.md#proses-kerja). Gunakan data latihan dan simpan cadangan sebelum menghapus data peramban. Untuk bekerja dari perangkat berbeda, gunakan layanan tim.
+[Ikuti skenario lengkap dengan hambatan dan revisi](docs/PENJELASAN-SISTEM.md#proses-kerja) atau [lihat batas akses dan cara membagikan proyek](docs/PENJELASAN-SISTEM.md#data-dan-hak-akses).
+
+**Latihan lokal di satu peramban.** Di [GitHub Pages](https://alzakki624-afk.github.io/TeamOur/#/daftar), pilih **Buat akun dan masuk**, lalu **Ruang kerja → Tambah anggota lokal**. Ikuti langkah 4 sampai 7 dengan berganti profil melalui **Akun saya**. Kedua profil memakai satu akun lokal. Simpan cadangan sebelum membersihkan peramban. Akun dan pekerjaan ini tidak tersinkron ke Vercel.
 
 ## 6. Menjalankan Karya
 
-Situs publik dapat dibuka langsung tanpa instalasi. Untuk menjalankan kode sumber, gunakan Node.js 24.4 atau lebih baru dalam lini 24 dan npm. Buka terminal di folder yang memuat `package.json`.
+[Situs utama](https://teamour.vercel.app/) dapat dibuka langsung tanpa instalasi. Untuk menjalankan versi lokal dari kode sumber, gunakan Node.js 24.4 atau lebih baru dalam lini 24 dan npm. Buka terminal di folder yang memuat `package.json`.
 
 ```sh
 npm ci
@@ -83,11 +86,15 @@ npm run preview
 
 Di Windows, gunakan `npm.cmd` bila PowerShell memblokir `npm.ps1`. Arsip web pada rilis juga bisa diekstrak ke direktori yang dilayani server HTTP statis. Untuk menjalankan layanan tim, lihat [Vercel dan Neon](docs/PENJELASAN-SISTEM.md#vercel-dan-neon) atau [server mandiri](docs/PENJELASAN-SISTEM.md#server-mandiri).
 
+**Hak pengelolaan di Vercel.** Pemilik terverifikasi mengelola akses anggota dan laporan di ruang sendiri melalui **Pengaturan → Data → Operasional server**. Hanya satu pemilik aktif terverifikasi yang ditunjuk melalui `TEAMOUR_SITE_ADMIN_ID` dapat membuka **Pengaturan → Data → Admin situs**. Panel ini menampilkan statistik gabungan akun, ruang, sesi, pemakaian AI dan cadangan. Admin dapat menjeda atau membuka kembali pendaftaran publik untuk ruang baru tanpa mendapat akses ke isi proyek atau kredensial. Lihat [cara menetapkan admin situs](docs/PENJELASAN-SISTEM.md#admin-situs-di-vercel).
+
 ## 7. Pengujian Fungsional
+
+Tabel ini mencatat pengujian versi lokal v1.0.0. [GitHub Actions](.github/workflows/availability.yml) memantau ketersediaan situs utama di Vercel. Untuk memeriksa kolaborasi lintas perangkat, ikuti [alur dua akun](#5-alur-pengguna).
 
 | Skenario | Hasil yang diharapkan | Hasil aktual | Status |
 | --- | --- | --- | --- |
-| Buka menu utama dari akun baru | Pengguna bisa menyiapkan anggota dan proyek | Ruang kerja, Proyek dan Papan dapat dibuka dari akun lokal baru di situs publik. | Lulus |
+| Buka menu utama dari akun baru | Pengguna bisa menyiapkan anggota dan proyek | Ruang kerja, Proyek dan Papan dapat dibuka dari akun lokal baru di GitHub Pages. | Lulus |
 | Bagikan pekerjaan yang saling bergantung | Tugas kedua menunggu hasil pertama | Papan menampilkan **Menunggu Susun denah**. | Lulus |
 | Kirim dan setujui bukti | Pelaksana dan peninjau melihat perubahan status | Kiriman masuk ke **Menunggu**, lalu tampil di **Diterima** setelah dikonfirmasi. | Lulus |
 | Minta revisi | Alasan wajib diisi dan versi baru dapat dinilai | Uji dua peran menolak alasan kosong, menerima pengiriman ulang dan membuka tugas lanjutan setelah persetujuan. | Lulus |
@@ -100,7 +107,8 @@ Di Windows, gunakan `npm.cmd` bila PowerShell memblokir `npm.ps1`. Arsip web pad
 
 | Materi | Akses |
 | --- | --- |
-| Situs publik | [TeamOur di GitHub Pages](https://alzakki624-afk.github.io/TeamOur/) |
+| Situs utama untuk tim | [TeamOur di Vercel](https://teamour.vercel.app/) |
+| Latihan lokal | [TeamOur di GitHub Pages](https://alzakki624-afk.github.io/TeamOur/) |
 | Repositori kode sumber | [alzakki624-afk/TeamOur](https://github.com/alzakki624-afk/TeamOur) |
 | Rilis web | [TeamOur v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0) |
 | Dokumentasi | [Penjelasan sistem lengkap](docs/PENJELASAN-SISTEM.md) |
@@ -109,7 +117,7 @@ Di Windows, gunakan `npm.cmd` bila PowerShell memblokir `npm.ps1`. Arsip web pad
 
 ## 9. Akun Demonstrasi untuk Juri
 
-Pilih **Daftar** untuk membuat akun lokal baru. Gunakan [panduan dua peran](#5-alur-pengguna) agar pelaksana dan peninjau bisa dicoba di satu peramban. Pada kunjungan berikutnya, gunakan email dan kata sandi yang didaftarkan di peramban tersebut. Tidak ada akun bawaan. Bila panitia memerlukan akun khusus, kredensial disampaikan melalui kanal privat panitia.
+TeamOur tidak menyediakan akun bawaan. Untuk mencoba [alur dua akun di Vercel](#5-alur-pengguna), hanya pemilik yang memilih **Daftar**. Pelaksana bergabung melalui undangan. Jika pembuatan ruang baru sedang dijeda, akun lama tetap dapat masuk dan penerima undangan tetap dapat mengaktifkan akun. Untuk menilai kedua peran sendiri tanpa undangan, gunakan pilihan latihan lokal di GitHub Pages. Bila panitia memerlukan akun khusus, kredensial disampaikan melalui kanal privat panitia.
 
 ## 10. Tim Pengembang
 

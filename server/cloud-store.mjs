@@ -4,6 +4,7 @@ const ready = `
   SELECT 1 FROM pg_catalog.pg_attribute
   WHERE attrelid = to_regclass('teamour_private.workspaces')
     AND attname = 'poll_xid' AND NOT attisdropped
+    AND to_regclass('teamour_private.registration') IS NOT NULL
 `
 
 // Serialize DDL across simultaneous cold starts. The lock ends with the
@@ -46,6 +47,14 @@ const schema = `
     public_key text NOT NULL,
     private_key text NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS teamour_private.registration (
+    singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+    paused boolean NOT NULL DEFAULT false,
+    revision bigint NOT NULL DEFAULT 0,
+    changed_at timestamptz,
+    actor text
+  );
+  INSERT INTO teamour_private.registration DEFAULT VALUES ON CONFLICT DO NOTHING;
   ALTER TABLE teamour_private.lookup
     ADD COLUMN IF NOT EXISTS session_user_id text,
     ADD COLUMN IF NOT EXISTS personal_revision text;
@@ -186,6 +195,9 @@ async function snapshot(client, id = null) {
 }
 
 const pruneThrottle = 'DELETE FROM teamour_private.throttle WHERE expires_at <= CURRENT_TIMESTAMP'
+const throttleDigest = (key) => createHash('sha256').update(key).digest('hex')
+const registrationFields = `
+  paused, revision::text, floor(extract(epoch FROM changed_at) * 1000)::float8 AS "changedAt"`
 
 export function createCloudStore(pool) {
   async function transaction(work) {
@@ -282,9 +294,19 @@ export function createCloudStore(pool) {
       if (onlyIfEmpty) {
         // The initial setup token is single-use even across parallel registrations.
         await client.query('LOCK TABLE teamour_private.workspaces IN SHARE ROW EXCLUSIVE MODE')
-        if (!(await empty(client))) throw new CloudStoreError(409, 'Ruang kerja sudah dibuat.')
       }
       const row = await load(client, id, true)
+      if (create) {
+        // New workspaces may proceed together, but a pause must wait for them to commit.
+        const { rows } = await client.query('SELECT paused FROM teamour_private.registration FOR SHARE')
+        if (rows[0]?.paused !== false)
+          throw new CloudStoreError(
+            403,
+            'Pendaftaran ruang baru dijeda. Gunakan undangan atau masuk ke akun Anda.',
+          )
+      }
+      if (onlyIfEmpty && !(await empty(client)))
+        throw new CloudStoreError(409, 'Ruang kerja sudah dibuat.')
       if (create && row) throw new CloudStoreError(409, 'Ruang kerja sudah dibuat.')
       if (!create && !row) throw new CloudStoreError(404, 'Ruang kerja tidak ditemukan.')
       const previous = decode(row)
@@ -329,7 +351,7 @@ export function createCloudStore(pool) {
       nextCleanup = Date.now() + 60000
       await pool.query(pruneThrottle)
     }
-    const digest = createHash('sha256').update(key).digest('hex')
+    const digest = throttleDigest(key)
     const { rows } = await pool.query(
       `INSERT INTO teamour_private.throttle AS t (digest, attempts, expires_at)
        VALUES ($1, 1, statement_timestamp() + $3 * interval '1 second')
@@ -342,6 +364,71 @@ export function createCloudStore(pool) {
       [digest, max, seconds],
     )
     return !!rows.length
+  }
+
+  async function siteStats() {
+    await init()
+    // Project only the two needed arrays and aggregate them separately to avoid multiplying counts.
+    const { rows } = await pool.query(
+      `SELECT count(*)::int AS workspaces,
+              coalesce(sum(a.accounts), 0)::int AS accounts,
+              coalesce(sum(a.verified), 0)::int AS verified,
+              coalesce(sum(a.suspended), 0)::int AS suspended,
+              (SELECT count(*)::int FROM teamour_private.lookup
+               WHERE kind = 'session' AND expires_at > extract(epoch FROM statement_timestamp()) * 1000)
+                AS sessions,
+              (SELECT count(*)::int FROM teamour_private.backups
+               WHERE day = (statement_timestamp() AT TIME ZONE 'UTC')::date) AS "backedUpToday",
+              coalesce(sum(t.pending), 0)::int AS "openTickets",
+              coalesce((SELECT attempts FROM teamour_private.throttle
+                        WHERE digest = $1 AND expires_at > statement_timestamp()), 0) AS "aiUsed"
+       FROM teamour_private.workspaces w
+       CROSS JOIN LATERAL json_to_record(w.state) AS data(accounts json, support json)
+       CROSS JOIN LATERAL (
+         SELECT count(*) AS accounts, count(nullif("verifiedAt", 0)) AS verified,
+                count(nullif("suspendedAt", 0)) AS suspended
+         FROM json_to_recordset(data.accounts) AS member("verifiedAt" bigint, "suspendedAt" bigint)
+       ) a
+       CROSS JOIN LATERAL (
+         SELECT count(*) AS pending
+         FROM json_to_recordset(data.support) AS ticket("closedAt" bigint)
+         WHERE nullif("closedAt", 0) IS NULL
+       ) t`,
+      [throttleDigest('ai-total/' + Math.floor(Date.now() / 86400000))],
+    )
+    return rows[0]
+  }
+
+  async function registrationState() {
+    await init()
+    const { rows } = await pool.query(`SELECT ${registrationFields} FROM teamour_private.registration`)
+    return rows[0]
+  }
+
+  async function setRegistration({ paused, revision, actor, workspaceId, authorize }) {
+    await init()
+    return transaction(async (client) => {
+      if (authorize) await authorize(decode(await load(client, workspaceId, true)))
+      if (
+        typeof paused !== 'boolean' ||
+        typeof revision !== 'string' ||
+        typeof actor !== 'string' ||
+        !actor.trim()
+      )
+        throw new CloudStoreError(400, 'Periksa pengaturan pendaftaran.')
+      const { rows } = await client.query(
+        `UPDATE teamour_private.registration
+         SET paused = $1, revision = revision + 1, changed_at = statement_timestamp(), actor = $3
+         WHERE revision::text = $2 RETURNING ${registrationFields}`,
+        [paused, revision, actor],
+      )
+      if (!rows.length)
+        throw new CloudStoreError(
+          409,
+          'Pengaturan pendaftaran berubah. Muat ulang sebelum mencoba lagi.',
+        )
+      return rows[0]
+    })
   }
 
   async function backup() {
@@ -383,6 +470,9 @@ export function createCloudStore(pool) {
     },
     mutate,
     throttle,
+    siteStats,
+    registrationState,
+    setRegistration,
     backup,
     getPushKeys,
   }

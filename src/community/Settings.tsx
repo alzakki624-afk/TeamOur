@@ -1,4 +1,5 @@
 import { AdminPanel, SupportPanel } from '../admin/AdminPanel'
+import { SiteAdmin } from '../admin/SiteAdmin'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { localAccount } from '../access/localAccounts'
 import { AccountSecurity } from '../access/LocalSecurity'
@@ -367,6 +368,7 @@ export function Settings() {
       <section className="cm-data-panels stack" id="cm-settings-data" tabIndex={-1} aria-label="Data">
         {shared && (
           <>
+            <SiteAdmin />
             <AdminPanel />
             <SupportPanel />
           </>

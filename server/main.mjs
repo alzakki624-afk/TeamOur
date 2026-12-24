@@ -1,6 +1,7 @@
 import { scheduleSnapshots, upgradeAccounts } from './snapshots.mjs'
 import { createTeamHandler } from './team-handler.mjs'
 import { createMailer } from './mailer.mjs'
+import { isCloudBuild } from './build-mode.mjs'
 import { requireThat, RequestError } from './access.mjs'
 import http from 'node:http'
 import https from 'node:https'
@@ -12,6 +13,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const secret = () => randomBytes(32).toString('base64url')
 const dist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist')
+function checkPage(html) {
+  requireThat(
+    !isCloudBuild(html, (asset) => readFileSync(path.join(dist, asset), 'utf8')),
+    'Folder dist berisi versi Vercel. Jalankan npm run build untuk server mandiri.',
+    503,
+  )
+}
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -36,9 +44,10 @@ function page(res, pathname) {
     throw new RequestError(404, 'Berkas tidak ditemukan. Jalankan build terlebih dahulu.')
   }
   if (target === '/index.html') {
+    const html = file.toString()
+    checkPage(html)
     const nonce = secret()
-    file = file
-      .toString()
+    file = html
       .replaceAll('<script', '<script nonce="' + nonce + '"')
       .replace(
         '<head>',
@@ -127,6 +136,9 @@ const directRun =
   import.meta.main ??
   (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url))
 if (directRun) {
+  const index = path.join(dist, 'index.html')
+  if (!existsSync(index)) throw Error('Halaman belum tersedia. Jalankan npm run build terlebih dahulu.')
+  checkPage(readFileSync(index, 'utf8'))
   const { TEAMOUR_PORT, TEAMOUR_HOST, TEAMOUR_ORIGIN, TEAMOUR_CERT, TEAMOUR_KEY, TEAMOUR_DATA } =
     process.env
   const tls =

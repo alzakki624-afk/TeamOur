@@ -70,9 +70,12 @@ export function deviceAlerts(sessions, env = process.env, deliver = sendNotifica
   async function notify(previous, space, date = new Date(), enqueue) {
     if (!available || !previous || space.archived) return
     const existing = new Set(previous.events.map((e) => e.id))
+    const local = []
+    const at = date.getTime()
+    const started = Date.now()
     for (const [key, session] of sessions) {
       const push = session.push
-      if (!push || session.until <= date.getTime() || date.getTime() - (push.last ?? 0) < 30000) continue
+      if (!push || session.until <= at || at - (push.last ?? 0) < 30000) continue
       const user = space.users.find((u) => u.id === session.id)
       if (!user || quiet(user, push.zone, date)) continue
       const relevant = view(space, user).events.some(
@@ -85,7 +88,7 @@ export function deviceAlerts(sessions, env = process.env, deliver = sendNotifica
           (e.recipients?.includes(user.id) || e.mentions?.includes(user.id)),
       )
       if (!relevant) continue
-      push.last = date.getTime()
+      push.last = at
       // No project names or event contents travel to the push service.
       const send = async () => {
         try {
@@ -98,9 +101,22 @@ export function deviceAlerts(sessions, env = process.env, deliver = sendNotifica
           if (session.push === push && [404, 410].includes(error?.statusCode)) delete session.push
         }
       }
-      if (enqueue) enqueue({ key, session, push, send })
-      else await send()
+      const job = { key, session, push, send }
+      if (enqueue) enqueue(job)
+      else local.push(job)
     }
+    // Reserve every recipient before the first await. Sessions can change during delivery.
+    if (!local.length) return
+    let next = 0
+    async function run() {
+      while (next < local.length) {
+        const { key, session, push, send } = local[next++]
+        if (sessions.get(key) !== session || session.push !== push || push.last !== at) continue
+        if (session.until <= at + (Date.now() - started)) continue
+        await send()
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(8, local.length) }, run))
   }
   return { settings, notify }
 }

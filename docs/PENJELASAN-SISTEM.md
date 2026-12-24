@@ -3,7 +3,7 @@
 **AXIS 2026 · Frontend Development Competition · GALAKSI 2026**
 **Kategori C · Collaborative Digital Enterprise Platform · Versi 1.0.0**
 
-[Buka aplikasi](https://alzakki624-afk.github.io/TeamOur/) · [Panduan singkat juri](../README.md#5-alur-pengguna) · [Kode sumber](https://github.com/alzakki624-afk/TeamOur) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
+[Buka TeamOur di Vercel](https://teamour.vercel.app/) · [Panduan singkat juri](../README.md#5-alur-pengguna) · [Kode sumber](https://github.com/alzakki624-afk/TeamOur) · [Rilis v1.0.0](https://github.com/alzakki624-afk/TeamOur/releases/tag/v1.0.0)
 
 **Tim TeamOur**
 Universitas Islam Negeri Sultan Syarif Kasim Riau
@@ -37,21 +37,29 @@ TeamOur mengaitkan tugas **Cetak denah** dengan hasil **Susun denah**. Koordinat
 
 ### Satu skenario dari ruang kosong
 
-Gunakan [halaman daftar](https://alzakki624-afk.github.io/TeamOur/#/daftar) di peramban pribadi untuk mengikuti contoh. Siapkan satu alamat email untuk akun lokal, kata sandi khusus, dan alamat berbeda untuk profil pelaksana. Gunakan data latihan. Pada versi publik ini, profil kedua berada dalam akun lokal yang sama.
+Gunakan [situs utama di Vercel](https://teamour.vercel.app/), data latihan dan dua alamat email yang belum terdaftar. Buka akun pemilik dan akun pelaksana pada dua perangkat atau dua profil peramban yang berbeda. Dua tab pada profil yang sama berbagi sesi.
+
+1. **Pemilik** membuka [Daftar](https://teamour.vercel.app/#/daftar) saat pendaftaran dibuka. Isi nama, ruang **Panitia Pameran**, jenis **Organisasi**, jam kerja per minggu, email dan kata sandi sedikitnya 12 karakter. Pilih **Buat ruang kerja**. Buka **Profil saya → Verifikasi email** dan ikuti tautan yang diterima.
+2. **Pemilik** memilih **Ruang kerja → Tambah calon anggota**. Isi nama Citra, email kedua dan peran **Anggota**, lalu simpan. Di **Undangan akun**, pilih Citra sebagai penerima. Pilih **Buat tautan → Salin tautan** dan sampaikan langsung kepada Citra secara pribadi. Untuk mengirim melalui aplikasi setelah email pemilik terverifikasi, centang **Kirim juga lewat email** lalu pilih **Kirim undangan**.
+3. **Citra** membuka undangan pada perangkat atau profil kedua, mengisi email yang diundang, membuat kata sandi pribadi dan memilih **Aktifkan akun**. Gunakan tautan sekali dalam 24 jam. Hindari memilih **Daftar** untuk bergabung karena tindakan itu membuat ruang terpisah.
+
+Setelah kedua akun aktif, pemilik menentukan proyek yang dapat dibuka Citra.
 
 | Langkah | Tindakan | Yang perlu terlihat |
 | --- | --- | --- |
-| 1. Bentuk tim | Sebagai pemilik, pilih ruang **Organisasi**, beri nama **Panitia Pameran** dan pilih **Buat akun dan masuk**. Tambahkan profil **Citra** lewat **Tambah anggota lokal**. | Nama pemilik dan Citra ada dalam ruang yang sama. |
-| 2. Tetapkan hasil | Di **Proyek**, pilih **Buat proyek**, isi **Pameran Kampus**, atur status **Aktif**, pilih tanggal mulai hari ini, tenggat pekan depan dan kedua profil. Pilih **Simpan proyek**. | Halaman proyek dapat dibuka dan kedua profil masuk daftar anggota proyek. |
+| 1. Periksa tim | Sebagai pemilik, buka **Ruang kerja** dan pastikan akun Citra sudah aktif. | Kedua akun berada di ruang **Panitia Pameran**. |
+| 2. Bagikan proyek | Di **Proyek**, pilih **Buat proyek**, isi **Pameran Kampus**, atur status **Aktif**, pilih tanggal mulai hari ini dan tenggat pekan depan. Di **Tim**, sertakan pemilik dan Citra lalu pilih **Simpan proyek**. | Citra dapat membuka proyek dari akunnya. |
 | 3. Bagi tugas | Buka **Papan → Buat tugas**. Isi **Susun denah**, pelaksana Citra, peninjau pemilik, mulai hari ini, estimasi dua jam. Aktifkan **Wajib bukti** dan pilih tenggat dalam rentang proyek. | Tugas muncul di papan dan daftar kerja Citra. |
 | 4. Tentukan urutan | Buat **Cetak denah** dengan tenggat lebih akhir. Di **Induk dan prasyarat**, pilih **Susun denah** sebagai ketergantungan. | Tugas kedua menampilkan **Menunggu Susun denah**. |
-| 5. Catat kendala | Buka **Susun denah → Laporkan hambatan**. Isi “Ukuran aula belum tersedia” dan simpan. Lihat dampaknya di **Pusat analisis**. Setelah ukuran tersedia, pilih **Selesaikan hambatan**. | Status hambatan berubah. Tugas kedua masih menunggu hasil yang disetujui. |
-| 6. Kirim versi pertama | Dari **Akun saya** pilih profil Citra. Di **Tugas saya**, pilih proyek. Jika statusnya **Belum mulai**, pilih **Mulai tugas**. Buka **Kirim bukti**, centang syarat jika ada, isi deskripsi dan lampirkan denah atau tautan HTTPS. | Kiriman masuk ke antrean peninjau dan tugas berstatus **Ditinjau**. |
-| 7. Minta perbaikan | Kembali ke profil pemilik. Buka **Bukti → Menunggu** dan pilih kiriman. Pilih **Minta revisi**, tulis “Tandai pintu masuk di sisi utara” dan pilih **Kirim revisi**. | Citra melihat alasan revisi pada tugasnya. |
+| 5. Catat kendala | Dari akun Citra, buka **Susun denah → Laporkan hambatan**. Isi “Ukuran aula belum tersedia” dan simpan. Lihat dampaknya di **Pusat analisis**. Setelah ukuran tersedia, pilih **Selesaikan hambatan**. | Status hambatan berubah. Tugas kedua masih menunggu hasil yang disetujui. |
+| 6. Kirim versi pertama | Sebagai Citra, pilih proyek di **Tugas saya**. Jika statusnya **Belum mulai**, pilih **Mulai tugas**. Buka **Kirim bukti**, centang syarat jika ada, isi deskripsi dan lampirkan denah atau tautan HTTPS yang dapat dibuka peninjau. | Kiriman masuk ke antrean peninjau dan tugas berstatus **Ditinjau**. |
+| 7. Minta perbaikan | Dari akun pemilik, buka **Bukti → Menunggu** dan pilih kiriman. Pilih **Minta revisi**, tulis “Tandai pintu masuk di sisi utara” dan pilih **Kirim revisi**. | Citra melihat alasan revisi pada tugasnya. |
 | 8. Putuskan | Sebagai Citra, pilih **Kirim ulang bukti** dengan hasil baru. Sebagai peninjau, periksa kedua versi lalu pilih **Setujui bukti → Konfirmasi persetujuan**. | **Susun denah** menjadi **Terverifikasi**. Ketergantungan pada tugas kedua terpenuhi. |
 | 9. Buktikan hasil | Buka **Beranda**, **Aktivitas** dan **Laporan** pada proyek yang sama. Muat ulang halaman. | Jika kedua tugas utama tadi satu-satunya tugas dan hanya tugas pertama disetujui, progres terverifikasi 50%. Riwayat tetap bisa dibaca. |
 
-Di ponsel, buka **Lainnya** di kanan atas untuk menemukan menu yang tidak berada di bilah bawah. Jika hanya bekerja sendiri, buat tugas tanpa kewajiban bukti dan gunakan tinjauan mandiri yang tersedia. Untuk menguji persetujuan terpisah, tetap gunakan dua profil.
+Di ponsel, buka **Lainnya** di kanan atas untuk menemukan menu yang tidak berada di bilah bawah. Jika hanya bekerja sendiri, buat tugas tanpa kewajiban bukti dan gunakan tinjauan mandiri yang tersedia.
+
+**Latihan lokal tanpa undangan.** Buka [GitHub Pages](https://alzakki624-afk.github.io/TeamOur/#/daftar), isi data pemilik dan pilih **Buat akun dan masuk**. Tambahkan Citra melalui **Ruang kerja → Tambah anggota lokal**. Ikuti tabel di atas mulai langkah 2 dan beralih profil melalui **Akun saya**. Kedua profil berbagi satu akun lokal. Untuk menguji akses terpisah, gunakan dua akun di Vercel.
 
 ### Alur keputusan untuk tugas wajib bukti
 
@@ -245,23 +253,32 @@ Di desktop, atur sisi kiri atau kanan dan tampilan ikon beserta label. Di ponsel
 | Pengelola proyek | Menyusun pekerjaan, membagi tugas, meninjau risiko dan mencatat keputusan pada proyek yang dikelolanya. | Keanggotaan dan pembatasan per proyek tetap berlaku. |
 | Anggota | Mengakses proyek yang diikuti, berdiskusi, memperbarui tugas sendiri dan mengirim hasil. | Tidak otomatis memperoleh hak mengelola anggota atau proyek lain. |
 | Peninjau tugas | Menilai kiriman tertentu, menyetujui atau meminta perbaikan. | Penugasan tinjauan berlaku untuk tugas atau versi terkait. |
-| Operator layanan | Menangani tiket dukungan dan pembatasan akun yang diizinkan. | Pada Vercel, pemilik terverifikasi bertugas untuk ruang miliknya. Pada server mandiri, pengelola menetapkan akun operator. |
+| Operator ruang | Membuka **Pengaturan → Data → Operasional server**, menjawab laporan anggota serta menangguhkan atau memulihkan akses anggota. | Pada Vercel, pemilik aktif dengan email terverifikasi bertugas di ruang miliknya. Pada server mandiri, pengelola menetapkan akun operator. |
+| Admin situs di Vercel | Melihat statistik gabungan situs dan menjeda atau membuka kembali pendaftaran publik untuk ruang baru. | Hanya [satu pemilik yang ditunjuk](#admin-situs-di-vercel). Peran ini tidak memberi akses ke isi proyek atau kredensial. |
+
+### Berbagi proyek dan mengelola akses
+
+- **Bergabung.** Gunakan [undangan pemilik](#satu-skenario-dari-ruang-kosong). Satu alamat email hanya dapat aktif di satu ruang per basis data. Untuk membuka ruang yang sama di perangkat lain, pilih **Masuk** dengan akun yang sudah aktif.
+- **Akses proyek.** Setelah aktivasi, tambahkan anggota ke **Tim** pada proyek yang dituju dan simpan. Jika proyek belum terlihat, cocokkan akun yang sedang dipakai dan periksa daftar anggota proyek. Untuk bukti berupa tautan, atur pula izin baca berkas di layanan asal.
+- **Bantuan.** Setiap anggota dapat memeriksa laporan sendiri di **Pengaturan → Data → Bantuan dan pemakaian**. Saat operator ruang aktif, anggota dapat mengirim laporan kepadanya. Hindari mencantumkan kata sandi atau tautan pribadi.
+- **Penangguhan.** Di **Operasional server**, pilih anggota, tulis alasan dan konfirmasikan nama. Penangguhan mengakhiri sesi anggota. Setelah akses dipulihkan, anggota harus masuk kembali.
+- **Alih kepemilikan.** Pilih penerima yang akunnya sudah aktif. Pulihkan aksesnya dahulu jika sedang ditangguhkan. Di Vercel, pemilik lama kehilangan hak operator ruang saat pengalihan berhasil. Pemilik baru perlu memverifikasi email untuk membuka **Operasional server**.
 
 ### Perbedaan cara menjalankan TeamOur
 
-| Aspek | Situs statis dan GitHub Pages | Vercel dan Neon | Server mandiri |
+| Aspek | [Situs utama di Vercel](https://teamour.vercel.app/) | [Versi lokal di GitHub Pages](https://alzakki624-afk.github.io/TeamOur/) | Server mandiri |
 | --- | --- | --- | --- |
-| Memulai | **Daftar → Buat akun dan masuk** | Pemilik memilih **Daftar → Buat ruang kerja** saat pendaftaran dibuka. | Pemilik menggunakan tautan penyiapan dari terminal server. |
-| Anggota | Profil anggota lokal berbagi satu akun. | Setiap anggota menerima undangan dan membuat kata sandi pribadi. | Satu tim dengan akun tersendiri melalui undangan. |
-| Penyimpanan | Data di profil peramban untuk alamat situs tersebut. Sesi terkait tab. | Ruang privat dan akun di PostgreSQL. | Berkas di direktori privat yang persisten. |
-| Berpindah perangkat | Data tidak tersinkron otomatis. | Masuk dengan akun yang sama dan akses ruang yang sama. | Perangkat harus terhubung ke alamat server yang dikonfigurasi. |
-| Pemulihan | Buat kode sekali pakai di **Profil saya → Keamanan akun** sebelum lupa sandi. Simpan cadangan di luar peramban. | Verifikasi email agar pemulihan lewat tautan dapat digunakan. | Pemulihan lewat email memerlukan pengirim yang aktif. |
+| Memulai | Pemilik memilih **Daftar → Buat ruang kerja** saat pendaftaran dibuka. | **Daftar → Buat akun dan masuk** | Pemilik menggunakan tautan penyiapan dari terminal server. |
+| Anggota | Setiap anggota menerima undangan dan membuat kata sandi pribadi. | Profil anggota lokal berbagi satu akun. | Satu tim dengan akun tersendiri melalui undangan. |
+| Penyimpanan | Ruang privat dan akun di PostgreSQL pada Neon. | Data di profil peramban untuk alamat situs tersebut. Sesi terkait tab. | Berkas di direktori privat yang persisten. |
+| Berpindah perangkat | Masuk dengan akun yang sama dan akses ruang yang sama. | Data tidak tersinkron otomatis. | Perangkat harus terhubung ke alamat server yang dikonfigurasi. |
+| Pemulihan | Verifikasi email agar pemulihan lewat tautan dapat digunakan. | Buat kode sekali pakai di **Profil saya → Keamanan akun** sebelum lupa sandi. Simpan cadangan di luar peramban. | Pemulihan lewat email memerlukan pengirim yang aktif. |
 
-Untuk bergabung dengan tim yang sudah ada, buka **tautan undangan** dari pemilik. Pendaftaran publik pada Vercel membuat ruang baru. Satu alamat email hanya dapat aktif di satu ruang per database. Akun GitHub Pages tidak otomatis dipindahkan ke Neon.
+Akun dan pekerjaan lokal di GitHub Pages tetap terpisah dari situs utama di Vercel. Membuka kedua situs di perangkat yang sama tidak memindahkan data di antara keduanya.
 
 ### Batas dan pemulihan
 
-- **Undangan.** Di **Ruang kerja → Tambah calon anggota**, isi identitas dan peran. Buka **Undangan akun**, pilih **Buat tautan → Salin tautan** atau gunakan pengiriman email bila tersedia. Tautan berlaku sekali selama 24 jam. Penerima harus memasukkan email yang diundang, membuat sandi, lalu memilih **Aktifkan akun**. Tambahkan anggota itu ke proyek.
+- **Undangan.** Pemilik dapat menyalin tautan untuk dibagikan secara pribadi sebelum emailnya terverifikasi. Jika salah penerima, pilih **Cabut tautan** di **Undangan akun**. Perbaiki alamat sebelum membuat undangan baru. Jika tautan kedaluwarsa, minta pemilik membuat tautan baru.
 - **Email.** Verifikasi, penggantian email dan pemulihan sandi menggunakan tautan sekali pakai yang berlaku 15 menit. Setelah sandi dipulihkan, masuk kembali dengan sandi baru.
 - **Bukti.** Gunakan tautan HTTPS atau paling banyak tiga lampiran PNG, JPG, WebP atau PDF. Batas gabungan per kiriman adalah 250 KB untuk mode lokal dan 2 MB untuk mode tim. Di Vercel, isi ruang beserta perubahan yang dikirim dibatasi 4 MiB termasuk hasil pengodean berkas. Pesan asisten beserta lampiran dibatasi 2,5 MiB. Untuk dokumen besar, pilih tautan dengan hak baca yang sesuai.
 - **Draf.** Jika muncul **Perubahan belum tersimpan**, biarkan tab terbuka. Pilih **Periksa** lalu amankan isian dengan opsi unduh yang tersedia sebelum memuat ulang. Periksa versi server terbaru dan terapkan kembali perubahan yang masih diperlukan.
@@ -300,7 +317,7 @@ Setiap instalasi menggunakan satu jalur penyimpanan. Aplikasi statis dapat memak
 
 ## Pemasangan
 
-Untuk mencoba situs publik, cukup gunakan [petunjuk di README](../README.md#5-alur-pengguna). Untuk mengembangkan aplikasi, gunakan Node.js 24.4 atau versi lebih baru dalam lini 24. Dari direktori utama, jalankan `npm ci` lalu `npm run dev`. Buka alamat yang diberikan Vite. Untuk menghasilkan situs statis, jalankan `npm run build` lalu `npm run preview`.
+Untuk mencoba [situs utama](https://teamour.vercel.app/), cukup gunakan [petunjuk di README](../README.md#5-alur-pengguna). Untuk mengembangkan aplikasi, gunakan Node.js 24.4 atau versi lebih baru dalam lini 24. Dari direktori utama, jalankan `npm ci` lalu `npm run dev`. Buka alamat yang diberikan Vite. Untuk menghasilkan situs statis, jalankan `npm run build` lalu `npm run preview`.
 
 ### Vercel dan Neon
 
@@ -311,6 +328,18 @@ Untuk mencoba situs publik, cukup gunakan [petunjuk di README](../README.md#5-al
    - Cocokkan **Base URL** pesanan dengan [panduan Dattio](https://dattioai.com/docs). Untuk layanan lama di `https://bandelbanget.xyz/v1`, tambahkan `DATTIO_LEGACY` sebagai **Config** bernilai `1`. Untuk `https://api.dattioai.com/v1`, biarkan kosong atau isi `0`. Simpan kunci sebagai **Secret**. Server hanya memakai satu alamat untuk katalog, obrolan dan saran proyek.
 5. Terbitkan ulang versi Production dan buka `/cek-deploy.html`. Periksa status Neon, pendaftaran, pengirim email, asisten, notifikasi dan cadangan. Verifikasi pengiriman email serta akses dari perangkat kedua menggunakan akun uji. Status konfigurasi hanya menunjukkan bahwa pengaturan terbaca.
 6. Uji undangan, penyimpanan, pemulihan sandi dan isolasi antar-ruang. Lihat log fungsi dan pemakaian koneksi sebelum meningkatkan jumlah peserta. Cadangan otomatis menyimpan hingga tujuh salinan harian per ruang di basis data yang sama.
+
+### Admin situs di Vercel
+
+Pengelola instalasi dapat menunjuk **satu pemilik ruang yang aktif dan sudah memverifikasi email**. Tanpa penunjukan, pemilik terverifikasi tetap dapat mengelola ruang sendiri melalui **Operasional server**.
+
+1. Masuk dengan akun pemilik yang dipilih. Buka **Pengaturan → Data → Operasional server** dan salin referensi akun untuk penetapan admin situs. Simpan referensi secara pribadi.
+2. Di pengaturan proyek Vercel, isi variabel server `TEAMOUR_SITE_ADMIN_ID` pada lingkungan **Production** dengan referensi tersebut. Terbitkan ulang aplikasi.
+3. Masuk kembali dengan akun yang ditunjuk dan buka **Pengaturan → Data → Admin situs**. Pastikan akun pemilik lain hanya memiliki akses operasional ke ruang sendiri.
+
+Panel **Admin situs** menampilkan statistik gabungan akun, ruang kerja, sesi, pemakaian AI dan cadangan. Untuk mengatur pendaftaran publik bagi ruang baru, pilih tindakan lalu ketik `JEDA` untuk menjeda atau `BUKA` untuk membuka kembali. Selama jeda, pengguna lama tetap dapat masuk dan undangan anggota tetap berlaku. Pengaturan instalasi seperti `TEAMOUR_SIGNUPS_PER_HOUR=0` atau kode penyiapan privat tetap membatasi pendaftaran.
+
+Hak admin situs tidak memberi akses ke isi proyek, kredensial atau isi cadangan. Kelola tiket dan akses anggota melalui **Operasional server** di ruang masing-masing. Alih kepemilikan ruang tidak memindahkan penunjukan admin situs. Jika alamat email admin berubah, salin ulang referensi akun. Untuk mencabut atau mengganti penunjukan, hapus atau ganti nilai `TEAMOUR_SITE_ADMIN_ID` lalu terbitkan ulang.
 
 ### Server mandiri
 
@@ -333,11 +362,17 @@ Pengembang dapat membangun ZIP server sendiri. Jalankan `npm run build` di akar 
 
 ## Pengujian
 
+### Pemantauan situs utama
+
+[GitHub Actions](../.github/workflows/availability.yml) menjadwalkan [pemeriksaan ketersediaan](../scripts/check-public.mjs) setiap empat jam dan dapat dijalankan secara manual. Sasaran utamanya adalah [TeamOur di Vercel](https://teamour.vercel.app/). Pemeriksa membuka halaman masuk dan aset, memeriksa konfigurasi serta kesehatan API, lalu memastikan sesi pengunjung tanpa akun kosong. Pemeriksaan ini tidak membuat akun atau menguji pengiriman undangan. Gunakan [skenario dua akun](#satu-skenario-dari-ruang-kosong) untuk memeriksa akses proyek dan pengiriman bukti.
+
 ### Pemeriksaan versi 1.0.0
+
+Tabel berikut mencatat pengujian rilis v1.0.0. Hasil uji situs statis berlaku untuk versi lokal di GitHub Pages.
 
 | Lingkup | Hasil yang diperiksa | Hasil pengujian |
 | --- | --- | --- |
-| Situs publik | Dari akun baru, buat anggota dan dua tugas yang saling bergantung. Kirim bukti sebagai pelaksana dan setujui sebagai pemilik. | Situs merespons HTTP 200. Tugas kedua menampilkan prasyarat dan antrean mencatat satu bukti diterima. |
+| GitHub Pages | Dari akun lokal baru, buat anggota dan dua tugas yang saling bergantung. Kirim bukti sebagai pelaksana dan setujui sebagai pemilik. | Situs merespons HTTP 200. Tugas kedua menampilkan prasyarat dan antrean mencatat satu bukti diterima. |
 | Aturan aplikasi | Perhitungan, izin, perubahan status, penyimpanan dan kasus batas yang tercakup pada pengujian unit. | 439 pengujian lulus dalam 36 berkas. |
 | Server dan penghubung | Akses akun, isolasi ruang, perubahan bersamaan, cadangan, pemulihan dan penghubung layanan. | 73 pengujian lulus. |
 | Interaksi peramban | Pembuatan ruang, validasi masuk, pencarian, fokus, hambatan, revisi dan keputusan dua peran. Termasuk Smart Knowledge, preferensi dan pembagian dana. | 12 skenario terpilih lulus. Alur penugasan dan bukti diuji pada 1440 × 900 dan 390 × 844 piksel. |

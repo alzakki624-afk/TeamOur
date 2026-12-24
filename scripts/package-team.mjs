@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { zipSync } from 'fflate'
 import ts from 'typescript'
+import { isCloudBuild } from '../server/build-mode.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const [input, output] = process.argv.slice(2)
@@ -121,7 +122,8 @@ for (const name of readdirSync(built, { recursive: true })) {
 }
 for (const name of ['index.html', 'teamour-notices.js', 'licenses/NOTICE.txt', 'mark.svg'])
   if (!files['dist/' + name]) throw Error('Berkas aplikasi belum lengkap ' + name)
-if (Buffer.from(files['dist/index.html']).includes('__TEAMOUR_CLOUD__=true'))
+const readPage = (name) => Buffer.from(files['dist/' + name]).toString('utf8')
+if (isCloudBuild(readPage('index.html'), readPage))
   throw Error('Bangun versi mandiri dengan npm run build sebelum membuat paket privat.')
 const hash = (value) => createHash('sha256').update(value).digest('hex')
 add(

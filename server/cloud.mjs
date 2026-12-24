@@ -9,6 +9,7 @@ import { RequestError, requireThat } from './access.mjs'
 import { createCloudStore, CloudStoreError } from './cloud-store.mjs'
 import { createMailer } from './mailer.mjs'
 import { dattioConfig } from './dattio.mjs'
+import { manageSite, siteAccess, siteReference } from './site-admin.mjs'
 
 const digest = (value) => createHash('sha256').update(value).digest('hex')
 const matches = (provided, expected) =>
@@ -25,10 +26,20 @@ const invalidLink = () =>
   json({ error: 'Tautan tidak berlaku atau sudah digunakan. Minta tautan baru.' }, 400)
 
 const routes = {
-  GET: new Set(['session', 'admin', 'device-alerts', 'support', 'backup', 'health', 'config']),
+  GET: new Set([
+    'session',
+    'admin',
+    'site-admin',
+    'device-alerts',
+    'support',
+    'backup',
+    'health',
+    'config',
+  ]),
   POST: new Set([
     'admin/access',
     'admin/resolve',
+    'site-admin',
     'appearance',
     'change-email',
     'chat',
@@ -263,6 +274,7 @@ export function createCloudApp({
   const backup = !!cron && cron.length >= 16
   const dattio = dattioConfig(env)
   const ai = !!dattio.token
+  const hasSiteAccess = siteAccess(env)
   const signupLimit =
     env.TEAMOUR_SIGNUPS_PER_HOUR?.trim() === '0' ? 0 : envLimit(env.TEAMOUR_SIGNUPS_PER_HOUR, 60, 2000)
   const previewDisabled = env.VERCEL_ENV === 'preview' && env.TEAMOUR_ALLOW_PREVIEW !== '1'
@@ -341,14 +353,15 @@ export function createCloudApp({
           })
         : {}
       if (config || health) {
-        const empty = await store.isEmpty()
-        const registration = !signupLimit
-          ? 'closed'
-          : setupCode
-            ? empty
-              ? 'private'
-              : 'closed'
-            : 'public'
+        const { paused } = await store.registrationState()
+        const registration =
+          !signupLimit || paused
+            ? 'closed'
+            : setupCode
+              ? config && (await store.isEmpty())
+                ? 'private'
+                : 'closed'
+              : 'public'
         const flags = {
           mail: !!sendMail,
           push: !!push.TEAMOUR_PUSH_PUBLIC,
@@ -406,7 +419,7 @@ export function createCloudApp({
         create = false
       if (route === 'register' && payload.token === undefined) {
         requireThat(
-          signupLimit > 0,
+          signupLimit > 0 && !(await store.registrationState()).paused,
           'Pendaftaran ruang baru dijeda. Gunakan undangan atau masuk ke akun Anda.',
           403,
         )
@@ -454,10 +467,34 @@ export function createCloudApp({
           return json({ error: 'Silakan masuk kembali.' }, 401)
         }
       }
+      if (route === 'site-admin') {
+        return json(
+          await manageSite({
+            store,
+            id,
+            key,
+            method,
+            payload,
+            hasAccess: hasSiteAccess,
+            canChange: signupLimit > 0 && !setupCode,
+            services: {
+              mail: !!sendMail,
+              ai,
+              scheduledBackup: backup,
+              pooled: connectionStatus(env).pooled === true,
+              accountLimit,
+              serverLimit,
+              signupLimit,
+            },
+          }),
+        )
+      }
       if (route === 'register') proof = await credentials(payload.password)
       const mail = cloudMail(sendMail)
       const jobs = []
       const options = {
+        hasSiteAccess,
+        siteReference,
         payload,
         create,
         push,

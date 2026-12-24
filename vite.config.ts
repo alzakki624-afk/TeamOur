@@ -10,6 +10,11 @@ export default defineConfig(({ mode }) => ({
         if (mode === 'cloud')
           return [
             {
+              tag: 'meta',
+              attrs: { name: 'teamour-cloud', content: 'true' },
+              injectTo: 'head-prepend',
+            },
+            {
               tag: 'script',
               children: 'window.__TEAMOUR_SHARED__=true;window.__TEAMOUR_CLOUD__=true;',
               injectTo: 'head-prepend',

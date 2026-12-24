@@ -78,6 +78,38 @@ test('Langganan usang dibersihkan dan kegagalan tidak menggagalkan penyimpanan p
   assert.equal(alerts.settings(me, user).enabled, false)
 })
 
+test('Pengiriman lokal membekukan daftar penerima dan melewati sesi atau langganan yang berubah', async () => {
+  const sessions = new Map()
+  const calls = []
+  const gate = Promise.withResolvers()
+  const alerts = deviceAlerts(sessions, config, async ({ endpoint }) => {
+    calls.push(endpoint)
+    await gate.promise
+  })
+  function register(key, suffix = key) {
+    const session = sessions.get(key) ?? { ...account }
+    sessions.set(key, session)
+    const endpoint = subscription.endpoint + suffix
+    alerts.settings(session, user, { ...registration, subscription: { ...subscription, endpoint } })
+    return endpoint
+  }
+  const endpoints = Array.from({ length: 12 }, (_, i) => register(i))
+  const emit = (date) => alerts.notify({ events: [] }, { users: [user], events: [change] }, date)
+  const first = emit(now)
+  const retry = emit(new Date(+now + 1000))
+  const reserved = [...sessions.values()].map((session) => session.push.last)
+  const started = calls.length
+  sessions.delete(8)
+  register(9, 'baru')
+  sessions.get(10).until = +now
+  register('terlambat')
+  gate.resolve()
+  await Promise.all([first, retry])
+  assert.deepEqual(reserved, Array(endpoints.length).fill(+now))
+  assert.ok(started > 0 && started <= 8)
+  assert.deepEqual(calls, [...endpoints.slice(0, 8), endpoints[11]])
+})
+
 test('Pengiriman cloud menunggu komit dan menandai waktu pengiriman sebelum antrean diproses', async () => {
   const session = { ...account }
   const queue = [],

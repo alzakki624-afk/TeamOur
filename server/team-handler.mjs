@@ -129,7 +129,9 @@ export function createTeamHandler({
           accountInfo: {
             mailEnabled: !!sendMail,
             verifiedAt: account?.verifiedAt,
-            operator: operations.isOperator(account),
+            // A cloud transfer can change the owner after the request's operator was selected.
+            operator: (!cloud || user.role === 'Owner') && operations.isOperator(account),
+            ...(cloud?.hasSiteAccess?.(account, user) && { siteAdmin: true }),
           },
           invitationLog: user.role === 'Owner' ? (state.invitationLog ?? {}) : {},
           data: {
@@ -425,20 +427,23 @@ export function createTeamHandler({
           'GET /api/support',
           'POST /api/support',
         ].includes(route)
-      )
-        return send(
-          operations.handle({
-            route,
-            state,
-            user: me,
-            payload,
-            persist,
-            backupAt,
-            endSessions: (id) => {
-              for (const [k, s] of sessions) if (s.id === id) sessions.delete(k)
-            },
-          }),
-        )
+      ) {
+        const result = operations.handle({
+          route,
+          state,
+          user: me,
+          payload,
+          persist,
+          backupAt,
+          endSessions: (id) => {
+            for (const [k, s] of sessions) if (s.id === id) sessions.delete(k)
+          },
+        })
+        if (route === 'GET /api/admin' && cloud?.siteReference) {
+          result.siteReference = cloud.siteReference(state.accounts.find((a) => a.id === me.id))
+        }
+        return send(result)
+      }
       if (route === 'GET /api/device-alerts' || route === 'POST /api/device-alerts')
         return send(alerts.settings(sessions.get(key), me, req.method === 'POST' ? payload : undefined))
       const chat = route === 'POST /api/chat' || route === 'POST /api/chat-models'
@@ -784,6 +789,13 @@ export function createTeamHandler({
           payload.space,
           new Set(state.accounts.map((a) => a.id)),
         )
+        if (me.role === 'Owner') {
+          const owner = space.users.find((u) => u.role === 'Owner')
+          requireThat(
+            !state.accounts.some((a) => a.id === owner.id && a.suspendedAt),
+            'Pulihkan akses anggota sebelum mengalihkan kepemilikan.',
+          )
+        }
         const previousSpace = state.space
         const active = new Set(space.users.map((u) => u.id))
         requireThat(

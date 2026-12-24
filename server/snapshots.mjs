@@ -1,12 +1,12 @@
 import { mkdir, readFile, writeFile, rename } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { validateSpace, validateArchiveSpace } from '../src/validation.ts'
+import { validateArchiveSpace } from '../src/validation.ts'
 
 const snapshotVersion = 2
 
-function validate(snapshot, checkSpace = validateSpace) {
-  checkSpace(snapshot.space)
+function validate(snapshot) {
+  validateArchiveSpace(snapshot.space)
   if (![1, snapshotVersion].includes(snapshot.snapshotVersion ?? 1))
     throw Error('Versi cadangan belum didukung.')
   if (
@@ -45,7 +45,7 @@ export function upgradeAccounts(data) {
 
 async function inspect(source) {
   const snapshot = JSON.parse(await readFile(source, 'utf8'))
-  validate(snapshot, validateArchiveSpace)
+  validate(snapshot)
   if (!snapshot.savedAt) throw Error('Berkas bukan salinan layanan.')
   const { space, accounts } = snapshot
   const summary = {
@@ -81,7 +81,7 @@ export async function saveSnapshot(dataDirectory, now = new Date()) {
       mode: 0o600,
     },
   )
-  validate(JSON.parse(await readFile(temp, 'utf8')))
+  await inspect(temp)
   await rename(temp, destination)
   return destination
 }

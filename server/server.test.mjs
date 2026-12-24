@@ -538,6 +538,28 @@ test('Tautan dibatasi waktu dan pengiriman gagal tidak menghasilkan tiket', asyn
   now = 15 * 60 * 1000
   assert.equal(links.claim(code, 'recover', [account]), undefined)
 })
+test('Cadangan yang gagal dipulihkan tidak menimpa salinan hari yang sama', async (t) => {
+  const { saveSnapshot, inspectSnapshot } = await import('./snapshots.mjs')
+  const directory = await mkdtemp(join(tmpdir(), 'teamour-slot-'))
+  t.after(() => rm(directory, { recursive: true, force: true }))
+  const space = reviewFixture()
+  const workspace = {
+    space,
+    revision: '1',
+    accounts: [{ id: 'owner', email: space.users[0].email, hash: 'test', salt: 'test' }],
+  }
+  const source = join(directory, 'workspace.json')
+  await writeFile(source, JSON.stringify(workspace))
+  const slot = await saveSnapshot(directory, new Date('2026-12-17T09:00:00Z'))
+  const saved = await readFile(slot, 'utf8')
+  Object.assign(space.tasks[0], { status: 'Terverifikasi', progress: 100 })
+  space.evidence = []
+  await writeFile(source, JSON.stringify(workspace))
+  await assert.rejects(saveSnapshot(directory, new Date('2026-12-24T09:00:00Z')), /Bukti yang diterima/)
+  assert.equal(await readFile(slot, 'utf8'), saved)
+  assert.equal((await inspectSnapshot(slot)).evidence, 1)
+})
+
 test('Pemulihan layanan menolak verifikasi tanpa bukti wajib sebelum membuat ruang', async (t) => {
   const { restoreSnapshot } = await import('./snapshots.mjs')
   const directory = await mkdtemp(join(tmpdir(), 'teamour-evidence-'))
