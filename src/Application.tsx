@@ -1,9 +1,9 @@
 import { startPage } from './display/StartPreference'
 import { canSeeRequestEvent, suggestedHours } from './community/requests'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { CircleCheck, CircleAlert, X } from 'lucide-react'
 import { AppContext, DisplayContext, useDisplay } from './app'
-import { uid, type Session, type Page, type Space } from './model'
+import { uid, canManageProject, type Session, type Page, type Space } from './model'
 import {
   initialData,
   readData,
@@ -15,7 +15,6 @@ import {
   type Data,
 } from './store'
 import { Splash } from './access/Welcome'
-import { LocalAccess } from './access/LocalAccess'
 import { lastSpaceKey, leaveAccount, localAccount, watchAccountSession } from './access/localAccounts'
 import { Shell } from './Shell'
 import { Sheet } from './ui'
@@ -29,6 +28,7 @@ import { markNotices } from './community/inbox'
 import { ReadingPreferences } from './display/ReadingPreferences'
 import { appearanceScope, updateMode, useAppearanceMode } from './display/adaptive'
 
+const LocalAccess = lazy(() => import('./access/LocalAccess').then((m) => ({ default: m.LocalAccess })))
 const query = matchMedia('(prefers-color-scheme: dark)')
 const getRoute = () => location.hash.slice(1).replace(/^\//, '')
 const details = ['project', 'board', 'timeline', 'members']
@@ -102,7 +102,9 @@ function Access({ splash }: { splash: boolean }) {
       {splash ? (
         <Splash />
       ) : (
-        <LocalAccess key={String(register)} register={register} navigate={navigate} />
+        <Suspense fallback={<Splash />}>
+          <LocalAccess key={String(register)} register={register} navigate={navigate} />
+        </Suspense>
       )}
       {settings && <ThemeSheet close={() => showSettings(false)} />}
       {temporary && (
@@ -485,7 +487,7 @@ function Workspace({
     adviceRevision: remote && window.__TEAMOUR_ADVICE__ ? data.revision : undefined,
     db,
     me,
-    canManage: me.role !== 'Member' && !db.archived,
+    canManage: !db.archived && (canManageProject(me) || projects.some((p) => canManageProject(me, p))),
     projects,
     project,
     tasks: db.tasks.filter((t) => t.projectId === project?.id),

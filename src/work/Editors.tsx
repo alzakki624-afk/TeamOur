@@ -1,10 +1,12 @@
 import { Check, CircleAlert, Plus, X } from 'lucide-react'
 import { read, remember } from '../store'
-import { afterSave } from '../shared'
+import { useServiceAccount } from '../access/SharedAccess'
+import { afterSave, shared } from '../shared'
 import { available as hoursAvailable, scheduledHours, load } from '../insights/engine'
 import { roleLabel } from '../labels'
 import { checkAllocation, personLabel, scheduleWarnings, shiftSeries } from './schedule'
 import {
+  canCreateProject,
   canManageProject,
   today,
   dateLabel,
@@ -185,8 +187,9 @@ function Milestones({
   )
 }
 
-export function ProjectEditor({ existing }: { existing?: Project }) {
-  const { db, me, close, save, go, canManage, projects, toast } = useApp()
+export function ProjectEditor({ existing, colleagueId }: { existing?: Project; colleagueId?: string }) {
+  const { db, me, close, save, go, open, canManage, projects, toast } = useApp()
+  const multiWorkspace = useServiceAccount()?.multiWorkspace
   const [memberQuery, setMemberQuery] = useState('')
   const autosave = useDraft<
     Project & {
@@ -208,6 +211,7 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
         due: today(14),
         status: 'Perencanaan',
         manager: me.id,
+        createdBy: me.id,
         members: [me.id],
         category: db.type ?? 'Umum',
         priority: 'Sedang',
@@ -216,6 +220,11 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
     existing,
   )
   const { draft } = autosave
+  const colleague = db.users.find((u) => !u.pending && u.id !== me.id && u.id === colleagueId)
+  const [initialColleague] = useState(!existing && !autosave.dirty ? colleague?.id : undefined)
+  useEffect(() => {
+    if (initialColleague) autosave.patch({ members: [me.id, initialColleague] })
+  }, [initialColleague, me.id])
   useDraftBackGuard(autosave.failed)
   const libraryKey = ['teamour.patterns', db.id, me.id].join('.')
   const [savedTemplates] = useState(() =>
@@ -283,12 +292,13 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (
-      !canManage ||
-      (existing && (!canManageProject(me, existing) || existing.status === 'Diarsipkan'))
+      existing
+        ? !canManage || !canManageProject(me, existing) || existing.status === 'Diarsipkan'
+        : !canCreateProject(me, db)
     )
-      return
+      return toast('Akses proyek Anda berubah. Periksa kembali ruang kerja.', true)
     if (autosave.conflicted) return toast('Selesaikan perbedaan draf dahulu.', true)
-    if (me.role === 'Project Manager' && !draft.members.includes(me.id))
+    if (me.role !== 'Owner' && !draft.members.includes(me.id))
       return errors.report({
         field: 'members',
         message: 'Keanggotaan Anda masih diperlukan untuk mengelola proyek ini.',
@@ -396,7 +406,10 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
     })
   }
   const manager = db.users.filter(
-    (user) => !user.pending && !draft.memberOnly?.includes(user.id) && user.role !== 'Member',
+    (user) =>
+      !user.pending &&
+      !draft.memberOnly?.includes(user.id) &&
+      (user.role !== 'Member' || user.id === (existing ? existing.createdBy : me.id)),
   )
   return (
     <Sheet
@@ -416,6 +429,23 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
         {autosave.banner}
         <section data-part>
           <h3>Informasi proyek</h3>
+          {colleague && (
+            <div className="wk-note">
+              {draft.members.includes(colleague.id) ? (
+                <span>
+                  {personLabel(colleague, db.users)} sudah dipilih. Periksa anggota di bagian Tim.
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => change({ members: [...draft.members, colleague.id] })}
+                >
+                  Tambahkan {personLabel(colleague, db.users)} ke draf ini
+                </button>
+              )}
+            </div>
+          )}
           <label className="field">
             Nama proyek
             <input
@@ -675,23 +705,29 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
         </section>
         <section data-part>
           <h3>Tim</h3>
-          <label className="field">
-            Pengelola proyek
-            <select
-              {...errors.field('manager')}
-              value={draft.manager}
-              onChange={(e) => {
-                const manager = e.target.value
-                change({ manager, members: Array.from(new Set([...draft.members, manager])) })
-              }}
-            >
-              {manager.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {personLabel(user, db.users)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {me.role === 'Member' ? (
+            <p className="wk-note">
+              Anda mengelola proyek ini. Pilih rekan dari {db.name} untuk bekerja bersama.
+            </p>
+          ) : (
+            <label className="field">
+              Pengelola proyek
+              <select
+                {...errors.field('manager')}
+                value={draft.manager}
+                onChange={(e) => {
+                  const manager = e.target.value
+                  change({ manager, members: Array.from(new Set([...draft.members, manager])) })
+                }}
+              >
+                {manager.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {personLabel(user, db.users)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {errors.message('manager')}
           <fieldset className="wk-fieldset" {...errors.field('members')}>
             <legend>Anggota proyek ({draft.members.length})</legend>
@@ -727,13 +763,14 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
                 : 'Pilih semua anggota'}
             </button>
             <div className="wk-checklist">
+              {!results.length && (
+                <p className="muted small">Tidak ada anggota yang cocok. Coba nama atau email lain.</p>
+              )}
               {results.map((user) => (
                 <label key={user.id}>
                   <input
                     type="checkbox"
-                    disabled={
-                      user.id === draft.manager || (user.id === me.id && me.role === 'Project Manager')
-                    }
+                    disabled={user.id === draft.manager || (user.id === me.id && me.role !== 'Owner')}
                     checked={draft.members.includes(user.id)}
                     onChange={(e) =>
                       change({
@@ -746,7 +783,7 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
                   <Avatar user={user} size={32} />
                   <strong>{personLabel(user, db.users)}</strong>
                   <span className="muted small">
-                    {roleLabel(user.role)}
+                    {user.id === draft.manager ? 'Pengelola proyek' : roleLabel(user.role)}
                     {user.pending ? ' · Belum aktif' : ''}
                   </span>
                 </label>
@@ -754,6 +791,33 @@ export function ProjectEditor({ existing }: { existing?: Project }) {
             </div>
           </fieldset>
           {errors.message('members')}
+          {me.role === 'Owner' ? (
+            <div className="wk-note">
+              <button
+                type="button"
+                className="text-link"
+                onClick={autosave.guard(() => go('workspace', '~invite'))}
+              >
+                {shared ? 'Undang rekan ke ruang kerja' : 'Tambahkan anggota ke ruang kerja'}
+              </button>
+              <p className="small">Buka kembali formulir ini di tab yang sama untuk melanjutkan draf.</p>
+            </div>
+          ) : (
+            <div className="wk-note">
+              <p className="muted small">
+                Untuk menambah rekan dari luar ruang ini, minta pemilik mengundangnya.
+              </p>
+              {multiWorkspace && !existing && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={autosave.guard(() => open('memberships'))}
+                >
+                  Pilih atau buat ruang untuk tim lain
+                </button>
+              )}
+            </div>
+          )}
         </section>
       </form>
     </Sheet>
@@ -852,10 +916,8 @@ export function TaskEditor({ existing, initial }: { existing?: Task; initial: Pr
         ? draft.assignee
         : base.assignee
     const reviewer =
-      db.users.find(
-        (u) =>
-          u.id === draft.reviewer && validReviewer(u, next) && u.id !== assignee && u.role !== 'Member',
-      ) ?? db.users.find((u) => validReviewer(u, next) && u.id !== assignee)
+      db.users.find((u) => u.id === draft.reviewer && validReviewer(u, next) && u.id !== assignee) ??
+      db.users.find((u) => validReviewer(u, next) && u.id !== assignee)
     const keepDates = draft.start >= next.start && draft.due <= next.due
     const target = {
       ...draft,

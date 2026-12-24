@@ -2,7 +2,7 @@ import { recordAccess } from '../src/records.ts'
 import { isDeepStrictEqual as same } from 'node:util'
 
 import { correctionIssue, correctionPrefix } from '../src/work/correction.ts'
-import { effectiveReviewer, today, canManageProject } from '../src/model.ts'
+import { effectiveReviewer, today, canManageProject, canCreateProject } from '../src/model.ts'
 import { requestChange, closeDepartures, canSeeRequestEvent } from '../src/community/requests.ts'
 import { validateSpace } from '../src/validation.ts'
 import { profileIssue, rosterFields } from '../src/community/profileFields.ts'
@@ -49,6 +49,7 @@ export function view(db, me) {
 }
 
 function checkLogs(old, next, me, projectIds) {
+  const projects = byId(next.projects)
   const ids = byId(next.events)
   const previous = byId(old.events)
   for (const before of old.events) {
@@ -74,7 +75,9 @@ function checkLogs(old, next, me, projectIds) {
     requireThat(!event.projectId || projectIds.has(event.projectId))
     if (event.kind === 'Tim' && !same(old.requests, next.requests)) continue
     requireThat(me.role === 'Owner' || !!event.projectId)
-    requireThat(me.role !== 'Member' || ['Tugas', 'Bukti'].includes(event.kind))
+    requireThat(
+      canManageProject(me, projects.get(event.projectId)) || ['Tugas', 'Bukti'].includes(event.kind),
+    )
     event.at = Date.now()
   }
 }
@@ -128,10 +131,9 @@ function checkTasks(old, next, me, handover) {
   const users = byId(next.users)
   const proofs = byId(next.evidence)
   const oldProofs = byId(old.evidence)
-  if (me.role === 'Member') {
-    requireThat(same(old.projects, next.projects) && same(old.cancelled, next.cancelled))
-    requireThat(next.tasks.length === old.tasks.length)
-  }
+  const protectedCancellations = (space) =>
+    (space.cancelled ?? []).filter((c) => !canManageProject(me, projects.get(c.task.projectId)))
+  requireThat(same(protectedCancellations(old), protectedCancellations(next)))
   for (const t of next.tasks) {
     const prev = previous.get(t.id)
     if (same(t, prev)) continue
@@ -204,7 +206,7 @@ function checkTasks(old, next, me, handover) {
       const base = old.projects.find((p) => p.id === t.projectId)
       requireThat(
         base?.status === 'Aktif' &&
-          me.role !== 'Member' &&
+          canManageProject(me, base) &&
           prev.assignee !== me.id &&
           (me.role === 'Owner' || base.manager === me.id || prev.reviewer === me.id),
       )
@@ -226,14 +228,15 @@ function checkTasks(old, next, me, handover) {
           prev.assignee !== me.id,
       )
       requireThat(
-        me.role !== 'Member' &&
+        !limited &&
           [prev.reviewer, project.manager, ...(me.role === 'Owner' ? [me.id] : [])].includes(me.id),
       )
       requireThat(
         d.by === me.id &&
           d.until >= today() &&
           project.members.includes(d.to) &&
-          ['Owner', 'Project Manager'].includes(users.get(d.to)?.role),
+          users.has(d.to) &&
+          canManageProject(users.get(d.to), project),
       )
       requireThat(![me.id, t.reviewer, t.assignee, proof.userId].includes(d.to))
     }
@@ -278,9 +281,9 @@ function checkTasks(old, next, me, handover) {
     const t = previous.get(proof.taskId)
     requireThat(
       updated &&
-        me.role !== 'Member' &&
-        (proof.status === 'Menunggu' || proof.status === 'Diterima') &&
         t &&
+        canManageProject(me, projects.get(t.projectId)) &&
+        (proof.status === 'Menunggu' || proof.status === 'Diterima') &&
         effectiveReviewer(t, proof.id) === me.id &&
         proof.userId !== me.id &&
         t.assignee !== me.id,
@@ -417,6 +420,17 @@ export function applyWorkspace(db, me, submitted, accountIds) {
   for (const p of old.projects) requireThat(projectIds.has(p.id))
   for (const p of next.projects) {
     const before = old.projects.find((x) => x.id === p.id)
+    if (!before) {
+      requireThat(
+        canCreateProject(me, db) && canManageProject(me, p),
+        'Buat proyek dengan akun Anda sebagai pengelola.',
+      )
+      requireThat(!p.createdBy || p.createdBy === me.id)
+      requireThat(accountIds.has(p.manager), 'Pengelola proyek belum aktif.')
+    } else {
+      requireThat(p.createdBy === before.createdBy, 'Pembuat proyek tidak dapat diubah.')
+      if (me.role === 'Member' && canManageProject(me, before)) requireThat(canManageProject(me, p))
+    }
     if (before && !canManageProject(me, before)) {
       requireThat(same(before, p), 'Anda hanya menjadi anggota di proyek ini.')
       requireThat(
@@ -458,8 +472,7 @@ export function applyWorkspace(db, me, submitted, accountIds) {
     }
     requireThat(p.members.every((id) => users.has(id)) && p.members.includes(p.manager))
     if (!['Diarsipkan', 'Selesai'].includes(p.status))
-      requireThat(users.get(p.manager).role !== 'Member')
-    if (!old.projects.some((item) => item.id === p.id)) requireThat(scope(p, me))
+      requireThat(canManageProject(users.get(p.manager), p))
   }
   checkLogs(old, next, me, projectIds)
   checkTasks(old, next, me, handover)
@@ -480,7 +493,11 @@ export function applyWorkspace(db, me, submitted, accountIds) {
     }
   }
   const hiddenRisks = Object.entries(db.risks).filter(([id]) => !Object.hasOwn(old.risks, id))
-  const accepted = me.role === 'Member' ? old.risks : next.risks
+  const managed = new Set(next.projects.filter((p) => canManageProject(me, p)).map((p) => p.id))
+  const accepted = Object.fromEntries([
+    ...Object.entries(next.risks).filter(([, r]) => managed.has(r.projectId)),
+    ...Object.entries(old.risks).filter(([, r]) => !managed.has(r.projectId)),
+  ])
   for (const [id, risk] of Object.entries(accepted)) {
     requireThat(
       /^[\w-]+(?:~[1-9]\d*)?$/.test(id) &&

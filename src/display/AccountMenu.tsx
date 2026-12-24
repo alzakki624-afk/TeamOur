@@ -4,6 +4,7 @@ import {
   BriefcaseBusiness,
   ChevronRight,
   LifeBuoy,
+  MailOpen,
   LogOut,
   Settings,
   ShieldCheck,
@@ -39,12 +40,14 @@ export function AccountMenu({
   onWorkspace,
   onAdmin,
   help,
+  memberships,
   children,
 }: {
   onClose: () => void
   onWorkspace?: () => void
   onAdmin?: () => void
   help?: boolean
+  memberships?: boolean
   children?: ReactNode
 }) {
   const { me, db, go, open, logout } = useApp()
@@ -73,6 +76,13 @@ export function AccountMenu({
         )}
         {!onWorkspace && (
           <>
+            {memberships && (
+              <AccountLink
+                icon={MailOpen}
+                label="Ruang &amp; undangan"
+                action={() => open('memberships')}
+              />
+            )}
             <AccountLink icon={UserRound} label="Profil saya" action={() => go('profile')} />
             <AccountLink icon={Wrench} label="Alat kerja" action={() => open('operations')} />
             <AccountLink icon={Settings} label="Pengaturan" action={() => go('settings')} />

@@ -641,6 +641,76 @@ function reviewFixture() {
     evidence: [proof],
   }
 }
+test('Anggota membuat proyek dan menugaskan rekan tanpa mengubah akses proyek lain', () => {
+  const db = reviewFixture()
+  const [owner, manager, member] = db.users
+  const second = { ...member, id: 'second', name: 'Ayu', email: 'ayu@example.org' }
+  db.users.push(second)
+  const ids = new Set(db.users.map((u) => u.id))
+  const draft = structuredClone(view(db, member))
+  draft.projects.unshift({
+    ...draft.projects[0],
+    id: 'baru',
+    name: 'Pameran',
+    manager: member.id,
+    members: [member.id, second.id],
+    createdBy: member.id,
+  })
+  draft.events.push({
+    id: 'start',
+    userId: member.id,
+    kind: 'Proyek',
+    text: 'membuat proyek Pameran',
+    readBy: [member.id],
+    projectId: 'baru',
+    at: Date.now(),
+  })
+  const created = applyWorkspace(db, member, draft, ids)
+  assert.equal(view(created, manager).projects.length, 1)
+  assert.equal(view(created, owner).projects.length, 2)
+  assert.equal(view(created, second).projects[0].id, 'baru')
+  assert.equal(view(created, second).projects.length, 1)
+  const edit = structuredClone(view(created, member))
+  edit.projects[0].name = 'Pameran foto'
+  edit.tasks.push({
+    ...edit.tasks[0],
+    id: 'b',
+    projectId: 'baru',
+    reviewer: member.id,
+    assignee: second.id,
+    progress: 0,
+    status: 'Belum mulai',
+  })
+  const saved = applyWorkspace(created, member, edit, ids)
+  assert.equal(view(saved, second).tasks[0].reviewer, member.id)
+  assert.equal(view(saved, member).projects[0].name, 'Pameran foto')
+  assert.equal(saved.users.find((u) => u.id === member.id).role, 'Member')
+  for (const modify of [
+    (s) => {
+      s.projects[1].name = 'Terlarang'
+    },
+    (s) => {
+      s.projects[1].createdBy = member.id
+      s.projects[1].manager = member.id
+    },
+    (s) => {
+      s.tasks[0].title = 'Terlarang'
+    },
+    (s) => {
+      s.users[2].role = 'Project Manager'
+    },
+    (s) => {
+      s.tasks.push({ ...s.tasks[1], id: 'c', projectId: 'p', assignee: owner.id, reviewer: manager.id })
+    },
+  ]) {
+    const changed = structuredClone(view(saved, member))
+    modify(changed)
+    assert.throws(() => applyWorkspace(saved, member, changed, ids))
+  }
+  const secondEdit = structuredClone(view(saved, second))
+  secondEdit.projects[0].name = 'Terlarang'
+  assert.throws(() => applyWorkspace(saved, second, secondEdit, ids), /hanya menjadi anggota/)
+})
 test('Biaya khusus pengelola dan suara tiap anggota terpisah saat membaca dan menyimpan', () => {
   const db = reviewFixture()
   const [, manager, member] = db.users

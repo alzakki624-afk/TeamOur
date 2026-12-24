@@ -22,7 +22,9 @@ createRoot(document.getElementById('root')!).render(
     <GlassLens />
     <RegistrationCue />
     {shared ? (
-      <SharedAccess>{(s) => <Application key={s.userId} remote={s} />}</SharedAccess>
+      <SharedAccess>
+        {(s) => <Application key={JSON.stringify([s.userId, s.data.spaces[0]?.id])} remote={s} />}
+      </SharedAccess>
     ) : (
       <Application />
     )}

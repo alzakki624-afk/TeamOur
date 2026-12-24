@@ -12,7 +12,7 @@ import {
   Wrench,
 } from 'lucide-react'
 import { useApp } from '../app'
-import { uid, canManageProject, type Project } from '../model'
+import { uid, canCreateProject, canManageProject, type Project } from '../model'
 import { useWorkspaceRecords } from '../useWorkspaceRecords'
 import { business } from './business'
 import { organization } from './organization'
@@ -67,7 +67,7 @@ function evaluate(tool: Tool, context: Context): { result?: Outcome; error?: str
 }
 
 export function OperationsPanel() {
-  const { project, projects, open, canManage } = useApp()
+  const { project, projects, open, me, db } = useApp()
   const list = projects.filter((p) => p.status !== 'Diarsipkan')
   const [selected, setSelected] = useState(project?.id)
   const chosen = list.find((p) => p.id === selected) ?? list[0]
@@ -76,7 +76,7 @@ export function OperationsPanel() {
       <div className="op-panel">
         <h3>Siapkan proyek terlebih dahulu</h3>
         <p>Catatan operasional disimpan di proyek agar hanya anggota terkait yang dapat membukanya.</p>
-        {canManage && (
+        {canCreateProject(me, db) && (
           <button type="button" className="btn primary" onClick={() => open('create-project')}>
             <Plus size={16} />
             Buat proyek

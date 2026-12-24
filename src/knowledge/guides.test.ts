@@ -85,7 +85,7 @@ describe('Panduan Smart Knowledge', () => {
     expect(create(pm)?.text).toContain('hanya sebagai anggota')
     const member = session('citra')
     expect(create(member)?.action).toBe('projects')
-    expect(answerGuide('Cara membuat proyek', member, false)?.action).toBe('projects')
+    expect(answerGuide('Cara membuat proyek', member, false)?.action).toBe('create-project')
     const archived = session()
     archived.db.archived = true
     expect(create(archived)?.action).toBe('projects')

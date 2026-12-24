@@ -7,6 +7,7 @@ import {
   CirclePlus,
   Clock3,
   GraduationCap,
+  MailOpen,
   Landmark,
   PencilLine,
   Settings2,
@@ -21,7 +22,13 @@ import { BackupReminder } from '../BackupTools'
 import { roleLabel } from '../labels'
 import { suggestedHours } from './requests'
 import { TeamRequests } from './TeamRequests'
-import { SharedInvites, useActiveInviteCount, usePending, useSaving } from '../access/SharedAccess'
+import {
+  SharedInvites,
+  useActiveInviteCount,
+  usePending,
+  useSaving,
+  useServiceAccount,
+} from '../access/SharedAccess'
 import { formatHours, type WorkspaceType } from '../model'
 import { Avatar, Empty, PageHeader, Search, Sheet } from '../ui'
 import { MemberEditor } from './MemberEditor'
@@ -318,6 +325,9 @@ export function Workspace() {
   const setQuery = (query: string) => setView({ query })
   const owner = me.role === 'Owner'
   const allowed = owner && !db.archived
+  const multiWorkspace = useServiceAccount()?.multiWorkspace
+  const [recipient, setRecipient] = useState<{ id: string; existing?: boolean }>()
+  const addLabel = shared ? 'Tambah anggota' : localMemberLabel
   const member = db.users.find((u) => u.id === param)
   const users = db.users
     .filter((u) => matchesMember(u, query))
@@ -331,19 +341,9 @@ export function Workspace() {
   const projectMembers = new Set(
     db.projects.filter((p) => ['Aktif', 'Perencanaan'].includes(p.status)).flatMap((p) => p.members),
   )
-  const invitation = (recipient?: string) => {
-    const select = document.querySelector<HTMLSelectElement>('#cm-invites select')
-    if (!select || select.disabled) return
-    if (
-      recipient &&
-      select.value !== recipient &&
-      [...select.options].some((option) => option.value === recipient)
-    ) {
-      select.value = recipient
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    }
-    select.focus({ preventScroll: true })
-    select.scrollIntoView({ block: 'center' })
+  function onAdded(id: string, existing: boolean) {
+    setRecipient({ id, existing })
+    go('workspace', undefined, true)
   }
   const displayName = (user: typeof me) =>
     db.users.some((u) => u.id !== user.id && u.name === user.name)
@@ -366,13 +366,19 @@ export function Workspace() {
               : 'Perubahan peran melalui ' + db.users.find((u) => u.role === 'Owner')?.name + '.'
         }
         action={
-          owner &&
-          !first &&
-          !shared && (
-            <button className="btn" onClick={() => setPanel('create')}>
-              <CirclePlus />
-              Buat ruang kerja
+          multiWorkspace ? (
+            <button className="btn" onClick={() => open('memberships')}>
+              <MailOpen /> Ruang &amp; undangan
             </button>
+          ) : (
+            owner &&
+            !first &&
+            !shared && (
+              <button className="btn" onClick={() => setPanel('create')}>
+                <CirclePlus />
+                Buat ruang kerja
+              </button>
+            )
           )
         }
       />
@@ -433,27 +439,27 @@ export function Workspace() {
       {guide && (
         <section className="card stack cm-guide">
           <div className="cm-between">
-            <h2>
-              {alone ? 'Siapkan tim' : pending.length ? 'Aktifkan akun anggota' : 'Mulai proyek pertama'}
-            </h2>
+            <h2>{alone ? 'Siapkan tim' : pending.length ? 'Undang anggota' : 'Mulai proyek pertama'}</h2>
             <span className="small muted">Langkah {alone || pending.length ? 1 : 2} dari 2</span>
           </div>
           <p>
             {alone
-              ? contexts[type].first
+              ? multiWorkspace
+                ? 'Undang pengguna TeamOur atau daftarkan anggota baru dengan email mereka.'
+                : contexts[type].first
               : pending.length
-                ? 'Bagikan tautan dari Undangan akun. Anggota bisa menerima tugas setelah aktivasi.'
+                ? 'Kirim undangan sebelum menambahkan anggota ke proyek. Anda tetap bisa membuat proyek sekarang.'
                 : contexts[type].next}
           </p>
           <div className="cm-dates">
             {alone && (
               <button className="btn primary" onClick={() => setPanel('invite')}>
                 <UserPlus />
-                {shared ? 'Tambah calon anggota' : localMemberLabel}
+                {addLabel}
               </button>
             )}
             {pending.length > 0 && (
-              <button className="btn primary" onClick={() => invitation()}>
+              <button className="btn primary" onClick={() => setRecipient({ id: pending[0] })}>
                 Kelola undangan ({pending.length})
               </button>
             )}
@@ -475,7 +481,9 @@ export function Workspace() {
           Lanjutkan panduan awal
         </button>
       )}
-      {shared && <SharedInvites />}
+      {shared && owner && (
+        <SharedInvites recipient={recipient} manage={setRecipient} showSummary={!guide} />
+      )}
       <section className="card stack cm-members-card">
         <div className="cm-roster-head">
           <h2 className="row">
@@ -489,7 +497,7 @@ export function Workspace() {
           {allowed && !(guide && alone) && (
             <button className="btn primary" onClick={() => setPanel('invite')}>
               <UserPlus />
-              {shared ? 'Tambah calon anggota' : localMemberLabel}
+              {addLabel}
             </button>
           )}
         </div>
@@ -509,7 +517,7 @@ export function Workspace() {
                     {allowed && user.pending && shared && (
                       <button
                         className="text-link"
-                        onClick={() => invitation(user.id)}
+                        onClick={() => setRecipient({ id: user.id })}
                         aria-label={'Kelola undangan untuk ' + displayName(user)}
                       >
                         Kelola undangan
@@ -584,7 +592,10 @@ export function Workspace() {
                 'Project Manager',
                 'Membuat proyek dan mengelola proyek sesuai akses yang diberikan. Pemilik dapat membatasi kewenangan lewat profil di Beban tim.',
               ],
-              ['Member', 'Melihat proyek yang diikuti, memperbarui tugas sendiri dan mengirim bukti.'],
+              [
+                'Member',
+                'Membuat dan mengelola proyek sendiri. Pada proyek lain, anggota dapat memperbarui tugasnya dan mengirim bukti.',
+              ],
             ].map(([role, rights]) => (
               <div key={role}>
                 <dt>{roleLabel(role)}</dt>
@@ -598,7 +609,12 @@ export function Workspace() {
         <SpaceEditor key={db.id + panel} editing={panel === 'edit'} close={close} />
       )}
       {allowed && !sheet && (panel === 'invite' || member) && (
-        <MemberEditor key={db.id + (member?.id ?? 'new')} user={member} close={close} />
+        <MemberEditor
+          key={db.id + (member?.id ?? 'new')}
+          user={member}
+          close={close}
+          onAdded={shared ? onAdded : undefined}
+        />
       )}
       {param &&
         !param.startsWith('req-') &&

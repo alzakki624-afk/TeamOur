@@ -28,6 +28,7 @@ const invalidLink = () =>
 const routes = {
   GET: new Set([
     'session',
+    'memberships',
     'admin',
     'site-admin',
     'site-audit',
@@ -57,6 +58,9 @@ const routes = {
     'device-alerts',
     'invite',
     'invite-email',
+    'join',
+    'switch-space',
+    'create-space',
     'login',
     'logout',
     'notices',
@@ -378,7 +382,9 @@ export function createCloudApp({
           ...connectionStatus(env),
         }
         return json(
-          config ? { ...flags, ready: true, registration, ai } : { ...flags, ok: true, chat: ai },
+          config
+            ? { ...flags, ready: true, registration, ai, multiWorkspace: true }
+            : { ...flags, ok: true, chat: ai },
         )
       }
       const payload = await readPayload(request, url, route)
@@ -498,7 +504,74 @@ export function createCloudApp({
           }),
         )
       }
-      if (route === 'register') proof = await credentials(payload.password)
+      if (route === 'memberships') {
+        const directory = await store.directory(id, key)
+        return json({
+          ...directory,
+          canCreate: !!signupLimit && !setupCode && !(await store.registrationState()).paused,
+        })
+      }
+      let source, reference, authenticatedProof
+      if (route === 'register') {
+        if (!create) {
+          const destination = await store.read(id)
+          const invite = destination?.state.invites.find(
+            (i) => i.token === digest(payload.token) && i.until > Date.now(),
+          )
+          requireThat(
+            invite?.email === email,
+            'Email tidak cocok atau undangan sudah tidak berlaku.',
+            400,
+          )
+          source = await store.findEmail(email)
+          if (source) {
+            const home = await store.read(source)
+            const account = home?.state.accounts.find((a) => a.email === email && !a.linked)
+            authenticatedProof = await credentials(payload.password, account?.salt)
+          } else if (payload.existing === true || invite.existing) {
+            await credentials(payload.password)
+            return invalidLogin()
+          }
+        }
+        if (!source) proof = await credentials(payload.password)
+      }
+      if (['join', 'switch-space', 'create-space'].includes(route)) {
+        source = id
+        requireThat(
+          await store.throttle('membership/' + key, 30, 60),
+          'Tunggu satu menit sebelum mencoba lagi.',
+          429,
+        )
+        if (route === 'create-space') {
+          requireThat(signupLimit > 0 && !setupCode, 'Pendaftaran ruang baru dijeda.', 403)
+          requireThat(
+            await store.throttle('signup/' + client, signupLimit, 3600),
+            'Batas pendaftaran tercapai. Coba lagi nanti.',
+            429,
+          )
+          id = randomUUID()
+          create = true
+        } else if (route === 'join' && payload.token !== undefined) {
+          if (typeof payload.token !== 'string' || payload.token.length !== 43) return invalidLink()
+          id = await store.findLink(digest(payload.token))
+          if (!id) return invalidLink()
+        } else {
+          requireThat(
+            typeof payload.id === 'string' && /^[0-9a-f-]{36}$/.test(payload.id),
+            'Pilih ruang kerja.',
+            400,
+          )
+          id = payload.id
+          if (route === 'join') {
+            requireThat(
+              typeof payload.reference === 'string' && /^[0-9a-f-]{36}$/.test(payload.reference),
+              'Pilih undangan.',
+              400,
+            )
+            reference = payload.reference
+          }
+        }
+      }
       const mail = cloudMail(sendMail)
       const jobs = []
       const options = {
@@ -513,6 +586,45 @@ export function createCloudApp({
         accountLimit,
         serverLimit,
         enqueue: (job) => jobs.push(job),
+      }
+      if (source) {
+        return await store.move(
+          { source, target: id, create, key, proof: authenticatedProof, email, userId: payload.userId },
+          async (destination, account, member) => {
+            if (route === 'switch-space') {
+              const target = destination.state.accounts.find(
+                (a) => a.serviceId === account.serviceId && !a.suspendedAt,
+              )
+              requireThat(target, 'Anda tidak memiliki akses ke ruang ini.', 403)
+              return dispatch(
+                destination,
+                { ...options, enterId: target.id },
+                request,
+                url,
+                'enter-space',
+                client,
+              )
+            }
+            const identity = {
+              serviceId: account.serviceId,
+              verifiedAt: account.verifiedAt,
+              name: member.name,
+            }
+            return dispatch(
+              destination,
+              {
+                ...options,
+                identity,
+                reference,
+                payload: { ...payload, name: member.name, email: account.email },
+              },
+              request,
+              url,
+              'register',
+              client,
+            )
+          },
+        )
       }
       const execute = (record) => dispatch(record, options, request, url, route, client)
       if (method === 'GET') return (await execute(sessionRecord ?? (await store.read(id)))).result

@@ -1,4 +1,4 @@
-import { dateLabel, effectiveReviewer, today, type Session, type Task } from '../model'
+import { canCreateProject, dateLabel, effectiveReviewer, today, type Session, type Task } from '../model'
 import { reviewQueueCheck } from './reviewQueue'
 import { shared } from '../shared'
 import { diagnose, type Diagnosis, type Finding } from './diagnostics'
@@ -137,6 +137,7 @@ function taskReply(s: Session, t: Task): LocalReply {
 
 export function checks(session: Session, isShared: boolean, online: boolean) {
   const { db, me, projects, events } = session
+  const create = canCreateProject(me, db)
   const user = db.users.find((u) => u.id === me.id)
   const members = db.users.filter((u) => !u.pending)
   const active = projects.filter((p) => p.status === 'Aktif')
@@ -166,12 +167,12 @@ export function checks(session: Session, isShared: boolean, online: boolean) {
         projects.length +
         ' proyek. ' +
         (!projects.length
-          ? session.canManage
+          ? create
             ? 'Buat proyek untuk mulai membagi pekerjaan.'
             : 'Minta pengelola menambahkan Anda ke proyek.'
           : 'Proyek di luar akses akun dikecualikan.'),
-      next: !projects.length && session.canManage ? 'Buat proyek' : 'Buka proyek',
-      action: !projects.length && session.canManage ? 'create-project' : 'projects',
+      next: !projects.length && create ? 'Buat proyek' : 'Buka proyek',
+      action: !projects.length && create ? 'create-project' : 'projects',
       attention: !active.length,
     },
     {
@@ -346,10 +347,10 @@ export function knowledgeAnswer(message: string, s: Session): LocalReply | undef
     return {
       text:
         'Belum ada proyek yang dipilih. ' +
-        (s.canManage
+        (canCreateProject(s.me, s.db)
           ? 'Buat proyek atau pilih dari daftar.'
           : 'Minta pengelola memberi akses ke proyek.'),
-      action: s.canManage && !s.projects.length ? 'create-project' : 'projects',
+      action: canCreateProject(s.me, s.db) && !s.projects.length ? 'create-project' : 'projects',
     }
   if (
     /\b(tugas saya|tugas pribadi|tugas untuk saya|prioritas saya|pekerjaan saya|saya kerjakan)\b/.test(q)

@@ -8,6 +8,7 @@ import {
   remaining,
 } from '../insights/engine'
 import {
+  canCreateProject,
   canManageProject,
   dateLabel,
   effectiveReviewer,
@@ -647,7 +648,7 @@ export function diagnose(
       })
     }
   if (!scope.length) {
-    const create = projectId === undefined && !db.archived && canManageProject(me)
+    const create = projectId === undefined && canCreateProject(me, db)
     add()(
       0,
       'start',

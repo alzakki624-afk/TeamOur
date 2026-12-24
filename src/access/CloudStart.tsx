@@ -4,6 +4,7 @@ import { Brand } from '../ui'
 
 export type CloudConfig = {
   registration: 'public' | 'private' | 'closed'
+  multiWorkspace?: boolean
   mail: boolean
   ai: boolean
   push: boolean

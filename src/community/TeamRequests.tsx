@@ -268,7 +268,7 @@ export function TeamRequests() {
   return (
     <details className="card cm-requests" ref={root}>
       <summary>
-        Jadwal pribadi{me.role !== 'Member' ? ' dan serah terima' : ''}
+        Jadwal pribadi{me.role !== 'Member' || owned.length ? ' dan serah terima' : ''}
         {needs.length > 0 && ' · ' + needs.length + ' perlu ditinjau'}
         {scheduled.length > 0 && ' · ' + scheduled.length + ' terjadwal'}
         {pending.length > 0 && ' · ' + pending.length + ' pengajuan saya'}

@@ -1,0 +1,65 @@
+.cm-invite-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.cm-invite-summary > .btn {
+  min-height: 44px;
+}
+.cm-join-options .cm-role {
+  gap: 10px;
+  padding: 12px;
+}
+.cm-join-options .cm-role svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.cm-join-options .cm-role:last-child {
+  margin-bottom: 0;
+}
+.cm-join-options .cm-role:has(:checked) {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+  background: var(--track);
+}
+.cm-join-options .cm-role input[type='radio'] {
+  accent-color: var(--text);
+}
+.cm-add-extras {
+  border-block: 1px solid var(--line);
+}
+.cm-add-extras > summary {
+  padding-block: 12px;
+  min-height: 44px;
+  font-size: var(--label);
+  font-weight: 650;
+}
+.cm-add-extras .field {
+  margin-bottom: 14px;
+}
+.cm-delivery {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.cm-delivery .text-link {
+  justify-self: start;
+  min-height: 44px;
+}
+.cm-delivery .field,
+.cm-delivery .btn {
+  min-width: 0;
+  max-width: 100%;
+}
+.cm-delivery .btn {
+  white-space: normal;
+}
+@container community (max-width: 470px) {
+  .cm-invite-summary > .btn {
+    width: 100%;
+  }
+}

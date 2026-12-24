@@ -7,7 +7,19 @@ import {
   type ReactNode,
   type FormEvent,
 } from 'react'
-import { Check, Copy, Link2, LogOut, Eye, EyeOff } from 'lucide-react'
+import {
+  Building2,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  Link2,
+  LogOut,
+  UserPlus,
+  UserRound,
+  UsersRound,
+} from 'lucide-react'
+import '../styles/join.css'
 import { createPortal } from 'react-dom'
 import {
   prepareTaskMerge,
@@ -48,6 +60,7 @@ import {
 
 export type { SharedSession }
 type Invitation = {
+  existing?: boolean
   delivery?: 'accepted' | 'manual'
   issuedAt?: number
   until?: number
@@ -60,13 +73,18 @@ type Snapshot = BaseSnapshot & {
   accountInfo?: {
     verifiedAt?: number
     mailEnabled: boolean
+    multiWorkspace?: boolean
+    linked?: boolean
     operator?: boolean
     siteAdmin?: boolean
     siteHelp?: boolean
   }
   invitationLog?: Record<string, Invitation>
 }
-const Account = createContext<Snapshot['accountInfo']>(undefined)
+type WorkspaceMove = (route: 'join' | 'switch-space' | 'create-space', payload: object) => Promise<void>
+const Account = createContext<
+  (NonNullable<Snapshot['accountInfo']> & { move?: WorkspaceMove }) | undefined
+>(undefined)
 export const useServiceAccount = () => useContext(Account)
 const SyncCenter = createContext<{ count: number; issue: string; open: () => void } | undefined>(
   undefined,
@@ -377,7 +395,9 @@ export function EmailVerification() {
     return (
       <>
         <p className="small muted">Email terverifikasi · {timestamp(info.verifiedAt)}</p>
-        {info.mailEnabled ? (
+        {info.linked ? (
+          <p className="small muted">Untuk mengubah email, pilih ruang utama di Ruang &amp; undangan.</p>
+        ) : info.mailEnabled ? (
           <button className="btn" aria-haspopup="dialog" onClick={() => change(true)}>
             Ubah email
           </button>
@@ -664,6 +684,177 @@ function EntryLayout({ register, children }: { register: boolean; children: Reac
 
 type AccessProps = { config?: CloudConfig; onLogin: (data: Snapshot) => void }
 
+export function invitationToken(raw: string) {
+  const value = raw.trim()
+  if (/^[\w-]{43}$/.test(value)) return value
+  if (!value.startsWith('#invite=') && !/^https?:\/\//i.test(value)) return ''
+  try {
+    const url = new URL(value, location.origin)
+    if (url.origin === location.origin && !url.username && !url.password)
+      return url.hash.match(/^#invite=([\w-]{43})$/)?.[1] ?? ''
+  } catch {
+    return ''
+  }
+  return ''
+}
+
+function RegistrationChoice({ join, disabled }: { join: boolean; disabled: boolean }) {
+  return (
+    <div className="join-choice" role="group" aria-label="Pilihan ruang kerja">
+      <button
+        type="button"
+        aria-pressed={!join}
+        disabled={disabled}
+        onClick={() => {
+          if (join) location.hash = '/daftar'
+        }}
+      >
+        <Building2 /> Ruang baru
+      </button>
+      <button
+        type="button"
+        aria-pressed={join}
+        disabled={disabled}
+        onClick={() => {
+          if (!join) location.hash = '/gabung'
+        }}
+      >
+        <UsersRound /> Gabung tim
+      </button>
+    </div>
+  )
+}
+
+function JoinInvitation({
+  hash,
+  canRegister,
+  account,
+}: {
+  hash: string
+  canRegister?: boolean
+  account?: {
+    email: string
+    join: (token: string) => Promise<void>
+    leave: (token: string) => Promise<void>
+    cancel: () => void
+  }
+}) {
+  const direct = hash.startsWith('#invite=')
+  const code = direct ? invitationToken(hash) : ''
+  const [error, fail] = useState(
+    direct && !code ? 'Tautan tidak lengkap. Tempel ulang undangan dari pemilik.' : '',
+  )
+  const [busy, lock] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const input = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    document.title = 'Gabung tim | TeamOur'
+    heading.current?.focus({ preventScroll: true })
+  }, [])
+
+  async function continueWith(leave = false) {
+    if (busy) return
+    const token = code || invitationToken(input.current?.value ?? '')
+    if (!leave && !token) {
+      fail('Gunakan tautan undangan dari situs ini atau kode lengkap 43 karakter.')
+      input.current?.focus()
+      return
+    }
+    if (!account) {
+      location.replace('#invite=' + token)
+      return
+    }
+    lock(true)
+    fail('')
+    try {
+      if (leave) await account.leave(token)
+      else await account.join(token)
+    } catch (err) {
+      fail(describe(err))
+    } finally {
+      lock(false)
+    }
+  }
+
+  return (
+    <EntryLayout register>
+      <form
+        className="access-form"
+        aria-busy={busy}
+        onSubmit={(event) => {
+          event.preventDefault()
+          void continueWith()
+        }}
+      >
+        <div className="access-heading">
+          <h1 ref={heading} tabIndex={-1}>
+            Gabung tim
+          </h1>
+          <p className="muted small">
+            {account
+              ? 'Terima undangan hanya jika Anda mengenal pengirimnya.'
+              : 'Minta undangan dari pemilik ruang kerja. Anda bisa bergabung dengan akun baru atau akun yang sudah ada.'}
+          </p>
+        </div>
+        {canRegister && <RegistrationChoice join disabled={busy} />}
+        {account && (
+          <div className="join-identity">
+            <UserRound />
+            <div>
+              <span className="muted">Akun aktif</span>
+              <strong>{account.email}</strong>
+            </div>
+          </div>
+        )}
+        {!code && (
+          <label className="field">
+            Tautan atau kode undangan
+            <input
+              ref={input}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={1024}
+              placeholder="Tempel undangan di sini"
+              required
+              aria-invalid={!!error}
+              aria-describedby={error ? 'join-error' : undefined}
+              onChange={() => fail('')}
+              disabled={busy}
+            />
+          </label>
+        )}
+        {error && (
+          <p className="error" role="alert" id="join-error">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="btn primary" disabled={busy}>
+          {busy ? 'Memproses...' : account ? 'Terima undangan' : 'Lanjutkan'}
+        </button>
+        <div className="access-actions">
+          {account ? (
+            <>
+              <button type="button" disabled={busy} onClick={account.cancel}>
+                Kembali ke ruang kerja
+              </button>
+              <button type="button" disabled={busy} onClick={() => void continueWith(true)}>
+                <LogOut size={16} /> Ganti akun
+              </button>
+            </>
+          ) : (
+            <p>
+              <button type="button" onClick={() => location.replace('#/login')}>
+                Kembali ke halaman masuk
+              </button>
+            </p>
+          )}
+        </div>
+      </form>
+    </EntryLayout>
+  )
+}
+
 function AccessForm(props: AccessProps) {
   const [hash, change] = useState(location.hash)
   useEffect(() => {
@@ -672,13 +863,23 @@ function AccessForm(props: AccessProps) {
         !location.hash ||
         location.hash.startsWith('#setup=') ||
         (location.hash === '#/daftar' && props.config?.registration === 'closed')
-      if (cloud && invalid) history.replaceState(null, '', '#/login')
+      if (cloud && invalid)
+        history.replaceState(
+          null,
+          '',
+          location.hash === '#/daftar' && props.config?.multiWorkspace ? '#/gabung' : '#/login',
+        )
       change(location.hash)
     }
     sync()
     window.addEventListener('hashchange', sync)
     return () => window.removeEventListener('hashchange', sync)
   }, [props.config])
+  if (
+    props.config?.multiWorkspace &&
+    (hash === '#/gabung' || (hash.startsWith('#invite=') && !invitationToken(hash)))
+  )
+    return <JoinInvitation key={hash} hash={hash} canRegister={props.config.registration !== 'closed'} />
   return <EntryForm key={hash} hash={hash} {...props} />
 }
 
@@ -691,15 +892,50 @@ function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
   const canRegister = config && config.registration !== 'closed'
   const owner = config ? canRegister && hash === '#/daftar' : flow === 'setup' && !!token
   const register = !!owner || (flow === 'invite' && !!token)
+  const joining = config?.multiWorkspace && flow === 'invite' && !!token
+  const [existing, setExisting] = useState(false)
+  const newPassword = register && !existing
   const [kind, setKind] = useState('Usaha')
   const [capacity, setCapacity] = useState<string>()
-  const emailHint = config && register
+  const emailHint = config && register && !joining && (!config.multiWorkspace || config.mail)
   const heading = useRef<HTMLHeadingElement>(null)
+  const title = owner
+    ? 'Daftar akun'
+    : joining
+      ? 'Gabung tim'
+      : register
+        ? 'Aktifkan akun'
+        : 'Masuk ke TeamOur'
+  const action = joining
+    ? existing
+      ? 'Masuk dan bergabung'
+      : 'Daftar dan bergabung'
+    : owner
+      ? 'Buat ruang kerja'
+      : register
+        ? 'Aktifkan akun'
+        : 'Masuk'
+  function guidance(config: CloudConfig) {
+    if (joining)
+      return existing
+        ? 'Gunakan email undangan dan kata sandi akun Anda. Pastikan email sudah terverifikasi di Profil saya.'
+        : 'Gunakan email yang diundang dan buat kata sandi untuk bergabung dengan tim.'
+    if (owner && config.registration === 'private')
+      return 'Gunakan kode penyiapan dari pengelola untuk membuat akun pemilik.'
+    if (owner)
+      return config.multiWorkspace
+        ? 'Mulai ruang kerja sendiri atau bergabung lewat undangan.'
+        : 'Buat ruang privat sendiri. Untuk bergabung dengan tim, buka tautan undangan dari pemilik.'
+    if (register) return 'Gunakan alamat email yang diundang pemilik ruang kerja.'
+    return config.multiWorkspace
+      ? 'Gunakan email dan kata sandi akun Anda.'
+      : 'Baru diundang? Aktifkan akun lewat tautan undangan.'
+  }
   useEffect(() => {
     if (!config || help) return
-    document.title = (owner ? 'Daftar' : register ? 'Aktifkan akun' : 'Masuk') + ' | TeamOur'
+    document.title = title + ' | TeamOur'
     heading.current?.focus({ preventScroll: true })
-  }, [config, help, owner, register])
+  }, [config, help, title])
   if (help) return <AccountHelp mode="request" close={() => setHelp(false)} />
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -712,7 +948,10 @@ function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
     if (register && token) fields.token = token
     setBusy(true)
     try {
-      const snapshot = await api<Snapshot>(register ? 'register' : 'login', fields)
+      const snapshot = await api<Snapshot>(
+        register ? 'register' : 'login',
+        existing ? { ...fields, existing: true } : fields,
+      )
       if (!form.isConnected) return
       if (!location.hash.startsWith('#/app/')) history.replaceState(null, '', '#/app/dashboard')
       onLogin(snapshot)
@@ -728,17 +967,9 @@ function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
         {config ? (
           <div className="access-heading">
             <h1 ref={heading} tabIndex={-1}>
-              {owner ? 'Daftar akun' : register ? 'Aktifkan akun' : 'Masuk ke TeamOur'}
+              {title}
             </h1>
-            <p className="muted small">
-              {owner
-                ? config.registration === 'private'
-                  ? 'Gunakan kode penyiapan dari pengelola untuk membuat akun pemilik.'
-                  : 'Buat ruang privat sendiri. Untuk bergabung dengan tim, buka tautan undangan dari pemilik.'
-                : register
-                  ? 'Gunakan alamat email yang diundang pemilik ruang kerja.'
-                  : 'Baru diundang? Aktifkan akun lewat tautan undangan.'}
-            </p>
+            <p className="muted small">{guidance(config)}</p>
           </div>
         ) : (
           <>
@@ -757,6 +988,27 @@ function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
                   : 'Masuk dengan akun server tim. Akun lokal di peramban terpisah.'}
             </p>
           </>
+        )}
+        {owner && config?.multiWorkspace && <RegistrationChoice join={false} disabled={busy} />}
+        {joining && (
+          <div className="join-choice" role="group" aria-label="Pilihan akun">
+            {[false, true].map((registered) => (
+              <button
+                type="button"
+                key={String(registered)}
+                aria-pressed={existing === registered}
+                disabled={busy}
+                onClick={() => {
+                  setExisting(registered)
+                  passwords.clear()
+                  fail('')
+                }}
+              >
+                {registered ? <UserRound /> : <UserPlus />}
+                {registered ? 'Sudah terdaftar' : 'Akun baru'}
+              </button>
+            ))}
+          </div>
         )}
         {owner && config?.registration === 'private' && (
           <label className="field">
@@ -836,15 +1088,16 @@ function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
         </label>
         {emailHint && (
           <p id="cloud-email-note" className="muted small">
-            Satu email hanya untuk satu ruang kerja.
+            {!config.multiWorkspace && 'Satu email hanya untuk satu ruang kerja.'}
             {config.mail && ' Setelah masuk, verifikasi email di Profil saya.'}
           </p>
         )}
         <PasswordField
+          key={newPassword ? 'new' : 'current'}
           label="Kata sandi"
-          current={!register}
+          current={!newPassword}
           help={
-            !register &&
+            !newPassword &&
             config?.mail && (
               <button type="button" className="text-link" disabled={busy} onClick={() => setHelp(true)}>
                 Lupa kata sandi?
@@ -853,7 +1106,7 @@ function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
           }
           onEdit={passwords.clear}
         />
-        {register && (
+        {newPassword && (
           <PasswordField
             label="Ulangi kata sandi"
             confirm
@@ -867,28 +1120,46 @@ function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
           </p>
         )}
         <button disabled={busy} className="btn primary" type="submit">
-          {busy ? 'Memeriksa akun' : owner ? 'Buat ruang kerja' : register ? 'Aktifkan akun' : 'Masuk'}
+          {busy ? 'Memeriksa akun' : action}
         </button>
         {!register && !config && (
           <button className="btn ghost" type="button" disabled={busy} onClick={() => setHelp(true)}>
             Lupa kata sandi?
           </button>
         )}
-        {config && (canRegister || register) && (
+        {config && (canRegister || register || config.multiWorkspace) && (
           <div className="access-actions">
-            <p className="muted">
-              {register ? 'Sudah punya akun?' : 'Belum punya akun?'}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  if (token) location.replace('#/login')
-                  else location.hash = register ? '/login' : '/daftar'
-                }}
-              >
-                {register ? 'Masuk' : 'Daftar'}
+            {joining ? (
+              <p>
+                <button type="button" disabled={busy} onClick={() => location.replace('#/gabung')}>
+                  Ubah undangan
+                </button>
+                <button type="button" disabled={busy} onClick={() => location.replace('#/login')}>
+                  Masuk tanpa bergabung
+                </button>
+              </p>
+            ) : (
+              (canRegister || register) && (
+                <p className="muted">
+                  {register ? 'Sudah punya akun?' : 'Belum punya akun?'}
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (token) location.replace('#/login')
+                      else location.hash = register ? '/login' : '/daftar'
+                    }}
+                  >
+                    {register ? 'Masuk' : 'Daftar'}
+                  </button>
+                </p>
+              )
+            )}
+            {config.multiWorkspace && !register && (
+              <button type="button" disabled={busy} onClick={() => (location.hash = '/gabung')}>
+                <Link2 size={17} /> Gabung tim
               </button>
-            </p>
+            )}
           </div>
         )}
         {!config && register && (
@@ -906,13 +1177,19 @@ function EntryForm({ config, onLogin, hash }: AccessProps & { hash: string }) {
   )
 }
 
-export function SharedInvites() {
+export function SharedInvites({
+  recipient,
+  manage,
+  showSummary,
+}: {
+  recipient?: { id: string; existing?: boolean }
+  manage: (choice?: { id: string; existing?: boolean }) => void
+  showSummary: boolean
+}) {
   const { db, me } = useApp()
   const account = useServiceAccount()
-  const [byEmail, sendByEmail] = useState(false)
   const pending = usePending()
   const users = db.users.filter((u) => pending.includes(u.id))
-  const [id, select] = useState('')
   const [draft, setDraft] = useState<{ id: string; previous: string; email: string }>()
   const [updated, reportUpdate] = useState('')
   const changeButton = useRef<HTMLButtonElement>(null)
@@ -957,14 +1234,44 @@ export function SharedInvites() {
     </details>
   ) : null
   if (!users.length) return history && <section className="card stack">{history}</section>
-  const target = users.find((u) => u.id === id) ?? users[users.length - 1]
+  const summary =
+    showSummary || history ? (
+      <section className="card stack" id="cm-invites">
+        {showSummary && (
+          <div className="cm-invite-summary">
+            <div>
+              <h2>Undangan akun ({users.length})</h2>
+              <p className="muted small">Menunggu anggota bergabung dengan {db.name}.</p>
+            </div>
+            <button className="btn" onClick={() => manage({ id: users[0].id })}>
+              <Link2 /> Kelola undangan
+            </button>
+          </div>
+        )}
+        {history}
+      </section>
+    ) : null
+  if (!recipient) return summary
+  const selected = users.find((u) => u.id === recipient.id)
+  if (!selected) return summary
+  const target = selected
   const editing = !db.archived && draft?.id === target.id
   const emailChanged = editing && draft.previous !== target.email
   const record = invites.log[target.id]
+  const existing = account?.multiWorkspace ? (recipient.existing ?? record?.existing) : false
+  const canMail = account?.mailEnabled && (!cloud || account.verifiedAt)
   const until = invites.active[target.id] ?? 0
   const valid = !record?.revokedAt && until > Date.now()
   const link =
     issued?.id === target.id && issued.issuedAt === record?.issuedAt && valid ? issued.url : ''
+  function close() {
+    setDraft(undefined)
+    setIssued(undefined)
+    setCopied(false)
+    reportUpdate('')
+    fail('')
+    manage()
+  }
   function closeEditor() {
     setDraft(undefined)
     fail('')
@@ -994,8 +1301,9 @@ export function SharedInvites() {
       setBusy(false)
     }
   }
-  async function issue(cancel = false) {
-    if (busy) return
+  async function issue(action: 'link' | 'mail' | 'revoke') {
+    const cancel = action === 'revoke'
+    if (busy || (!cancel && existing === undefined)) return
     reportUpdate('')
     setBusy(true)
     fail('')
@@ -1003,7 +1311,8 @@ export function SharedInvites() {
       const response = await api<{ url: string; status: { issuedAt: number } } | null>('invite', {
         id: target.id,
         email: target.email,
-        deliver: byEmail && !!account?.mailEnabled && !cancel,
+        deliver: action === 'mail',
+        ...(account?.multiWorkspace && !cancel && { existing }),
         cancel,
       })
       await invites.refresh()
@@ -1011,7 +1320,7 @@ export function SharedInvites() {
         response ? { ...target, url: response.url, issuedAt: response.status.issuedAt } : undefined,
       )
       setCopied(false)
-      sendByEmail(false)
+      if (cancel) reportUpdate('Tautan telah dicabut. Penerima tidak bisa lagi menggunakan tautan itu.')
     } catch (err) {
       fail(describe(err))
     } finally {
@@ -1020,6 +1329,7 @@ export function SharedInvites() {
   }
   async function copy() {
     try {
+      fail('')
       await navigator.clipboard.writeText(link)
       setCopied(true)
     } catch {
@@ -1027,190 +1337,238 @@ export function SharedInvites() {
     }
   }
   return (
-    <section className="card stack" id="cm-invites">
-      <h2>Undangan akun ({users.length})</h2>
-      <p className="muted">
-        {db.archived
-          ? 'Ruang diarsipkan. Anda tetap dapat mencabut tautan aktif.'
-          : cloud
-            ? 'Gunakan email yang belum terdaftar di TeamOur. Undangan berlaku sekali selama 24 jam.'
-            : 'Pilih penerima. Undangan berlaku sekali selama 24 jam.'}
-      </p>
-      {!db.archived &&
-        (account?.mailEnabled ? (
-          <label className="small">
-            <input
-              type="checkbox"
-              checked={byEmail}
-              disabled={busy || editing}
-              onChange={(event) => sendByEmail(event.target.checked)}
-            />{' '}
-            Kirim juga lewat email ke {target.email}
-          </label>
-        ) : (
-          <p className="small muted">Email server belum aktif. Salin dan kirim tautan secara pribadi.</p>
-        ))}
-      <div className="cm-availability">
-        <label className="field">
-          Penerima undangan
-          <select
-            disabled={busy || editing}
-            value={target.id}
-            onChange={(e) => {
-              setIssued(undefined)
-              setDraft(undefined)
-              setCopied(false)
-              sendByEmail(false)
-              reportUpdate('')
-              select(e.target.value)
-              fail('')
-            }}
-          >
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} · {u.email} ·{' '}
-                {(invites.active[u.id] ?? 0) > Date.now() ? 'Tautan aktif' : 'Belum aktif'}
-              </option>
-            ))}
-          </select>
-        </label>
-        {!db.archived && (
-          <button className="btn primary" disabled={busy || editing} onClick={() => issue()}>
-            <Link2 />
-            {busy
-              ? 'Memproses...'
-              : byEmail
-                ? valid
-                  ? 'Ganti dan kirim'
-                  : 'Kirim undangan'
-                : valid
-                  ? 'Terbitkan pengganti'
-                  : 'Buat tautan'}
-          </button>
-        )}
-      </div>
-      {!db.archived &&
-        (editing ? (
-          <form className="stack cm-inset" onSubmit={changeEmail}>
-            <label className="field">
-              Email baru untuk {target.name}
-              <input
-                type="email"
-                ref={emailField}
-                value={draft.email}
-                required
-                maxLength={254}
-                name="invite-email"
-                autoComplete="off"
-                disabled={busy || emailChanged}
-                aria-describedby="invite-email-note"
-                onChange={(e) => {
-                  setDraft({ ...draft, email: e.target.value })
-                  fail('')
-                }}
-              />
-            </label>
-            <p className="small muted" id="invite-email-note">
-              Menyimpan email akan mencabut semua tautan undangan sebelumnya untuk anggota ini.
-            </p>
-            {emailChanged && (
-              <p role="alert" className="error">
-                Alamat penerima berubah sejak formulir dibuka. Batalkan lalu periksa kembali email
-                terbaru.
+    <>
+      {summary}
+      <Sheet title={link ? 'Undangan pribadi' : 'Undangan akun'} onClose={close}>
+        <div className="cm-delivery">
+          <div className="cm-inset">
+            <strong>{target.name}</strong>
+            <p className="muted small">{target.email}</p>
+            <p className="small">Ruang kerja · {db.name}</p>
+          </div>
+          {link ? (
+            <>
+              {record?.delivery && (
+                <p role="status" className="small">
+                  {record.delivery === 'accepted'
+                    ? 'Layanan email menerima undangan. Minta penerima memeriksa kotak masuk.'
+                    : 'Pengiriman belum terkonfirmasi. Salin dan bagikan tautan secara pribadi.'}
+                </p>
+              )}
+              <p>
+                {existing
+                  ? 'Minta penerima masuk dengan email ini dan kata sandi TeamOur mereka.'
+                  : 'Minta penerima membuka tautan dan membuat kata sandi sendiri.'}
               </p>
-            )}
-            <div className="row" style={{ flexWrap: 'wrap' }}>
-              <button type="button" className="btn" disabled={busy} onClick={closeEditor}>
-                Batal
+              <label className="field">
+                Tautan undangan
+                <input readOnly value={link} onFocus={(e) => e.target.select()} />
+              </label>
+              <button className="btn primary" disabled={busy} onClick={copy}>
+                {copied ? (
+                  <>
+                    <Check />
+                    Tautan tersalin
+                  </>
+                ) : (
+                  <>
+                    <Copy />
+                    Salin tautan
+                  </>
+                )}
               </button>
-              <button className="btn primary" disabled={busy || emailChanged}>
-                {busy ? 'Menyimpan...' : valid ? 'Simpan email dan cabut tautan' : 'Simpan email'}
+              <p className="muted small">
+                Tautan pribadi ini berlaku satu kali hingga {timestamp(until)}. Setelah anggota
+                bergabung, tambahkan ke proyek yang sesuai.
+              </p>
+              <button type="button" className="btn" disabled={busy} onClick={close}>
+                Selesai
               </button>
-            </div>
-          </form>
-        ) : (
-          <button
-            type="button"
-            className="text-link"
-            ref={changeButton}
-            disabled={busy}
-            onClick={() => {
-              setDraft({ id: target.id, previous: target.email, email: target.email })
-              reportUpdate('')
-              fail('')
-              requestAnimationFrame(() => emailField.current?.select())
-            }}
-          >
-            Ubah email penerima
-          </button>
-        ))}
-      {updated && (
-        <p className="small" role="status">
-          {updated}
-        </p>
-      )}
-      <p className="small muted" role="status">
-        {record?.issuedAt && 'Dibuat ' + timestamp(record.issuedAt) + ' · '}
-        {record?.revokedAt
-          ? 'Dicabut ' + timestamp(record.revokedAt)
-          : !until
-            ? 'Belum ada tautan aktif.'
-            : valid
-              ? 'Aktif sampai ' + timestamp(until) + '. Tautan pengganti membatalkan tautan lama.'
-              : 'Kedaluwarsa ' + timestamp(until)}
-      </p>
-      {!link && valid && !editing && (
-        <button className="btn" disabled={busy} onClick={() => issue(true)}>
-          Cabut tautan
-        </button>
-      )}
-      {history}
-      {!link && error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      {issued && link && (
-        <Sheet title="Undangan pribadi" onClose={() => setIssued(undefined)}>
-          {record?.delivery && (
-            <p role="status" className="small">
-              {record.delivery === 'accepted'
-                ? 'Layanan email menerima undangan. Minta penerima memeriksa kotak masuk.'
-                : 'Email belum terkonfirmasi. Salin dan bagikan tautan langsung kepada penerima.'}
+            </>
+          ) : (
+            <>
+              {users.length > 1 && (
+                <label className="field">
+                  Penerima undangan
+                  <select
+                    disabled={busy || editing}
+                    value={target.id}
+                    onChange={(e) => {
+                      setIssued(undefined)
+                      setDraft(undefined)
+                      setCopied(false)
+                      reportUpdate('')
+                      manage({ id: e.target.value })
+                      fail('')
+                    }}
+                  >
+                    {users.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} · {u.email} ·{' '}
+                        {(invites.active[u.id] ?? 0) > Date.now() ? 'Tautan aktif' : 'Belum aktif'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {!db.archived &&
+                (editing ? (
+                  <form className="stack cm-inset" onSubmit={changeEmail}>
+                    <label className="field">
+                      Email baru untuk {target.name}
+                      <input
+                        type="email"
+                        ref={emailField}
+                        value={draft.email}
+                        required
+                        maxLength={254}
+                        name="invite-email"
+                        autoComplete="off"
+                        disabled={busy || emailChanged}
+                        aria-describedby="invite-email-note"
+                        onChange={(e) => {
+                          setDraft({ ...draft, email: e.target.value })
+                          fail('')
+                        }}
+                      />
+                    </label>
+                    <p className="small muted" id="invite-email-note">
+                      Menyimpan email akan mencabut semua tautan undangan sebelumnya untuk anggota ini.
+                    </p>
+                    {emailChanged && (
+                      <p role="alert" className="error">
+                        Alamat penerima berubah sejak formulir dibuka. Batalkan lalu periksa kembali
+                        email terbaru.
+                      </p>
+                    )}
+                    <div className="row" style={{ flexWrap: 'wrap' }}>
+                      <button type="button" className="btn" disabled={busy} onClick={closeEditor}>
+                        Batal
+                      </button>
+                      <button className="btn primary" disabled={busy || emailChanged}>
+                        {busy
+                          ? 'Menyimpan...'
+                          : valid
+                            ? 'Simpan email dan cabut tautan'
+                            : 'Simpan email'}
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    className="text-link"
+                    ref={changeButton}
+                    disabled={busy}
+                    onClick={() => {
+                      setDraft({ id: target.id, previous: target.email, email: target.email })
+                      reportUpdate('')
+                      fail('')
+                      requestAnimationFrame(() => emailField.current?.select())
+                    }}
+                  >
+                    Ubah email penerima
+                  </button>
+                ))}
+
+              {db.archived ? (
+                <p className="muted">Ruang diarsipkan. Anda tetap dapat mencabut tautan aktif.</p>
+              ) : (
+                !editing && (
+                  <>
+                    {account?.multiWorkspace && (
+                      <label className="field">
+                        Jenis undangan
+                        <select
+                          value={existing === undefined ? '' : existing ? 'existing' : 'new'}
+                          disabled={busy}
+                          onChange={(e) => {
+                            manage({ id: target.id, existing: e.target.value === 'existing' })
+                            fail('')
+                          }}
+                        >
+                          {existing === undefined && (
+                            <option value="" disabled>
+                              Pilih jenis undangan
+                            </option>
+                          )}
+                          <option value="existing">Pengguna TeamOur</option>
+                          <option value="new">Anggota baru</option>
+                        </select>
+                      </label>
+                    )}
+                    <p className="small muted">
+                      {existing === undefined
+                        ? 'Tentukan apakah penerima sudah memiliki akun TeamOur.'
+                        : existing
+                          ? 'Penerima masuk dengan akun TeamOur yang sesuai.'
+                          : 'Penerima membuat kata sandi sendiri.'}{' '}
+                      Undangan berlaku satu kali selama 24 jam.
+                    </p>
+                    {valid && (
+                      <p className="cm-inset small">
+                        Tautan masih aktif hingga {timestamp(until)}. Membuat undangan pengganti akan
+                        membatalkan tautan sebelumnya.
+                      </p>
+                    )}
+                    {!valid && (record?.revokedAt || record?.until) && (
+                      <p className="small muted">
+                        {record.revokedAt
+                          ? 'Dicabut ' + timestamp(record.revokedAt)
+                          : 'Kedaluwarsa ' + timestamp(record.until!)}
+                      </p>
+                    )}
+                    {canMail ? (
+                      <button
+                        className="btn primary"
+                        disabled={busy || existing === undefined}
+                        onClick={() => issue('mail')}
+                      >
+                        {valid ? 'Ganti dan kirim lewat email' : 'Kirim undangan lewat email'}
+                      </button>
+                    ) : (
+                      <p className="small muted">
+                        {account?.mailEnabled
+                          ? 'Verifikasi email Anda di Profil saya agar bisa mengirim lewat email.'
+                          : 'Email server belum aktif.'}{' '}
+                        Anda bisa membagikan tautan secara pribadi.
+                      </p>
+                    )}
+                    <button
+                      className={canMail ? 'btn' : 'btn primary'}
+                      disabled={busy || existing === undefined}
+                      onClick={() => issue('link')}
+                    >
+                      <Link2 /> {valid ? 'Buat tautan pengganti' : 'Buat tautan'}
+                    </button>
+                  </>
+                )
+              )}
+            </>
+          )}
+          {valid && !editing && (
+            <button className="text-link" disabled={busy} onClick={() => issue('revoke')}>
+              Cabut tautan
+            </button>
+          )}
+          {busy && (
+            <p className="small" role="status">
+              Memproses undangan...
             </p>
           )}
-          <p>
-            Tautan untuk {issued.name} ({issued.email}) berlaku satu kali selama 24 jam. Membuat tautan
-            baru membatalkan tautan sebelumnya.
-          </p>
-          <label className="field">
-            Tautan undangan
-            <input readOnly value={link} onFocus={(e) => e.target.select()} />
-          </label>
-          <button className="btn primary" onClick={copy}>
-            {copied ? (
-              <>
-                <Check />
-                Tautan tersalin
-              </>
-            ) : (
-              <>
-                <Copy />
-                Salin tautan
-              </>
-            )}
-          </button>
-          <button className="btn" disabled={busy} onClick={() => issue(true)}>
-            Cabut tautan
-          </button>
+          {updated && (
+            <p className="small" role="status">
+              {updated}
+            </p>
+          )}
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
-        </Sheet>
-      )}
-    </section>
+        </div>
+      </Sheet>
+    </>
   )
 }
 
@@ -1488,7 +1846,44 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
         fail(err instanceof SyntaxError ? 'Berkas JSON tidak terbaca.' : describe(err))
     }
   }
-  const invite = location.hash.startsWith('#invite=')
+  const [inviteHash, setInviteHash] = useState(location.hash)
+  useEffect(() => {
+    const sync = () => setInviteHash(location.hash)
+    window.addEventListener('popstate', sync, true)
+    window.addEventListener('hashchange', sync)
+    return () => {
+      window.removeEventListener('popstate', sync, true)
+      window.removeEventListener('hashchange', sync)
+    }
+  }, [])
+  const invite = inviteHash.startsWith('#invite=')
+  function dismissInvitation() {
+    history.replaceState(null, '', '#/app/dashboard')
+    setInviteHash('')
+  }
+  const join = (token: string) => move('join', { token })
+  const move: WorkspaceMove = async (route, payload) => {
+    if (!session || !sameSession(live.current, session))
+      throw Error('Akun aktif berubah. Periksa email Anda dan buka undangan lagi.')
+    if (busy.current || waiting.current || items.length) {
+      showCenter(true)
+      throw Error('Selesaikan sinkronisasi ruang kerja saat ini sebelum bergabung.')
+    }
+    busy.current = true
+    version.current++
+    try {
+      const next = await api<Snapshot>(route, { ...payload, userId: session.userId })
+      history.replaceState({ workspace: true }, '', '#/app/dashboard')
+      setInviteHash('')
+      apply(next)
+    } finally {
+      busy.current = false
+    }
+  }
+  async function leaveForInvitation(token: string) {
+    await logout()
+    if (!live.current) location.replace(token ? '#invite=' + token : '#/gabung')
+  }
   const [challenge] = useState(() => location.hash.match(/^#(verify|recover|change)=([\w-]+)$/))
   if (cloud && !config) return <CloudStart onReady={setConfig} />
   if (challenge)
@@ -1519,7 +1914,24 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
           )}
         </main>
       ) : session === null ? (
-        <AccessForm config={config} onLogin={apply} />
+        <AccessForm
+          config={config}
+          onLogin={(snapshot) => {
+            setInviteHash('')
+            apply(snapshot)
+          }}
+        />
+      ) : config?.multiWorkspace && (invite || inviteHash === '#/gabung') ? (
+        <JoinInvitation
+          key={JSON.stringify([inviteHash, session.userId, session.data.spaces[0].id])}
+          hash={inviteHash}
+          account={{
+            email: session.data.spaces[0].users.find((u) => u.id === session.userId)?.email ?? '',
+            join,
+            leave: leaveForInvitation,
+            cancel: dismissInvitation,
+          }}
+        />
       ) : invite ? (
         <main className="splash">
           <div className="card stack">
@@ -1530,7 +1942,6 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
                 const hash = location.hash
                 await logout()
                 if (!live.current) location.replace(hash)
-                location.reload()
               }}
             >
               <LogOut />
@@ -1539,7 +1950,7 @@ export function SharedAccess({ children }: { children: (session: SharedSession) 
           </div>
         </main>
       ) : (
-        <Account.Provider value={session.accountInfo}>
+        <Account.Provider value={session.accountInfo ? { ...session.accountInfo, move } : undefined}>
           <Invites.Provider
             value={{
               active: session.invites ?? {},

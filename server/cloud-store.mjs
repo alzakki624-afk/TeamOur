@@ -1,3 +1,10 @@
+import {
+  membershipSchema,
+  directory,
+  moveBetweenSpaces,
+  synchronizeIdentity,
+  updateMemberships,
+} from './memberships.mjs'
 import { createHash } from 'node:crypto'
 import { supportMetrics, supportSchema, siteSupport } from './site-support.mjs'
 import { accountAudit, changeAccount, listAccounts } from './site-accounts.mjs'
@@ -6,6 +13,7 @@ const ready = `
   SELECT 1 FROM pg_catalog.pg_attribute
   WHERE attrelid = to_regclass('teamour_private.workspaces')
     AND attname = 'poll_xid' AND NOT attisdropped
+    AND to_regclass('teamour_private.memberships') IS NOT NULL
     AND to_regclass('teamour_private.registration') IS NOT NULL
     AND to_regclass('teamour_private.site_account_audit') IS NOT NULL
     AND EXISTS (
@@ -55,6 +63,7 @@ const schema = () => `
     public_key text NOT NULL,
     private_key text NOT NULL
   );
+  ${membershipSchema}
   ${supportSchema};
   CREATE TABLE IF NOT EXISTS teamour_private.site_account_audit (
     actor text NOT NULL,
@@ -95,8 +104,8 @@ function lookupRows({ state, runtime }) {
   const personal = new Map(runtime.personalRevision)
   const active = new Set()
   const members = new Set((state.space?.users ?? state.accounts).map((u) => u.id))
-  for (const { email, id, suspendedAt } of state.accounts) {
-    rows.push({ kind: 'email', lookup_key: normalizeEmail(email) })
+  for (const { email, id, suspendedAt, linked } of state.accounts) {
+    if (!linked) rows.push({ kind: 'email', lookup_key: normalizeEmail(email) })
     if (!suspendedAt && members.has(id)) active.add(id)
   }
   for (const [hash, session] of runtime.sessions ?? []) {
@@ -112,7 +121,12 @@ function lookupRows({ state, runtime }) {
   for (const [, item] of runtime.links ?? [])
     rows.push({ kind: 'link', lookup_key: item.hash, expires_at: item.expiresAt })
   for (const invite of state.invites ?? [])
-    rows.push({ kind: 'link', lookup_key: invite.token, expires_at: invite.until })
+    rows.push({
+      kind: 'link',
+      lookup_key: invite.token,
+      expires_at: invite.until,
+      invite_email: invite.reference ? invite.email : undefined,
+    })
   return rows
 }
 
@@ -128,7 +142,8 @@ async function updateLookup(client, id, before, after) {
         !previous ||
         previous.expires_at !== r.expires_at ||
         previous.session_user_id !== r.session_user_id ||
-        previous.personal_revision !== r.personal_revision
+        previous.personal_revision !== r.personal_revision ||
+        previous.invite_email !== r.invite_email
       )
         return true
       removed.delete(key(r))
@@ -145,10 +160,10 @@ async function updateLookup(client, id, before, after) {
   if (add.length)
     await client.query(
       `INSERT INTO teamour_private.lookup
-       (workspace_id, kind, lookup_key, expires_at, session_user_id, personal_revision)
-     SELECT $1, kind, lookup_key, expires_at, session_user_id, personal_revision
+       (workspace_id, kind, lookup_key, expires_at, session_user_id, personal_revision, invite_email)
+     SELECT $1, kind, lookup_key, expires_at, session_user_id, personal_revision, invite_email
        FROM json_to_recordset($2::json) AS items(
-         kind text, lookup_key text, expires_at bigint, session_user_id text, personal_revision text)
+         kind text, lookup_key text, expires_at bigint, session_user_id text, personal_revision text, invite_email text)
        ORDER BY kind, lookup_key`,
       [id, JSON.stringify(add)],
     )
@@ -250,7 +265,10 @@ export async function saveRecord(
   row,
   record,
   oldIndex = row?.indexed ? lookupRows(decode(row)) : null,
+  { synchronized = false, revoke } = {},
 ) {
+  const oldAccounts = row ? JSON.parse(row.state).accounts : []
+  if (!synchronized && row) await synchronizeIdentity(client, id, oldAccounts, record, revoke)
   const create = !row
   const { sessions, links, personalRevision, attempts, adviceTimes } = record.runtime
   const state = JSON.stringify(record.state)
@@ -276,6 +294,7 @@ export async function saveRecord(
   if (!create && !oldIndex)
     await client.query('DELETE FROM teamour_private.lookup WHERE workspace_id = $1', [id])
   await updateLookup(client, id, oldIndex, lookupRows(record))
+  await updateMemberships(client, id, oldAccounts, record.state.accounts)
   if (!row?.backed_up) await snapshot(client, id)
 }
 
@@ -416,7 +435,7 @@ export function createCloudStore(pool) {
        CROSS JOIN LATERAL (
          SELECT count(*) AS accounts, count(nullif("verifiedAt", 0)) AS verified,
                 count(nullif("suspendedAt", 0)) AS suspended
-         FROM json_to_recordset(data.accounts) AS member("verifiedAt" bigint, "suspendedAt" bigint)
+         FROM json_to_recordset(data.accounts) AS member("verifiedAt" bigint, "suspendedAt" bigint, linked boolean) WHERE linked IS NOT TRUE
        ) a
        CROSS JOIN LATERAL (
          SELECT count(*) AS pending
@@ -497,6 +516,8 @@ export function createCloudStore(pool) {
     findEmail: (email) => find('email', normalizeEmail(email)),
     findSession: (hash) => find('session', hash),
     pollSession,
+    directory: (id, key) => directory(pool, id, key),
+    move: (params, change) => moveBetweenSpaces(pool, params, change),
     findLink: (hash) => find('link', hash),
     async isEmpty() {
       await init()

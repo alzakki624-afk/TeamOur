@@ -17,7 +17,7 @@ import { operationalService } from './operations.mjs'
 import { RequestError, requireThat, view, applyWorkspace } from './access.mjs'
 import { suggestedHours } from '../src/community/requests.ts'
 import { applyPersonal } from '../src/community/personal.ts'
-import { today } from '../src/model.ts'
+import { canManageProject, today } from '../src/model.ts'
 import { validateSpace } from '../src/validation.ts'
 
 const secret = () => randomBytes(32).toString('base64url')
@@ -128,6 +128,7 @@ export function createTeamHandler({
           personalRevision: personalRevision.get(user.id) ?? '',
           accountInfo: {
             mailEnabled: !!sendMail,
+            ...(cloud && { multiWorkspace: true, linked: !!account?.linked }),
             verifiedAt: account?.verifiedAt,
             // A cloud transfer can change the owner after the request's operator was selected.
             operator: (!cloud || user.role === 'Owner') && operations.isOperator(account),
@@ -169,6 +170,15 @@ export function createTeamHandler({
         sessions.set(digest(token), { id, until: Date.now() + 8 * hour })
         res.setHeader('Set-Cookie', cookie(token, 8 * 3600))
         send(bundle(state.space.users.find((u) => u.id === id)))
+      }
+      if (route === 'POST /api/enter-space' && cloud?.enterId) {
+        const account = state.accounts.find((a) => a.id === cloud.enterId && !a.suspendedAt)
+        requireThat(
+          account && state.space.users.some((u) => u.id === account.id),
+          'Keanggotaan tidak aktif.',
+          403,
+        )
+        return login(account.id)
       }
       if (route === 'GET /api/session') {
         if (!me) return send(null)
@@ -218,6 +228,7 @@ export function createTeamHandler({
           if (route === 'POST /api/change-email') {
             requireThat(me && payload.userId === me.id, 'Silakan masuk kembali.', 401)
             const account = state.accounts.find((a) => a.id === me.id)
+            requireThat(!account?.linked, 'Pindah ke ruang utama untuk mengubah email akun.', 409)
             requireThat(account?.verifiedAt, 'Verifikasi email lama lebih dahulu.')
             requireThat(
               typeof payload.password === 'string' &&
@@ -322,14 +333,14 @@ export function createTeamHandler({
       }
       if (route === 'POST /api/register' || route === 'POST /api/login') {
         const { email: raw, password } = payload
+        const identity = cloud?.identity
         const token = cloud?.create ? setup : payload.token
         const email = typeof raw === 'string' ? raw.trim().toLowerCase() : ''
         requireThat(
           email.length <= 254 &&
             /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
-            typeof password === 'string' &&
-            password.length >= 12 &&
-            password.length <= 256,
+            (identity ||
+              (typeof password === 'string' && password.length >= 12 && password.length <= 256)),
           'Isi email dan kata sandi 12 hingga 256 karakter.',
           400,
         )
@@ -338,7 +349,7 @@ export function createTeamHandler({
         attempts.set(ip, guard)
         requireThat(++guard.n <= 12, 'Terlalu banyak percobaan. Coba lagi dalam satu menit.', 429)
         if (route === 'POST /api/login') {
-          const account = state.accounts.find((a) => a.email === email)
+          const account = state.accounts.find((a) => !a.linked && a.email === email)
           const hashed = cloud?.credentials?.hash ?? (await derive(password, account?.salt ?? secret()))
           requireThat(
             account &&
@@ -357,14 +368,29 @@ export function createTeamHandler({
           )
           return login(account.id)
         }
-        requireThat(typeof token === 'string' && token.length === 43, 'Tautan tidak valid.', 400)
+        requireThat(
+          cloud?.reference || (typeof token === 'string' && token.length === 43),
+          'Tautan tidak valid.',
+          400,
+        )
         const owner = setup && token === setup && !state.space && Date.now() < created + hour
         const invitation = state.invites.find(
-          (i) => i.token === digest(token) && i.until > Date.now() && i.email === email,
+          (i) =>
+            (cloud?.reference ? i.reference === cloud.reference : i.token === digest(token)) &&
+            i.until > Date.now() &&
+            i.email === email,
         )
         requireThat(owner || invitation, 'Email tidak cocok atau tautan sudah tidak berlaku.', 400)
-        const salt = cloud?.credentials?.salt ?? secret()
-        const hash = (cloud?.credentials?.hash ?? (await derive(password, salt))).toString('hex')
+        requireThat(owner || !state.space.archived, 'Ruang kerja diarsipkan.', 409)
+        requireThat(
+          !invitation?.existing || !!identity,
+          'Gunakan akun yang sudah terdaftar untuk menerima undangan ini.',
+          409,
+        )
+        const salt = identity ? undefined : (cloud?.credentials?.salt ?? secret())
+        const hash = identity
+          ? undefined
+          : (cloud?.credentials?.hash ?? (await derive(password, salt))).toString('hex')
         let space = state.space
         const id = owner ? randomUUID() : invitation.id
         if (owner) {
@@ -406,11 +432,19 @@ export function createTeamHandler({
           'Akun sudah aktif.',
           409,
         )
+        if (identity && !owner) {
+          const user = space.users.find((u) => u.id === id)
+          user.name = identity.name
+          validateSpace(space)
+        }
+        const account = identity
+          ? { id, email, linked: true, serviceId: identity.serviceId, verifiedAt: identity.verifiedAt }
+          : { id, email, salt, hash, serviceId: randomUUID() }
         persist({
           ...state,
           space,
           revision: randomUUID(),
-          accounts: [...state.accounts, { id, email, salt, hash, serviceId: randomUUID() }],
+          accounts: [...state.accounts, account],
           invitationLog: owner
             ? {}
             : {
@@ -463,12 +497,7 @@ export function createTeamHandler({
         const allowed = scoped ? view(state.space, me) : undefined
         const project = allowed?.projects.find((p) => p.id === payload.projectId)
         if (scoped) requireThat(project, 'Proyek tidak tersedia untuk akun ini.')
-        if (!chat)
-          requireThat(
-            !allowed.archived &&
-              (me.role === 'Owner' ||
-                (me.role === 'Project Manager' && !project.memberOnly?.includes(me.id))),
-          )
+        if (!chat) requireThat(!allowed.archived && canManageProject(me, project))
         const checkCurrent = () => {
           const session = sessions.get(key)
           requireThat(
@@ -612,6 +641,8 @@ export function createTeamHandler({
           'Pengguna tidak tersedia atau sudah aktif.',
           409,
         )
+        if (!payload.cancel && payload.email !== undefined)
+          requireThat(payload.email === user.email, 'Alamat tujuan berubah. Periksa penerima.', 409)
         const emailRequested = payload.deliver === true && !payload.cancel
         if (emailRequested && sendMail) {
           if (cloud)
@@ -631,6 +662,7 @@ export function createTeamHandler({
           email: user.email,
           until: Date.now() + 24 * hour,
           token: digest(code),
+          ...(cloud && { reference: randomUUID(), existing: payload.existing === true }),
         }
         const invites = state.invites.filter((i) => i.id !== user.id && i.until > Date.now())
         if (!payload.cancel) invites.push(invitation)
@@ -643,6 +675,7 @@ export function createTeamHandler({
             }
           : {
               issuedAt: Date.now(),
+              ...(cloud && { existing: invitation.existing }),
               until: invitation.until,
               history: inviteHistory(user.id, replaced ? 'Diganti' : 'Dibuat', invitation.until),
             }

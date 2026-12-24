@@ -30,6 +30,7 @@ import { afterSave, shared } from '../shared'
 import { localMemberLabel } from '../access/localAccounts'
 import { roleLabel } from '../labels'
 import {
+  canCreateProject,
   canManageProject,
   today,
   dateLabel,
@@ -247,7 +248,7 @@ function ProjectCard({ item, snippet }: { item: Project; snippet?: string }) {
 }
 
 export function Projects() {
-  const { projects, open, canManage, db } = useApp()
+  const { projects, open, me, db } = useApp()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('')
   const [filter, setFilter] = useState<Project['status'] | 'Semua'>('Semua')
@@ -257,7 +258,7 @@ export function Projects() {
     return snippet === undefined ? [] : [{ item: p, snippet }]
   })
   const visible = matching.filter(({ item }) => filter === 'Semua' || item.status === filter)
-  const create = canManage && (
+  const create = canCreateProject(me, db) && (
     <button className="btn primary" onClick={() => open('create-project')}>
       <Plus size={19} />
       Buat proyek
@@ -570,7 +571,7 @@ function Members({ project }: { project: Project }) {
         </button>
         {me.role === 'Owner' && !db.archived && (
           <button className="btn" onClick={() => go('workspace', '~invite')}>
-            {shared ? 'Tambah calon anggota' : localMemberLabel}
+            {shared ? 'Tambah anggota' : localMemberLabel}
           </button>
         )}
       </div>

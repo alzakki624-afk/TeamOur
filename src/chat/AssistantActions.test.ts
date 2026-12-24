@@ -98,6 +98,13 @@ describe('Persetujuan pengguna', () => {
     expect(
       preview('create-project', (s) => {
         s.me = s.db.users[1]
+        s.canManage = false
+      }),
+    ).toContain('Izinkan dan buka')
+    expect(
+      preview('create-task', (s) => {
+        s.me = s.db.users[1]
+        s.canManage = false
       }),
     ).not.toContain('Izinkan dan buka')
     expect(

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import type { Session, Space } from '../model'
+import { canCreateProject, canManageProject, type Session, type Space } from '../model'
 import { seed } from '../testSupport/fixture'
 import { updateSpace, visibleProjects } from '../store'
 import { reconcile } from './Draft'
@@ -34,6 +34,49 @@ function session(db: Space, name: string) {
 }
 
 describe('Project and dependency checks', () => {
+  it('lets an active member lead a new project without gaining rights elsewhere', () => {
+    const db = seed()
+    const [manager, me, peer] = db.users
+    const own = {
+      ...db.projects[0],
+      id: 'mine',
+      name: 'Pameran',
+      manager: me.id,
+      createdBy: me.id,
+      members: [me.id, peer.id],
+    }
+    expect(canCreateProject(me, db)).toBe(true)
+    expect(canCreateProject(me, { ...db, archived: true })).toBe(false)
+    expect(canCreateProject({ ...me, pending: true }, db)).toBe(false)
+    expect(canManageProject(me)).toBe(false)
+    expect(canManageProject(me, db.projects[0])).toBe(false)
+    expect(canManageProject(me, own)).toBe(true)
+    expect(canManageProject(peer, own)).toBe(false)
+    expect(canManageProject(manager, own)).toBe(false)
+    expect(canManageProject(me, { ...own, memberOnly: [me.id] })).toBe(false)
+    expect(validateProject(own, db.users, db.tasks)).toBeUndefined()
+    const created = updateSpace(db, me, (draft) => draft.projects.unshift(own))
+    expect(visibleProjects(created, peer)).toContainEqual(own)
+    const updated = updateSpace(created, me, (draft) => {
+      draft.projects[0].name = 'Pameran seni'
+    })
+    expect(updated.projects[0].name).toBe('Pameran seni')
+    expect(() =>
+      updateSpace(created, me, (draft) => {
+        draft.projects[1].name = 'Bukan proyek pribadi'
+      }),
+    ).toThrow()
+    expect(() =>
+      updateSpace(created, me, (draft) => {
+        draft.users[1].role = 'Project Manager'
+      }),
+    ).toThrow()
+    expect(() =>
+      updateSpace(created, peer, (draft) => {
+        draft.projects[0].manager = peer.id
+      }),
+    ).toThrow()
+  })
   it('rejects reversed dates and removal of an active assignee', () => {
     const {
       projects: [project],

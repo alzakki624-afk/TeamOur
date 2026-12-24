@@ -59,6 +59,7 @@ import './styles/island.css'
 import './styles/controls.css'
 import './styles/frame.css'
 
+const Memberships = lazy(() => import('./access/Memberships').then((m) => ({ default: m.Memberships })))
 const Operations = lazy(() =>
   import('./operations/OperationsPanel').then((m) => ({ default: m.OperationsPanel })),
 )
@@ -394,7 +395,12 @@ function Account({ signIn, allSpaces, onAdmin }: ShellProps) {
   const space = allSpaces.find((s) => s.id === id) ?? db
   const canSwitch = !shared && localAccount && (allSpaces.length > 1 || db.users.length > 1)
   return (
-    <AccountMenu onClose={close} onAdmin={onAdmin} help={service?.siteHelp && !service.siteAdmin}>
+    <AccountMenu
+      memberships={service?.multiWorkspace}
+      onClose={close}
+      onAdmin={onAdmin}
+      help={service?.siteHelp && !service.siteAdmin}
+    >
       {canSwitch && (
         <section className="account-local">
           {allSpaces.length > 1 && (
@@ -465,7 +471,7 @@ function ShortcutGuide({ close }: { close: () => void }) {
 export function Shell(props: ShellProps) {
   const admin = useServiceAccount()?.siteAdmin === true
   const { page, go, me } = useApp()
-  const [workspace, setWorkspace] = useState(false)
+  const [workspace, setWorkspace] = useState(() => history.state?.workspace === true)
   const consoleMode = admin && (page === 'admin' || !workspace)
   useEffect(() => {
     if (consoleMode && page !== 'admin') go('admin', undefined, true)
@@ -621,6 +627,17 @@ function WorkspaceShell(props: ShellProps) {
         <Sheet title="Menu" menu onClose={close}>
           <Navigation mobile />
         </Sheet>
+      )}
+      {sheet?.type === 'memberships' && service?.multiWorkspace && (
+        <Suspense
+          fallback={
+            <Sheet title="Ruang &amp; undangan" onClose={close}>
+              <p role="status">Memuat ruang kerja...</p>
+            </Sheet>
+          }
+        >
+          <Memberships />
+        </Suspense>
       )}
       {sheet?.type === 'site-help' && service?.siteHelp && (
         <Sheet title="Bantuan admin situs" onClose={close}>

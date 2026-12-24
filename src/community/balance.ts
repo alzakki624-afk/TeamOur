@@ -42,6 +42,7 @@ export function filterCapacity({ user, usage }: Allocation, filter: string, mini
 }
 
 export function projectRole(user: User, project?: Project) {
+  if (user.role === 'Member' && canManageProject(user, project)) return 'Project Manager'
   return user.role === 'Project Manager' && project?.memberOnly?.includes(user.id) ? 'Member' : user.role
 }
 

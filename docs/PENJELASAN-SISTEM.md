@@ -40,10 +40,18 @@ TeamOur mengaitkan tugas **Cetak denah** dengan hasil **Susun denah**. Koordinat
 Gunakan [situs utama di Vercel](https://teamour.vercel.app/), data latihan dan dua alamat email yang belum terdaftar. Buka akun pemilik dan akun pelaksana pada dua perangkat atau dua profil peramban yang berbeda. Dua tab pada profil yang sama berbagi sesi.
 
 1. **Pemilik** membuka [Daftar](https://teamour.vercel.app/#/daftar) saat pendaftaran dibuka. Isi nama, ruang **Panitia Pameran**, jenis **Organisasi**, jam kerja per minggu, email dan kata sandi sedikitnya 12 karakter. Pilih **Buat ruang kerja**. Buka **Profil saya → Verifikasi email** dan ikuti tautan yang diterima.
-2. **Pemilik** memilih **Ruang kerja → Tambah calon anggota**. Isi nama Citra, email kedua dan peran **Anggota**, lalu simpan. Di **Undangan akun**, pilih Citra sebagai penerima. Pilih **Buat tautan → Salin tautan** dan sampaikan langsung kepada Citra secara pribadi. Untuk mengirim melalui aplikasi setelah email pemilik terverifikasi, centang **Kirim juga lewat email** lalu pilih **Kirim undangan**.
-3. **Citra** membuka undangan pada perangkat atau profil kedua, mengisi email yang diundang, membuat kata sandi pribadi dan memilih **Aktifkan akun**. Gunakan tautan sekali dalam 24 jam. Hindari memilih **Daftar** untuk bergabung karena tindakan itu membuat ruang terpisah.
+2. **Pemilik menambahkan Citra.** Buka **Ruang kerja → Tambah anggota**. Jika Citra sudah punya akun, pilih **Undang pengguna TeamOur** dan ketik emailnya. Jika belum, pilih **Daftarkan anggota baru** dan isi nama serta emailnya. Pilih peran **Anggota**, lalu **Lanjut ke undangan**. Pilih **Kirim undangan lewat email** setelah verifikasi email pemilik, atau **Buat tautan** dan bagikan secara pribadi.
+3. **Citra bergabung.** Buka undangan di peramban kedua atau pilih [Gabung tim](https://teamour.vercel.app/#/gabung) dan tempel tautan. Pengguna baru memilih **Daftar dan bergabung** dengan sandi yang dibuat sendiri. Pengguna terdaftar memakai email terverifikasi dan sandi lama. Jika sudah masuk, buka **Akun saya → Ruang & undangan**, periksa nama pemilik serta peran, lalu pilih **Terima undangan**. Undangan berlaku sekali selama 24 jam. Tidak ada ruang tambahan yang dibuat saat bergabung.
 
-Setelah kedua akun aktif, pemilik menentukan proyek yang dapat dibuka Citra.
+### Satu akun di beberapa tim
+
+Di Vercel, masuk biasa membuka ruang utama. Buka **Ruang & undangan** melalui foto akun atau halaman **Ruang kerja**. Pilih ruang lain untuk berpindah tanpa keluar. Simpan perubahan terlebih dahulu. Setiap ruang memiliki peran, anggota dan proyek masing-masing. Gunakan ruang utama untuk mengganti email. Bila email belum terverifikasi, buka **Profil saya** sebelum menghubungkan akun ke ruang kedua.
+
+Setiap anggota aktif dapat memilih **Proyek → Buat proyek**, menentukan rekan satu ruang, lalu mengelola proyek yang dibuatnya. Dari **Beban tim**, buka profil rekan aktif lalu pilih **Buat proyek bersama**. Keanggotaan proyek lain tetap mengikuti izin masing-masing. Pemilik dapat menyertakan calon anggota dalam proyek. Orang itu baru dapat masuk setelah mengaktifkan akun.
+
+Untuk membuat tim lain, pilih **Ruang & undangan → Buat ruang kerja** saat pendaftaran ruang dibuka. Pilih nama dan jenis ruang, lalu **Buat dan buka ruang**. Di ruang baru pengguna menjadi pemilik dan dapat mengundang orang baru. Proyek lama tetap berada di ruang semula. Hanya pemilik ruang bersangkutan yang bisa mengundang orang dari luar.
+
+### Membagi pekerjaan di Panitia Pameran
 
 | Langkah | Tindakan | Yang perlu terlihat |
 | --- | --- | --- |
@@ -251,7 +259,7 @@ Di desktop, atur sisi kiri atau kanan dan tampilan ikon beserta label. Di ponsel
 | --- | --- | --- |
 | Pemilik ruang | Menata ruang, anggota, peran, ketersediaan dan proyek. | Wewenang berlaku pada ruang miliknya. |
 | Pengelola proyek | Menyusun pekerjaan, membagi tugas, meninjau risiko dan mencatat keputusan pada proyek yang dikelolanya. | Keanggotaan dan pembatasan per proyek tetap berlaku. |
-| Anggota | Mengakses proyek yang diikuti, berdiskusi, memperbarui tugas sendiri dan mengirim hasil. | Tidak otomatis memperoleh hak mengelola anggota atau proyek lain. |
+| Anggota | Membuat dan memimpin proyek sendiri, mengakses proyek yang diikuti, memperbarui tugas sendiri dan mengirim hasil. | Tidak otomatis memperoleh hak mengelola anggota atau proyek lain. |
 | Peninjau tugas | Menilai kiriman tertentu, menyetujui atau meminta perbaikan. | Penugasan tinjauan berlaku untuk tugas atau versi terkait. |
 | Operator ruang | Membuka **Pengaturan → Data → Kelola akses tim**, menjawab laporan anggota serta menangguhkan atau memulihkan akses anggota. | Pada Vercel, pemilik aktif dengan email terverifikasi bertugas di ruang miliknya. Pada server mandiri, pengelola menetapkan akun operator. |
 | Admin situs di Vercel | Memeriksa pemakaian layanan, menjeda pendaftaran ruang, mengelola akses akun dan menjawab laporan situs. | Hanya [satu akun aktif terverifikasi yang ditunjuk](#admin-situs-di-vercel). Peran ini tidak memberi akses ke proyek, percakapan pribadi atau kredensial. |
@@ -269,7 +277,7 @@ Di desktop, atur sisi kiri atau kanan dan tampilan ikon beserta label. Di ponsel
 | Aspek | [Situs utama di Vercel](https://teamour.vercel.app/) | [Versi lokal di GitHub Pages](https://alzakki624-afk.github.io/TeamOur/) | Server mandiri |
 | --- | --- | --- | --- |
 | Memulai | Pemilik memilih **Daftar → Buat ruang kerja** saat pendaftaran dibuka. | **Daftar → Buat akun dan masuk** | Pemilik menggunakan tautan penyiapan dari terminal server. |
-| Anggota | Setiap anggota menerima undangan dan membuat kata sandi pribadi. | Profil anggota lokal berbagi satu akun. | Satu tim dengan akun tersendiri melalui undangan. |
+| Anggota | Anggota bergabung dengan akun terverifikasi yang ada atau membuat akun lewat undangan. | Profil anggota lokal berbagi satu akun. | Satu tim dengan akun tersendiri melalui undangan. |
 | Penyimpanan | Ruang privat dan akun di PostgreSQL pada Neon. | Data di profil peramban untuk alamat situs tersebut. Sesi terkait tab. | Berkas di direktori privat yang persisten. |
 | Berpindah perangkat | Masuk dengan akun yang sama dan akses ruang yang sama. | Data tidak tersinkron otomatis. | Perangkat harus terhubung ke alamat server yang dikonfigurasi. |
 | Pemulihan | Verifikasi email agar pemulihan lewat tautan dapat digunakan. | Buat kode sekali pakai di **Profil saya → Keamanan akun** sebelum lupa sandi. Simpan cadangan di luar peramban. | Pemulihan lewat email memerlukan pengirim yang aktif. |

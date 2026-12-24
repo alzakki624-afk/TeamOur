@@ -170,10 +170,12 @@ describe('Smart Knowledge, pemeriksaan lokal', () => {
     expect(closed).toMatchObject({ blocked: 0, overdue: 0, waiting: 0, overload: 0 })
     expect(closed.findings.every((f) => 'page' in f.target)).toBe(true)
   })
-  it('membuka pembuatan proyek hanya bagi pengelola bila ruang masih kosong', () => {
+  it('membuka pembuatan proyek bagi anggota aktif ketika ruang masih kosong', () => {
     const db = seed()
     db.projects = []
     expect(diagnose(context(db)).findings[0].target).toEqual({ panel: 'create-project' })
+    expect(diagnose(context(db, 'citra')).findings[0].target).toEqual({ panel: 'create-project' })
+    db.archived = true
     expect(diagnose(context(db, 'citra')).findings[0].target).toEqual({ page: 'projects' })
   })
   it('tidak menggandakan pelaksana yang kelebihan kapasitas pada dua proyek', () => {

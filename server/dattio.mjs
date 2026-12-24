@@ -1,3 +1,4 @@
+import { canManageProject } from '../src/model.ts'
 import { modelNames, counts, requestAdvice as request, requestChat as chat } from '../src/dattio.mjs'
 export { catalog, modelNames, counts, validChatMessages, validChatAttachments } from '../src/dattio.mjs'
 
@@ -17,14 +18,7 @@ export function summaryService(options = {}) {
   const times = options.times ?? new Map()
   return async (space, user, projectId, name, beforeSend) => {
     const project = space.projects.find((p) => p.id === projectId)
-    if (
-      !project ||
-      space.archived ||
-      (user.role !== 'Owner' &&
-        (user.role !== 'Project Manager' ||
-          project.memberOnly?.includes(user.id) ||
-          !project.members.includes(user.id)))
-    )
+    if (!project || space.archived || !canManageProject(user, project))
       throw Error('Akses tidak tersedia.')
     const stats = counts(space.tasks.filter((t) => t.projectId === project.id))
     if (!stats.total) throw Error('Belum ada tugas.')

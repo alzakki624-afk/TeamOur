@@ -1,7 +1,7 @@
 import { useApp } from '../app'
 import { diagnose } from '../knowledge/diagnostics'
 import type { KnowledgeAction } from '../knowledge/answer'
-import { canManageProject, type Page, type Session } from '../model'
+import { canCreateProject, canManageProject, type Page, type Session } from '../model'
 import { isWritable } from '../work/workflow'
 
 const destinations = {
@@ -74,8 +74,8 @@ function smartPreview(action: KnowledgeAction, session: Session): Preview {
         approve: () => open('task', task.id),
       }
     }
-    if (!canManage || db.archived || me.role === 'Member') return unavailable
     if (panel === 'create-project') return preview(panel, session)
+    if (!canManage || db.archived) return unavailable
     if (
       !p ||
       p.id !== key ||
@@ -130,11 +130,7 @@ function preview(action: string | KnowledgeAction, session: Session): Preview {
   }
   if (action === 'create-task' || action === 'create-project') {
     if (db.archived) return { message: 'Ruang kerja ini sudah diarsipkan dan hanya dapat dibaca.' }
-    if (!canManage || user.role === 'Member')
-      return {
-        message: 'Hanya pemilik ruang atau pengelola proyek yang dapat membuat tugas dan proyek.',
-      }
-    if (action === 'create-project')
+    if (action === 'create-project' && canCreateProject(user, db))
       return {
         message:
           'Buka formulir proyek baru di ' + db.name + '? Proyek baru dibuat setelah Anda menyimpannya.',
@@ -142,7 +138,7 @@ function preview(action: string | KnowledgeAction, session: Session): Preview {
       }
     const target = projects.find((item) => item.id === project?.id)
     if (!target) return { message: 'Buka atau buat proyek terlebih dahulu untuk menambahkan tugas.' }
-    if (!canManageProject(user, target))
+    if (!canManage || !canManageProject(user, target))
       return { message: 'Anda tidak memiliki izin untuk membuat tugas di proyek ini.' }
     if (!isWritable(target))
       return {

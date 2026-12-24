@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useApp } from '../app'
 import {
+  canCreateProject,
   canManageProject,
   effectiveReviewer,
   dateLabel,
@@ -418,6 +419,7 @@ function MemberTasks({ member, scale, week }: { member: Allocation; scale: numbe
   const revisions = usage.unestimated.filter((task) => projects.some((p) => p.id === task.projectId))
   const dayName = new Intl.DateTimeFormat('id-ID', { weekday: 'short' })
   const memberships = projects.filter((p) => p.members.includes(user.id))
+  const together = user.id !== me.id && !user.pending && canCreateProject(me, db)
   const [target, choose] = useState('')
   const { save } = useApp()
   const writable = projects.filter(
@@ -495,36 +497,34 @@ function MemberTasks({ member, scale, week }: { member: Allocation; scale: numbe
         </p>
       )}
       {!!user.skills?.length && <p className="small">Keterampilan · {user.skills.join(', ')}</p>}
-      {(!memberships.length || (canManage && writable.length > 0)) && (
+      {(!memberships.length || together || (canManage && writable.length > 0)) && (
         <section className="cm-inset stack">
           <h3>
             {!memberships.length ? 'Belum tergabung dalam proyek yang Anda lihat' : 'Keanggotaan proyek'}
           </h3>
-          {canManage &&
-            (writable.length ? (
-              <>
-                <label className="field">
-                  Tambahkan ke proyek
-                  <select value={target} onChange={(e) => choose(e.target.value)}>
-                    <option value="">Pilih proyek</option>
-                    {writable.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <button className="btn primary" disabled={!destination} onClick={place}>
-                  Tambahkan anggota
-                </button>
-              </>
-            ) : (
-              !memberships.length && (
-                <button className="btn primary" onClick={() => open('create-project')}>
-                  Buat proyek
-                </button>
-              )
-            ))}
+          {canManage && writable.length > 0 && (
+            <>
+              <label className="field">
+                Tambahkan ke proyek
+                <select value={target} onChange={(e) => choose(e.target.value)}>
+                  <option value="">Pilih proyek</option>
+                  {writable.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button className="btn primary" disabled={!destination} onClick={place}>
+                Tambahkan anggota
+              </button>
+            </>
+          )}
+          {together && (
+            <button className="btn" onClick={() => open('create-project', user.id)}>
+              <UsersRound size={18} /> Buat proyek bersama
+            </button>
+          )}
         </section>
       )}
       <div className="cm-inset stack">
@@ -715,7 +715,8 @@ function Suggestion({ members, team }: { members: Allocation[]; team: Allocation
 }
 
 export function Team() {
-  const { db, project, param, go, sheet, canManage, open } = useApp()
+  const { db, project, param, go, sheet, canManage, open, me } = useApp()
+  const canCreate = canCreateProject(me, db)
   const [view, update] = useView('team', {
     week: 0,
     scope: 'project',
@@ -835,12 +836,12 @@ export function Team() {
           <div>
             <h2>Belum ada proyek aktif</h2>
             <p className="muted">
-              {canManage
+              {canCreate
                 ? 'Mulai proyek untuk membagi tugas dan melihat beban tim.'
                 : 'Hubungi pengelola untuk bergabung dalam proyek.'}
             </p>
           </div>
-          {canManage ? (
+          {canCreate ? (
             <button className="btn primary" onClick={() => open('create-project')}>
               Buat proyek
             </button>
@@ -1035,7 +1036,7 @@ export function Team() {
           title={project ? 'Belum ada anggota proyek' : 'Belum ada proyek'}
           description="Pilih Semua anggota untuk melihat tim di ruang kerja."
           action={
-            canManage ? (
+            (project ? canManage && canManageProject(me, project) : canCreate) ? (
               <button
                 className="btn primary"
                 onClick={() => (project ? go('members', project.id) : open('create-project'))}

@@ -19,6 +19,7 @@ import { useSaving } from '../access/SharedAccess'
 import { afterSave } from '../shared'
 import { useApp } from '../app'
 import {
+  canCreateProject,
   canManageProject,
   ago,
   dateLabel,
@@ -713,7 +714,7 @@ export function WorkSheet() {
       </Sheet>
     )
   }
-  if (type === 'create-project' && canManage) return <ProjectEditor />
+  if (type === 'create-project' && canCreateProject(me, db)) return <ProjectEditor colleagueId={id} />
   if (type === 'edit-project' && canManage && selected && canManageProject(me, selected)) {
     if (selected.status === 'Diarsipkan')
       return (

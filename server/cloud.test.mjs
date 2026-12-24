@@ -74,6 +74,7 @@ test('Pendaftaran umum, isolasi dua tim, verifikasi, undangan sekali pakai dan p
   assert.deepEqual(cfg, {
     ready: true,
     registration: 'public',
+    multiWorkspace: true,
     ai: false,
     mail: true,
     push: true,
@@ -336,4 +337,147 @@ test('Batas akses terpisah per email, menolak permintaan besar dan memberi waktu
   assert.equal(result.status, 503)
   assert.equal(result.headers.get('retry-after'), '5')
   assert.doesNotMatch(await result.text(), /sensitive/)
+})
+
+test('Satu akun bergabung melalui kotak undangan, bertukar ruang dan tetap terpisah dari tim lain', async (t) => {
+  const db = await testStore()
+  t.after(db.close)
+  const sent = []
+  const options = {
+    env: {},
+    database: db.store,
+    sendMail: async (m) => {
+      sent.push(m)
+    },
+  }
+  const owner = device(options),
+    user = device(options),
+    other = device(options),
+    visitor = device(options)
+  const dina = account('Dina'),
+    nina = account('Nina')
+  const primary = await user('register', nina)
+  const team = await owner('register', dina)
+  const stranger = await other('register', account('Budi'))
+  const space = team.data.spaces[0]
+  space.users.push({ id: 'invited', name: 'temp', email: nina.email, role: 'Member', capacity: 15 })
+  await owner('workspace', { space, userId: team.userId, revision: team.data.revision })
+  const invite = await owner('invite', { id: 'invited', existing: true })
+  const token = link(invite)
+  await visitor('register', { email: nina.email, token, password: password() }, 401)
+  await user('join', { token, userId: primary.userId }, 403)
+  assert.equal((await user('memberships')).invitations.length, 0)
+  for (const actor of [user, other]) {
+    await actor('verify-email', {})
+    await actor('confirm-email', { token: link(sent.shift()) })
+  }
+  await other('join', { token, userId: stranger.userId }, 400)
+  const list = await user('memberships')
+  assert.equal(list.spaces.length, 1)
+  assert.equal(list.spaces[0].primary, true)
+  assert.equal(list.invitations.length, 1)
+  const invitation = list.invitations[0]
+  assert.equal(invitation.name, space.name)
+  assert.equal(invitation.role, 'Member')
+  assert.doesNotMatch(JSON.stringify(list), /hash|salt|serviceId|token|@example/)
+  await other('join', { ...invitation, userId: stranger.userId }, 400)
+  await user('join', { ...invitation, userId: stranger.userId }, 409)
+  const member = await user('join', {
+    id: invitation.id,
+    reference: invitation.reference,
+    userId: primary.userId,
+  })
+  assert.equal(member.userId, 'invited')
+  assert.equal(member.data.spaces[0].users.find((u) => u.id === member.userId).name, 'Nina')
+  assert.equal(member.accountInfo.operator, false)
+  assert.equal(member.accountInfo.linked, true)
+  assert.equal((await owner('session')).pending.length, 0)
+  await visitor('register', { ...nina, token }, 400)
+  await user('admin', undefined, 403)
+  const joined = await user('memberships')
+  assert.equal(joined.spaces.length, 2)
+  assert.equal(joined.invitations.length, 0)
+  const home = joined.spaces.find((s) => s.primary)
+  await other('switch-space', { id: home.id, userId: stranger.userId }, 403)
+  assert.equal((await other('session')).userId, stranger.userId)
+  assert.equal(
+    (await user('switch-space', { id: home.id, userId: member.userId })).userId,
+    primary.userId,
+  )
+  const second = await user('create-space', {
+    userId: primary.userId,
+    type: 'Organisasi',
+    workspace: 'Acara kampung',
+  })
+  assert.equal(second.data.spaces[0].users[0].role, 'Owner')
+  assert.equal((await user('memberships')).spaces.length, 3)
+  assert.equal((await db.store.siteStats()).accounts, 3)
+  assert.equal((await db.store.listAccounts({ query: nina.email })).total, 1)
+  const row = await db.store.read(invitation.id)
+  const delegate = row.state.accounts.find((a) => a.id === 'invited')
+  assert.ok(!delegate.hash && !delegate.salt && delegate.linked)
+  await visitor('login', nina)
+  await visitor('request-reset', { email: nina.email })
+  const replacement = password()
+  await visitor('reset-password', { token: link(sent.shift()), password: replacement })
+  assert.equal(await user('session'), null)
+  await user('login', nina, 401)
+  await user('login', { ...nina, password: replacement })
+  await user('switch-space', { id: invitation.id, userId: primary.userId })
+  assert.equal((await user('session')).userId, 'invited')
+  const current = await owner('session')
+  const updated = current.data.spaces[0]
+  updated.users = updated.users.filter((u) => u.id !== 'invited')
+  await owner('workspace', { space: updated, userId: team.userId, revision: current.data.revision })
+  assert.equal(await user('session'), null)
+  await user('login', { ...nina, password: replacement })
+  assert.equal((await user('memberships')).spaces.length, 2)
+  await user('switch-space', { id: invitation.id, userId: primary.userId }, 403)
+})
+
+test('Akun yang sudah terdaftar menerima tautan dengan sandi lama dan tetap bisa masuk setelah ruang awal mencabut akses', async (t) => {
+  const db = await testStore()
+  t.after(db.close)
+  const sent = []
+  const options = {
+    env: {},
+    database: db.store,
+    sendMail: async (m) => {
+      sent.push(m)
+    },
+  }
+  const first = device(options),
+    second = device(options),
+    member = device(options),
+    guest = device(options)
+  const profile = account('Nina')
+  async function invite(actor, name, existing) {
+    const team = await actor('register', account(name))
+    const space = team.data.spaces[0]
+    space.users.push({
+      id: 'person-' + name,
+      name: profile.name,
+      email: profile.email,
+      role: 'Member',
+      capacity: 12,
+    })
+    await actor('workspace', { space, revision: team.data.revision, userId: team.userId })
+    return link(await actor('invite', { id: 'person-' + name, existing }))
+  }
+  const a = await invite(first, 'Ayu', false)
+  await member('register', { ...profile, token: a })
+  await member('verify-email', {})
+  await member('confirm-email', { token: link(sent.shift()) })
+  const b = await invite(second, 'Dian', true)
+  const entered = await guest('register', { ...profile, existing: true, token: b })
+  assert.equal(entered.userId, 'person-Dian')
+  const current = await first('session')
+  const space = current.data.spaces[0]
+  space.users = space.users.filter((u) => u.id !== 'person-Ayu')
+  await first('workspace', { space, revision: current.data.revision, userId: current.userId })
+  assert.equal(await member('session'), null)
+  const next = await member('login', profile)
+  assert.equal(next.userId, 'person-Dian')
+  assert.equal(next.accountInfo.linked, false)
+  assert.equal((await member('memberships')).spaces.length, 1)
 })

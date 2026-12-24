@@ -1,0 +1,88 @@
+.space-directory-title {
+  font-size: var(--body);
+  font-weight: 700;
+}
+:root .team-sheet.account-sheet:has(.space-directory) {
+  width: min(500px, 100vw - 2 * var(--account-edge));
+}
+.account-sheet .sheet-body:has(.space-directory) {
+  padding: 14px 18px 18px;
+}
+@media (max-width: 767px), (max-width: 1023px) and (max-height: 510px) {
+  :root .team-sheet.account-sheet:has(.space-directory) {
+    width: min(440px, 100vw - 16px);
+  }
+  .account-sheet .sheet-body:has(.space-directory) {
+    padding: 12px;
+  }
+}
+.space-directory,
+.space-group,
+.space-invitation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.space-directory {
+  gap: 18px;
+}
+.space-directory p,
+.space-directory h3 {
+  margin: 0;
+}
+.space-heading,
+.space-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.space-heading h3 {
+  flex: 1;
+}
+.space-heading h3:focus {
+  outline: none;
+}
+.space-option,
+.space-invitation {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  box-shadow: var(--rim);
+  border: 1px solid var(--line);
+  background: var(--glass);
+  text-align: left;
+}
+.space-directory svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.space-option span {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.space-directory small {
+  font-size: var(--label);
+  color: var(--muted);
+}
+.space-option[aria-current='true']:disabled {
+  opacity: 1;
+  color: var(--text);
+  cursor: default;
+  background: var(--track);
+  border-color: var(--muted);
+}
+.space-group + .space-group {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.space-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr));
+  gap: 10px;
+}
+.space-actions .btn {
+  white-space: normal;
+}

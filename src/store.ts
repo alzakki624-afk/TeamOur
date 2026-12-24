@@ -1,5 +1,13 @@
 import { recordAccess } from './records.ts'
-import { type Change, type EventLog, type Space, type User, uid, canManageProject } from './model'
+import {
+  type Change,
+  type EventLog,
+  type Space,
+  type User,
+  uid,
+  canCreateProject,
+  canManageProject,
+} from './model'
 import { describeChanges } from './community/changes'
 import { syncRisks } from './insights/engine'
 
@@ -80,6 +88,18 @@ export const visibleProjects = (db: Space, me: User) =>
       (me.role === 'Project Manager' && p.manager === me.id),
   )
 const changed = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b)
+function projectSlice(space: Space, include: (id: string) => boolean): Space {
+  const tasks = space.tasks.filter((t) => include(t.projectId))
+  const taskIds = new Set(tasks.map((t) => t.id))
+  return {
+    ...space,
+    projects: space.projects.filter((p) => include(p.id)),
+    tasks,
+    evidence: space.evidence.filter((e) => taskIds.has(e.taskId)),
+    cancelled: space.cancelled?.filter((c) => include(c.task.projectId)),
+    risks: Object.fromEntries(Object.entries(space.risks).filter(([, r]) => include(r.projectId))),
+  }
+}
 function checkAccess(old: Space, draft: Space, me: User) {
   if (
     old.archived &&
@@ -101,21 +121,20 @@ function checkAccess(old: Space, draft: Space, me: User) {
   )
     return false
   if (me.role === 'Owner') return true
+  const previous = new Map(old.projects.map((p) => [p.id, p]))
+  for (const p of draft.projects) {
+    const before = previous.get(p.id)
+    if (before && before.createdBy !== p.createdBy) return false
+    if (
+      !before &&
+      (!canCreateProject(me, old) || !canManageProject(me, p) || (p.createdBy && p.createdBy !== me.id))
+    )
+      return false
+  }
   if (me.role === 'Project Manager') {
     const limited = new Set(old.projects.filter((p) => p.memberOnly?.includes(me.id)).map((p) => p.id))
     if (limited.size) {
-      const slice = (space: Space): Space => {
-        const tasks = space.tasks.filter((t) => limited.has(t.projectId))
-        return {
-          ...space,
-          projects: space.projects.filter((p) => limited.has(p.id)),
-          tasks,
-          evidence: space.evidence.filter((e) => tasks.some((t) => t.id === e.taskId)),
-          risks: Object.fromEntries(
-            Object.entries(space.risks).filter(([, r]) => limited.has(r.projectId)),
-          ),
-        }
-      }
+      const slice = (space: Space) => projectSlice(space, (id) => limited.has(id))
       if (!checkAccess(slice(old), slice(draft), { ...me, role: 'Member' })) return false
     }
     if (
@@ -142,7 +161,23 @@ function checkAccess(old: Space, draft: Space, me: User) {
     }
     return !changed(outside(old), outside(draft))
   }
+  // Apply member-only checks to every project outside this creator's own scope.
+  const managed = new Set(old.projects.filter((p) => canManageProject(me, p)).map((p) => p.id))
+  for (const p of draft.projects) if (!previous.has(p.id)) managed.add(p.id)
+  if (managed.size) {
+    const next = new Map(draft.projects.map((p) => [p.id, p]))
+    for (const id of managed) {
+      const p = next.get(id)
+      if (!p || !canManageProject(me, p)) return false
+      const before = previous.get(id)
+      if (changed(before?.memberOnly ?? [], p.memberOnly ?? [])) return false
+    }
+    const restricted = (id: string) => !managed.has(id)
+    old = projectSlice(old, restricted)
+    draft = projectSlice(draft, restricted)
+  }
   if (
+    changed(old.cancelled ?? [], draft.cancelled ?? []) ||
     changed(old.projects, draft.projects) ||
     changed(old.risks, draft.risks) ||
     draft.tasks.length !== old.tasks.length

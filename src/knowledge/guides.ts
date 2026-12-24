@@ -1,4 +1,5 @@
-import { canManageProject, type Session } from '../model'
+import { cloud } from '../shared'
+import { canCreateProject, canManageProject, type Session } from '../model'
 
 export type Guide = {
   id: string
@@ -25,6 +26,7 @@ function guide(
 export function featureGuides({ me, db, canManage, project }: Session, shared: boolean): Guide[] {
   const owner = me.role === 'Owner'
   const manages = canManage && canManageProject(me, project)
+  const create = canCreateProject(me, db)
   const archived = 'Ruang ini diarsipkan. Pemilik perlu memulihkannya dari Ruang kerja.'
   const access = db.archived
     ? archived
@@ -49,7 +51,7 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
     : owner
       ? ''
       : 'Hanya pemilik ruang yang dapat mengubahnya. Hubungi pemilik ruang.'
-  const addMember = shared ? 'Tambah calon anggota' : 'Tambah anggota lokal'
+  const addMember = shared ? 'Tambah anggota' : 'Tambah anggota lokal'
   const fileLimit = shared ? '2 MB' : '250 KB'
 
   return [
@@ -73,31 +75,32 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
       [
         'Selesaikan atau simpan draf. Dari avatar atau Profil saya, pilih Keluar.',
         shared
-          ? 'Untuk akun baru, buka undangan pribadi dan aktifkan akun dengan email yang didaftarkan pemilik.'
+          ? cloud
+            ? 'Pilih Gabung tim lalu gunakan undangan pemilik. Pilih Masuk dan bergabung jika sudah punya akun atau Daftar dan bergabung untuk akun baru.'
+            : 'Untuk akun baru, buka undangan pribadi dan aktifkan akun dengan email yang didaftarkan pemilik.'
           : 'Pilih Daftar. Isi nama, email, kata sandi, dan jenis ruang kerja. Simpan kode pemulihan di tempat aman.',
         'Untuk akun terdaftar, masukkan email dan kata sandi lalu pilih Masuk.',
       ],
       shared
         ? 'Jika tautan sudah dipakai atau kedaluwarsa, minta pemilik menerbitkan pengganti.'
         : 'Gunakan alamat situs, perangkat dan profil peramban yang sama. Akun lokal tidak otomatis tersedia di tempat lain.',
-      'daftar akun|buat akun|masuk akun|keluar akun|login|logout|ganti akun|registrasi akun|masuk teamour|keluar teamour|buat ruang kerja|masuk kembali',
+      'daftar akun|buat akun|masuk akun|keluar akun|login|logout|ganti akun|registrasi akun|gabung tim|masuk dan bergabung|daftar dan bergabung|masuk teamour|keluar teamour|buat ruang kerja|masuk kembali',
     ),
     guide(
       'first-task',
-      !project ? 'projects' : !access && !readOnly ? 'create-task' : 'projects',
+      !project && create ? 'create-project' : !access && !readOnly ? 'create-task' : 'projects',
       'Dari ruang kosong ke tugas pertama',
       'Mulai sendiri atau bagi pekerjaan dengan tim.',
       [
-        canManage
+        create
           ? 'Di Proyek, pilih Buat proyek. Tentukan hasil, tenggat dan anggota yang terlibat.'
           : 'Minta pengelola memberi akses ke proyek dan menugaskan pekerjaan kepada Anda.',
-        canManage
-          ? 'Buka proyek, pilih Buat tugas lalu tetapkan pelaksana dan tenggat. Jika bekerja sendiri, gunakan tinjauan mandiri tanpa bukti wajib.'
+        create
+          ? 'Buka proyek baru Anda, pilih Buat tugas lalu tetapkan pelaksana dan tenggat. Jika bekerja sendiri, gunakan tinjauan mandiri tanpa bukti wajib.'
           : 'Buka Tugas saya dan pilih pekerjaan yang ditugaskan.',
         'Untuk tinjauan terpisah, pilih pelaksana dan peninjau yang berbeda. Kirim bukti lalu minta peninjau memutuskan hasilnya.',
       ],
-      access ||
-        readOnly ||
+      (!create && (access || readOnly)) ||
         (shared
           ? 'Periksa aktivasi anggota sebelum penugasan.'
           : 'Pilih profil dari Akun saya untuk bekerja atas nama anggota lokal yang Anda buat.'),
@@ -215,9 +218,11 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
       'Menambahkan anggota',
       shared ? 'Aktifkan akun sebelum memberikan tugas.' : 'Siapkan anggota di peramban ini.',
       [
-        'Pemilik membuka Ruang kerja, memilih ' + addMember + ', lalu menyimpan data anggota.',
+        shared && cloud
+          ? 'Pemilik memilih Ruang kerja, lalu Tambah anggota. Pilih Undang pengguna TeamOur atau Daftarkan anggota baru. Isi email penerima dan pilih Lanjut ke undangan.'
+          : 'Pemilik membuka Ruang kerja, memilih ' + addMember + ', lalu menyimpan data anggota.',
         shared
-          ? 'Di Undangan akun, pilih penerima, buat dan salin tautan. Kirim secara pribadi agar penerima mengaktifkan akunnya.'
+          ? 'Di Undangan akun, pilih penerima, buat dan salin tautan. Kirim secara pribadi agar penerima dapat bergabung dengan email yang diundang.'
           : 'Buka Beban tim, pilih orangnya dan gunakan Tambahkan ke proyek jika tersedia.',
       ],
       (ownerOnly ? ownerOnly + ' ' : '') +
@@ -241,7 +246,7 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
     ),
     guide(
       'create-project',
-      !db.archived && canManage ? 'create-project' : 'projects',
+      create ? 'create-project' : 'projects',
       'Membuat proyek',
       'Pilih ruang dan tetapkan tanggung jawab sebelum membagi tugas.',
       [
@@ -250,9 +255,7 @@ export function featureGuides({ me, db, canManage, project }: Session, shared: b
       ],
       db.archived
         ? archived
-        : !canManage
-          ? access
-          : 'Pembuatan proyek tersedia bagi pemilik dan pengelola. Pilih proyek yang baru disimpan untuk membuat tugas.',
+        : 'Semua anggota aktif dapat membuat proyek. Anda mengelola proyek yang Anda buat dan pimpin. Hanya pemilik yang menambah anggota ruang kerja.',
       'buat proyek|proyek baru|tambah proyek|mulai proyek|salin proyek|templat proyek|tombol buat proyek',
     ),
     guide(

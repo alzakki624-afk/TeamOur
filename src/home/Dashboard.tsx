@@ -40,7 +40,15 @@ import { roleLabel, displayName } from '../labels'
 import { Briefing } from './Briefing'
 import { useApp } from '../app'
 import { Avatar, Empty, ProjectPicker, Search, Sheet } from '../ui'
-import { ago, canManageProject, today, dateLabel, type Status, type Task } from '../model'
+import {
+  ago,
+  canCreateProject,
+  canManageProject,
+  today,
+  dateLabel,
+  type Status,
+  type Task,
+} from '../model'
 import {
   actionDue,
   load,
@@ -1296,6 +1304,7 @@ export function Dashboard() {
   }
   if (!project) {
     const first = projects.length === 0
+    const canCreate = canCreateProject(me, db)
     return (
       <div className="home home-start">
         <section className="card start-guide">
@@ -1307,7 +1316,7 @@ export function Dashboard() {
               ? 'Ruang kerja diarsipkan. Pemilik dapat memulihkannya di Ruang kerja.'
               : !first
                 ? 'Buka daftar proyek untuk melihat arsip.'
-                : canManage
+                : canCreate
                   ? db.type === 'Organisasi'
                     ? 'Buat kegiatan, tentukan divisi, lalu bagi tugas sesuai jadwal relawan.'
                     : db.type === 'Usaha'
@@ -1316,7 +1325,7 @@ export function Dashboard() {
                   : 'Minta pengelola menambahkan Anda ke proyek untuk mulai bekerja.'}
           </p>
           <div className="daily-actions">
-            {first && canManage ? (
+            {first && canCreate ? (
               <button className="btn primary" onClick={() => open('create-project')}>
                 <Plus />
                 Buat proyek
@@ -1329,7 +1338,7 @@ export function Dashboard() {
             {first && me.role === 'Owner' && canManage && (
               <button className="btn" onClick={() => go('workspace', '~invite')}>
                 <UsersRound />
-                {shared ? 'Tambah calon anggota' : localMemberLabel}
+                {shared ? 'Tambah anggota' : localMemberLabel}
               </button>
             )}
           </div>

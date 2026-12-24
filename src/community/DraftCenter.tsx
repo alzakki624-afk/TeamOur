@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { FilePenLine, CloudOff } from 'lucide-react'
 import { useApp } from '../app'
-import { canManageProject, effectiveReviewer, type Session } from '../model'
+import { canCreateProject, canManageProject, effectiveReviewer, type Session } from '../model'
 import { useSyncCenter } from '../access/SharedAccess'
 import { shared } from '../shared'
 import { localMemberLabel } from '../access/localAccounts'
@@ -40,11 +40,16 @@ function destination({ purpose, name }: LocalDraft, app: Session): Destination |
     }
   if (kind === 'member' && owner && (id === 'new' || db.users.some((u) => u.id === id)))
     return {
-      label: id === 'new' ? (shared ? 'Tambah calon anggota' : localMemberLabel) : 'Edit anggota',
+      label: id === 'new' ? (shared ? 'Tambah anggota' : localMemberLabel) : 'Edit anggota',
       name,
       resume: active ? () => go('workspace', id === 'new' ? '~invite' : id) : undefined,
     }
-  if (kind === 'project' && canManage && (id === 'new' || projects.some((p) => p.id === id)))
+  if (
+    kind === 'project' &&
+    (id === 'new'
+      ? canCreateProject(me, db)
+      : projects.some((p) => p.id === id && canManageProject(me, p)))
+  )
     return {
       label: id === 'new' ? 'Buat proyek' : 'Edit proyek',
       name,
@@ -54,7 +59,7 @@ function destination({ purpose, name }: LocalDraft, app: Session): Destination |
     }
   if (kind === 'task' && id === 'new' && canManage) {
     const project = projects.find((p) => p.id === projectId)
-    if (!project) return
+    if (!project || !canManageProject(me, project)) return
     return {
       label: 'Buat tugas di ' + project.name,
       name,
@@ -103,7 +108,7 @@ function destination({ purpose, name }: LocalDraft, app: Session): Destination |
   const project = projects.find((p) => p.id === task.projectId)
   if (!project) return
   const writable = active && ['Aktif', 'Perencanaan'].includes(project.status)
-  if (kind === 'task' && canManage)
+  if (kind === 'task' && canManage && canManageProject(me, project))
     return {
       label: 'Edit tugas',
       name: name || task.title,
@@ -133,7 +138,10 @@ function destination({ purpose, name }: LocalDraft, app: Session): Destination |
           ? () => go('evidence', task.id + '~' + review.id)
           : undefined,
     }
-  if (Object.hasOwn(taskActions, kind) && (canManage || task.assignee === me.id))
+  if (
+    Object.hasOwn(taskActions, kind) &&
+    ((canManage && canManageProject(me, project)) || task.assignee === me.id)
+  )
     return {
       label: taskActions[kind],
       name: task.title,

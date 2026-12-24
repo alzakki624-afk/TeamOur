@@ -1,4 +1,4 @@
-import type { Session, Space, Task } from '../model'
+import { canManageProject, type Session, type Space, type Task } from '../model.ts'
 
 export const correctionPrefix = 'Koreksi persetujuan · '
 
@@ -36,7 +36,7 @@ export function correctionIssue(db: Space, actor: string, taskId: string, eviden
     return 'Keputusan sudah berubah. Periksa kembali status tugas dan bukti.'
   if (
     !me ||
-    !['Owner', 'Project Manager'].includes(me.role) ||
+    !canManageProject(me, project) ||
     !project.members.includes(actor) ||
     !item.reviewer ||
     project.memberOnly?.includes(actor) ||

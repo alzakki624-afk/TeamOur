@@ -202,12 +202,20 @@ export interface RiskState {
   related?: string[]
   cleared?: boolean
 }
-export function canManageProject(me: User, project?: Project) {
+export function canCreateProject(me: User, db: Space) {
   return (
-    me.role === 'Owner' ||
-    (me.role === 'Project Manager' &&
-      (!project || (project.members.includes(me.id) && !project.memberOnly?.includes(me.id))))
+    !me.pending &&
+    !db.archived &&
+    db.users.some((u) => u.id === me.id && !u.pending && u.role === me.role)
   )
+}
+
+export function canManageProject(me: User, project?: Project) {
+  if (me.pending) return false
+  if (me.role === 'Owner') return true
+  if (!project) return me.role === 'Project Manager'
+  if (!project.members.includes(me.id) || project.memberOnly?.includes(me.id)) return false
+  return me.role === 'Project Manager' || (project.manager === me.id && project.createdBy === me.id)
 }
 export type TeamRequest = {
   reason?: string
@@ -265,6 +273,7 @@ export type Page =
   | 'settings'
   | 'profile'
 export type Panel =
+  | 'memberships'
   | 'site-help'
   | 'operations'
   | 'outcomes'

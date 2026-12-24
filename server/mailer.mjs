@@ -18,7 +18,7 @@ const templates = {
   },
   invite: {
     subject: 'Undangan bergabung di TeamOur',
-    body: 'Anda diundang ke ruang kerja di TeamOur. Gunakan alamat email ini untuk mengaktifkan akun Anda.',
+    body: 'Anda diundang ke ruang kerja di TeamOur. Buka undangan dengan alamat email ini. Masuk jika Anda sudah punya akun, atau buat kata sandi untuk bergabung.',
     action: 'Buka undangan',
   },
 }

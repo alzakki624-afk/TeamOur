@@ -78,6 +78,9 @@ describe('Jawaban berbasis ruang kerja', () => {
     s.project = undefined
     expect(knowledgeAnswer('Cek semua proyek', s)?.action).toBe('create-project')
     s.canManage = false
+    s.me = s.db.users.find((u) => u.role === 'Member')!
+    expect(knowledgeAnswer('Cek semua proyek', s)?.action).toBe('create-project')
+    s.db.archived = true
     expect(knowledgeAnswer('Cek semua proyek', s)?.action).toBe('projects')
     expect(checks(s, false, false).some((row) => row.attention && row.detail.includes('luring'))).toBe(
       true,

@@ -1,5 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { CalendarMinus, Check, Clock3, ShieldCheck, UserMinus, X } from 'lucide-react'
+import {
+  CalendarMinus,
+  Check,
+  Clock3,
+  ShieldCheck,
+  UserMinus,
+  UserPlus,
+  UserRoundCheck,
+  X,
+} from 'lucide-react'
 import { useApp } from '../app'
 import { dateLabel, today, uid, formatHours, type Role, type User } from '../model'
 import { readData } from '../store'
@@ -7,7 +16,7 @@ import { afterSave, shared } from '../shared'
 import { localMemberLabel } from '../access/localAccounts'
 import { suggestedHours } from './requests'
 import { roleLabel } from '../labels'
-import { usePending, useSaving } from '../access/SharedAccess'
+import { usePending, useSaving, useServiceAccount } from '../access/SharedAccess'
 import { Avatar, Sheet } from '../ui'
 import {
   accountLabel,
@@ -21,6 +30,7 @@ import {
   spreadHours,
 } from './members'
 import { useDraft } from './useDraft'
+import './invitation.css'
 
 const roles = ['Member', 'Project Manager'] as const
 const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']
@@ -38,6 +48,7 @@ const totalHours = (values: string[]) =>
 function editable(user: User | undefined, defaults?: number[], type?: string) {
   return {
     name: user?.name ?? '',
+    existing: true,
     email: user?.email ?? '',
     role: user?.role ?? ('Member' as Role),
     capacity: String(user?.capacity ?? suggestedHours(type)),
@@ -195,15 +206,30 @@ function Changes({
   )
 }
 
-export function MemberEditor({ user, close }: { user?: User; close: () => void }) {
+export function MemberEditor({
+  user,
+  close,
+  onAdded,
+}: {
+  user?: User
+  close: () => void
+  onAdded?: (id: string, existing: boolean) => void
+}) {
   const { db, me, save, spaces } = useApp()
   const pending = usePending()
   const saving = useSaving()
+  const account = useServiceAccount()
+  const chooseAccount = !user && !!onAdded && !!account?.multiWorkspace
   const [mode, setMode] = useState<'transfer' | 'remove'>()
   const [error, setError] = useState<{ field: string; message: string }>()
   const draft = useDraft('member.' + (user?.id ?? 'new'), editable(user, db.defaultDailyHours, db.type))
   const { value, base, change } = draft
   const { day, daily } = value
+  const existingAccount = chooseAccount && value.existing
+  const duplicate =
+    !user && shared
+      ? db.users.find((item) => item.email.toLowerCase() === value.email.trim().toLowerCase())
+      : undefined
   const hours = Number(value.exceptionHours)
   const custom = daily.length === 7
   const latest = editable(user, db.defaultDailyHours, db.type)
@@ -229,12 +255,17 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
     const reject = (field: string, message: string) => {
       setError({ field, message })
       if (field === 'conflict') form.scrollIntoView({ block: 'start' })
-      else form.querySelector<HTMLInputElement>('[name="' + field + '"]')?.focus()
+      else {
+        const input = form.querySelector<HTMLInputElement>('[name="' + field + '"]')
+        const details = input?.closest('details')
+        if (details) details.open = true
+        input?.focus()
+      }
     }
-    const name = value.name.trim()
     const email = value.email.trim().toLowerCase()
+    const name = existingAccount ? email.split('@')[0].slice(0, 60) : value.name.trim()
     const capacity = custom ? totalHours(daily) : Number(value.capacity)
-    if (!name) return reject('name', 'Masukkan nama anggota.')
+    if (!existingAccount && !name) return reject('name', 'Masukkan nama anggota.')
     if (
       !user &&
       (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
@@ -305,7 +336,7 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
           .filter((space) => spaces.some((s) => s.id === space.id))
           .flatMap((space) => space.users),
       ].find((item) => item.email.toLowerCase() === email)
-      if (existing && existing.name.toLowerCase() !== name.toLowerCase())
+      if (existing && !existingAccount && existing.name.toLowerCase() !== name.toLowerCase())
         return reject(
           'name',
           'Email ini digunakan oleh ' + existing.name + '. Periksa kembali nama atau emailnya.',
@@ -351,11 +382,16 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
         user
           ? 'Perubahan anggota disimpan.'
           : shared
-            ? 'Buat tautan di bagian Undangan akun pada halaman Ruang kerja.'
+            ? 'Data anggota disimpan. Lanjutkan dengan mengirim undangan.'
             : member.name + ' bergabung di ruang kerja.',
       )
     )
-      afterSave(finish)
+      afterSave(() =>
+        draft.finish(() => {
+          if (!user && onAdded) onAdded(member.id, existingAccount)
+          else close()
+        }),
+      )
   }
   const changedInOtherTab =
     user &&
@@ -378,7 +414,7 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
     )
   return (
     <Sheet
-      title={user ? 'Atur anggota' : shared ? 'Tambah calon anggota' : localMemberLabel}
+      title={user ? 'Atur anggota' : shared ? 'Tambah anggota' : localMemberLabel}
       onClose={close}
       footer={
         <>
@@ -387,7 +423,7 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
           </button>
           <button className="btn primary" form="cm-manage-member" disabled={saving} type="submit">
             <Check size={18} />
-            {user ? 'Simpan perubahan' : shared ? 'Tambah calon anggota' : localMemberLabel}
+            {user ? 'Simpan perubahan' : shared ? 'Lanjut ke undangan' : localMemberLabel}
           </button>
         </>
       }
@@ -408,27 +444,63 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
               <p className="muted small">{accountLabel(user)}</p>
             </div>
           </div>
+        ) : chooseAccount ? (
+          <fieldset className="cm-roles cm-join-options">
+            <legend>Siapa yang akan bergabung?</legend>
+            <label className="cm-role">
+              <input
+                type="radio"
+                name="join-method"
+                checked={existingAccount}
+                onChange={() => change({ existing: true })}
+              />
+              <UserRoundCheck aria-hidden="true" />
+              <span>
+                <strong>Undang pengguna TeamOur</strong>
+                <span className="small muted">
+                  Gunakan email akun mereka. Ruang kerja sebelumnya tetap tersedia.
+                </span>
+              </span>
+            </label>
+            <label className="cm-role">
+              <input
+                type="radio"
+                name="join-method"
+                checked={!existingAccount}
+                onChange={() => change({ existing: false })}
+              />
+              <UserPlus aria-hidden="true" />
+              <span>
+                <strong>Daftarkan anggota baru</strong>
+                <span className="small muted">
+                  Isi nama dan email. Anggota membuat kata sandi sendiri melalui undangan.
+                </span>
+              </span>
+            </label>
+          </fieldset>
         ) : (
           <p className="cm-inset small">
             {shared
-              ? 'Setelah menyimpan, buat tautan di Undangan akun dan bagikan secara pribadi.'
+              ? 'Setelah menyimpan, kirim undangan pribadi kepada anggota.'
               : 'Profil hanya tersedia di akun ini melalui Akun saya. Tidak ada undangan email.'}
           </p>
         )}
-        <label className="field">
-          Nama anggota
-          <input
-            required
-            name="name"
-            placeholder="Sari Putri"
-            maxLength={60}
-            autoComplete="off"
-            value={value.name}
-            onChange={(e) => change({ name: e.target.value })}
-            {...props('name')}
-          />
-          {message('name')}
-        </label>
+        {!existingAccount && (
+          <label className="field">
+            Nama anggota
+            <input
+              required
+              name="name"
+              placeholder="Sari Putri"
+              maxLength={60}
+              autoComplete="off"
+              value={value.name}
+              onChange={(e) => change({ name: e.target.value })}
+              {...props('name')}
+            />
+            {message('name')}
+          </label>
+        )}
         {!user && (
           <label className="field">
             Email
@@ -446,29 +518,50 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
             {message('email')}
           </label>
         )}
-        <label className="field">
-          Divisi (opsional)
-          <input
-            name="division"
-            value={value.division}
-            maxLength={60}
-            placeholder={db.type === 'Organisasi' ? 'Contoh Acara' : 'Contoh Operasional'}
-            onChange={(e) => change({ division: e.target.value })}
-          />
-        </label>
-        <label className="field">
-          Keterampilan (opsional)
-          <input
-            name="skills"
-            value={value.skills}
-            maxLength={504}
-            placeholder="Contoh desain, koordinasi, keuangan"
-            onChange={(e) => change({ skills: e.target.value })}
-            {...props('skills')}
-          />
-          <span className="small muted">Pisahkan dengan koma.</span>
-          {message('skills')}
-        </label>
+        {duplicate && onAdded && (
+          <div className="cm-inset small" role="status">
+            {pending.includes(duplicate.id) ? (
+              <>
+                <p>Undangan untuk email ini sudah disiapkan.</p>
+                <button
+                  className="text-link"
+                  type="button"
+                  onClick={() => draft.finish(() => onAdded(duplicate.id, existingAccount))}
+                >
+                  Kelola undangan
+                </button>
+              </>
+            ) : (
+              'Pengguna ini sudah menjadi anggota ruang kerja.'
+            )}
+          </div>
+        )}
+        <details className="cm-add-extras" open={!chooseAccount}>
+          <summary>Divisi dan keterampilan</summary>
+          <label className="field">
+            Divisi (opsional)
+            <input
+              name="division"
+              value={value.division}
+              maxLength={60}
+              placeholder={db.type === 'Organisasi' ? 'Contoh Acara' : 'Contoh Operasional'}
+              onChange={(e) => change({ division: e.target.value })}
+            />
+          </label>
+          <label className="field">
+            Keterampilan (opsional)
+            <input
+              name="skills"
+              value={value.skills}
+              maxLength={504}
+              placeholder="Contoh desain, koordinasi, keuangan"
+              onChange={(e) => change({ skills: e.target.value })}
+              {...props('skills')}
+            />
+            <span className="small muted">Pisahkan dengan koma.</span>
+            {message('skills')}
+          </label>
+        </details>
         {changedInOtherTab && (
           <div className="cm-inset small" role="status">
             <b>Data berubah di tab lain</b>
@@ -569,7 +662,7 @@ export function MemberEditor({ user, close }: { user?: User; close: () => void }
                   <strong>{roleLabel(role)}</strong>
                   <span className="muted small">
                     {role === 'Member'
-                      ? 'Mengerjakan tugas dan mengirim bukti.'
+                      ? 'Membuat proyek sendiri, mengerjakan tugas dan mengirim bukti.'
                       : 'Membagi tugas dan meninjau bukti di proyeknya.'}
                   </span>
                 </span>

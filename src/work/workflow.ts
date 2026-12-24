@@ -142,10 +142,10 @@ export function validateProject(project: Project, users: User[], tasks: Task[]):
   if (!project.name.trim()) return { field: 'name', message: 'Isi nama proyek.' }
   const dates = validateDates(project)
   if (dates) return dates
-  if (!users.some((u) => u.id === project.manager && !u.pending && u.role !== 'Member'))
-    return { field: 'manager', message: 'Pilih pengelola proyek.' }
   if (!project.members.includes(project.manager))
     return { field: 'members', message: 'Pengelola harus menjadi anggota proyek.' }
+  if (!users.some((u) => u.id === project.manager && validReviewer(u, project)))
+    return { field: 'manager', message: 'Pilih pengelola proyek.' }
   if (project.members.some((id) => !users.some((u) => u.id === id)))
     return { field: 'members', message: 'Periksa kembali daftar anggota.' }
   if (new Set(project.milestones).size !== project.milestones.length)
