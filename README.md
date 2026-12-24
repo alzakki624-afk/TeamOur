@@ -86,7 +86,9 @@ npm run preview
 
 Di Windows, gunakan `npm.cmd` bila PowerShell memblokir `npm.ps1`. Arsip web pada rilis juga bisa diekstrak ke direktori yang dilayani server HTTP statis. Untuk menjalankan layanan tim, lihat [Vercel dan Neon](docs/PENJELASAN-SISTEM.md#vercel-dan-neon) atau [server mandiri](docs/PENJELASAN-SISTEM.md#server-mandiri).
 
-**Hak pengelolaan di Vercel.** Pemilik terverifikasi mengelola akses anggota dan laporan di ruang sendiri melalui **Pengaturan → Data → Operasional server**. Hanya satu pemilik aktif terverifikasi yang ditunjuk melalui `TEAMOUR_SITE_ADMIN_ID` dapat membuka **Pengaturan → Data → Admin situs**. Panel ini menampilkan statistik gabungan akun, ruang, sesi, pemakaian AI dan cadangan. Admin dapat menjeda atau membuka kembali pendaftaran publik untuk ruang baru tanpa mendapat akses ke isi proyek atau kredensial. Lihat [cara menetapkan admin situs](docs/PENJELASAN-SISTEM.md#admin-situs-di-vercel).
+**Pengelolaan situs di Vercel.** Satu akun terverifikasi yang ditunjuk melalui `TEAMOUR_SITE_ADMIN_ID` mendapat menu **Admin situs**. Admin dapat meninjau pemakaian layanan dan cadangan, menjeda pembuatan ruang, mengelola sesi dan akses akun, serta menjawab laporan yang dikirim langsung ke situs. Hak ini tidak membuka proyek, pesan pribadi atau kata sandi. Pengalihan pemilik ruang tidak memindahkan hak admin situs.
+
+Pemilik terverifikasi mengurus ruang sendiri melalui **Pengaturan → Data → Operasional server**. Pengguna terverifikasi dapat memilih **Bantuan admin situs** untuk masalah aplikasi atau **Bantuan dan pemakaian** untuk bantuan ruang. Lihat [penetapan admin dan batas akses](docs/PENJELASAN-SISTEM.md#admin-situs-di-vercel).
 
 ## 7. Pengujian Fungsional
 

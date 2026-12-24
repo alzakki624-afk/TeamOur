@@ -57,7 +57,13 @@ type Invitation = {
 }
 type Snapshot = BaseSnapshot & {
   personalRevision?: string
-  accountInfo?: { verifiedAt?: number; mailEnabled: boolean; operator?: boolean; siteAdmin?: boolean }
+  accountInfo?: {
+    verifiedAt?: number
+    mailEnabled: boolean
+    operator?: boolean
+    siteAdmin?: boolean
+    siteHelp?: boolean
+  }
   invitationLog?: Record<string, Invitation>
 }
 const Account = createContext<Snapshot['accountInfo']>(undefined)

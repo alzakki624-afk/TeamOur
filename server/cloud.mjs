@@ -30,6 +30,7 @@ const routes = {
     'session',
     'admin',
     'site-admin',
+    'site-audit',
     'device-alerts',
     'support',
     'backup',
@@ -40,6 +41,12 @@ const routes = {
     'admin/access',
     'admin/resolve',
     'site-admin',
+    'site-accounts/list',
+    'site-accounts',
+    'site-inbox/list',
+    'site-inbox',
+    'site-support/list',
+    'site-support',
     'appearance',
     'change-email',
     'chat',
@@ -467,9 +474,10 @@ export function createCloudApp({
           return json({ error: 'Silakan masuk kembali.' }, 401)
         }
       }
-      if (route === 'site-admin') {
+      if (route.startsWith('site-')) {
         return json(
           await manageSite({
+            route,
             store,
             id,
             key,
@@ -494,6 +502,7 @@ export function createCloudApp({
       const jobs = []
       const options = {
         hasSiteAccess,
+        siteHelp: hasSiteAccess.enabled,
         siteReference,
         payload,
         create,

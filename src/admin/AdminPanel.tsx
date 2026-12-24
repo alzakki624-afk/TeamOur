@@ -15,10 +15,15 @@ type Ticket = {
   reply?: string
   closedAt?: number
 }
-type Usage = { used: number; maxPerAccount: number; resetsAt: number; tickets: Ticket[] }
+type Usage = {
+  siteReference?: string
+  used: number
+  maxPerAccount: number
+  resetsAt: number
+  tickets: Ticket[]
+}
 type Personal = Usage & { enabled: boolean }
 type Overview = Usage & {
-  siteReference?: string
   backupAt: number | null
   maxTotal: number
   users: {
@@ -169,27 +174,27 @@ function ServiceView({ admin, close }: { admin: boolean; close: () => void }) {
                 </p>
               )}
             </div>
+            {data.siteReference && (
+              <details className="cm-rights">
+                <summary>Referensi pengelola</summary>
+                <p className="small muted">
+                  Identitas akun terverifikasi Anda untuk konfigurasi server. Referensi ini tidak memberi
+                  hak akses.
+                </p>
+                <code
+                  style={{
+                    display: 'block',
+                    marginBlock: '0.75rem',
+                    overflowWrap: 'anywhere',
+                    userSelect: 'all',
+                  }}
+                >
+                  {data.siteReference}
+                </code>
+              </details>
+            )}
             {overview && (
               <>
-                {overview.siteReference && (
-                  <details className="cm-rights">
-                    <summary>Referensi pengelola</summary>
-                    <p className="small muted">
-                      Identitas akun terverifikasi Anda untuk konfigurasi server. Referensi ini tidak
-                      memberi hak akses.
-                    </p>
-                    <code
-                      style={{
-                        display: 'block',
-                        marginBlock: '0.75rem',
-                        overflowWrap: 'anywhere',
-                        userSelect: 'all',
-                      }}
-                    >
-                      {overview.siteReference}
-                    </code>
-                  </details>
-                )}
                 <details className="cm-rights">
                   <summary>Akun ({overview.users.length})</summary>
                   <label className="field">

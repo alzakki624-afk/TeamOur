@@ -11,30 +11,83 @@ export function siteReference(account) {
 
 export function siteAccess(env) {
   const pin = env.TEAMOUR_SITE_ADMIN_ID?.trim()
-  return (account, user) =>
-    Boolean(
-      user?.role === 'Owner' && pin && /^[0-9a-f]{64}$/.test(pin) && siteReference(account) === pin,
-    )
+  const enabled = Boolean(pin && /^[0-9a-f]{64}$/.test(pin))
+  const check = (account, user) =>
+    Boolean(enabled && user && account?.id === user.id && siteReference(account) === pin)
+  return Object.assign(check, { enabled })
 }
 
-export async function manageSite({ store, id, key, method, payload, hasAccess, services, canChange }) {
+export async function manageSite({
+  route,
+  store,
+  id,
+  key,
+  method,
+  payload,
+  hasAccess,
+  services,
+  canChange,
+}) {
+  const personal = route === 'site-support' || route === 'site-support/list'
   function authorize(record) {
     const session = record?.runtime.sessions.find(([hash]) => hash === key)?.[1]
     requireThat(session?.until > Date.now(), 'Silakan masuk kembali.', 401)
     const account = record.state.accounts.find((a) => a.id === session.id)
     const user = record.state.space.users.find((u) => u.id === session.id)
-    requireThat(hasAccess(account, user), 'Panel ini khusus admin situs.')
+    if (personal)
+      requireThat(
+        hasAccess.enabled && user && siteReference(account),
+        'Bantuan situs memerlukan akun aktif terverifikasi.',
+      )
+    else requireThat(hasAccess(account, user), 'Panel ini khusus admin situs.')
     if (method === 'POST')
       requireThat(payload.userId === user.id, 'Akun berubah. Muat ulang halaman.', 409)
-    return siteReference(account)
+    return account
   }
 
-  const actor = authorize(await store.read(id))
+  const account = authorize(await store.read(id))
+  const actor = siteReference(account)
+  const reading = method === 'GET' || route.endsWith('/list')
   requireThat(
-    await store.throttle('site-admin/' + method + '/' + actor, method === 'GET' ? 30 : 6, 60),
+    await store.throttle(
+      'site-admin/' + (reading ? 'read' : 'write') + '/' + actor,
+      reading ? 60 : 8,
+      60,
+    ),
     'Beri jeda satu menit sebelum mencoba lagi.',
     429,
   )
+  if (personal || route === 'site-inbox' || route === 'site-inbox/list') {
+    return store.siteSupport({
+      accountId: account.serviceId,
+      admin: !personal,
+      method: reading ? 'GET' : 'POST',
+      payload,
+      workspaceId: id,
+      authorize,
+    })
+  }
+  if (route === 'site-accounts/list') {
+    const page = await store.listAccounts({ query: payload.query, offset: payload.offset })
+    authorize(await store.read(id))
+    return { ...page, rows: page.rows.map((row) => ({ ...row, self: row.id === account.serviceId })) }
+  }
+  if (route === 'site-audit') {
+    const audit = await store.accountAudit()
+    authorize(await store.read(id))
+    return audit
+  }
+  if (route === 'site-accounts') {
+    const { target, action, reason, confirm } = payload
+    const words = { suspend: 'TANGGUHKAN', restore: 'PULIHKAN', logout: 'KELUARKAN' }
+    requireThat(
+      typeof action === 'string' && Object.hasOwn(words, action) && words[action] === confirm,
+      'Periksa tindakan dan kata konfirmasi.',
+      400,
+    )
+    return store.changeAccount({ target, action, reason, actor, authorize, workspaceId: id })
+  }
+  requireThat(route === 'site-admin', 'Alamat layanan tidak ditemukan.', 404)
   if (method === 'GET') {
     const [registration, stats] = await Promise.all([store.registrationState(), store.siteStats()])
     authorize(await store.read(id))

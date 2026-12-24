@@ -254,7 +254,7 @@ Di desktop, atur sisi kiri atau kanan dan tampilan ikon beserta label. Di ponsel
 | Anggota | Mengakses proyek yang diikuti, berdiskusi, memperbarui tugas sendiri dan mengirim hasil. | Tidak otomatis memperoleh hak mengelola anggota atau proyek lain. |
 | Peninjau tugas | Menilai kiriman tertentu, menyetujui atau meminta perbaikan. | Penugasan tinjauan berlaku untuk tugas atau versi terkait. |
 | Operator ruang | Membuka **Pengaturan → Data → Operasional server**, menjawab laporan anggota serta menangguhkan atau memulihkan akses anggota. | Pada Vercel, pemilik aktif dengan email terverifikasi bertugas di ruang miliknya. Pada server mandiri, pengelola menetapkan akun operator. |
-| Admin situs di Vercel | Melihat statistik gabungan situs dan menjeda atau membuka kembali pendaftaran publik untuk ruang baru. | Hanya [satu pemilik yang ditunjuk](#admin-situs-di-vercel). Peran ini tidak memberi akses ke isi proyek atau kredensial. |
+| Admin situs di Vercel | Memeriksa pemakaian layanan, menjeda pendaftaran ruang, mengelola akses akun dan menjawab laporan situs. | Hanya [satu akun aktif terverifikasi yang ditunjuk](#admin-situs-di-vercel). Peran ini tidak memberi akses ke proyek, percakapan pribadi atau kredensial. |
 
 ### Berbagi proyek dan mengelola akses
 
@@ -331,15 +331,19 @@ Untuk mencoba [situs utama](https://teamour.vercel.app/), cukup gunakan [petunju
 
 ### Admin situs di Vercel
 
-Pengelola instalasi dapat menunjuk **satu pemilik ruang yang aktif dan sudah memverifikasi email**. Tanpa penunjukan, pemilik terverifikasi tetap dapat mengelola ruang sendiri melalui **Operasional server**.
+Pengelola instalasi dapat menunjuk **satu akun aktif dengan email terverifikasi**. Pemilik ruang tidak otomatis menjadi admin. Tanpa penunjukan, pemilik terverifikasi tetap dapat mengelola ruang sendiri melalui **Operasional server**.
 
-1. Masuk dengan akun pemilik yang dipilih. Buka **Pengaturan → Data → Operasional server** dan salin referensi akun untuk penetapan admin situs. Simpan referensi secara pribadi.
+1. Masuk dengan akun terverifikasi yang dipilih. Buka **Pengaturan → Data → Bantuan dan pemakaian → Referensi pengelola** dan salin referensi akun untuk penetapan admin situs. Simpan referensi secara pribadi.
 2. Di pengaturan proyek Vercel, isi variabel server `TEAMOUR_SITE_ADMIN_ID` pada lingkungan **Production** dengan referensi tersebut. Terbitkan ulang aplikasi.
-3. Masuk kembali dengan akun yang ditunjuk dan buka **Pengaturan → Data → Admin situs**. Pastikan akun pemilik lain hanya memiliki akses operasional ke ruang sendiri.
+3. Masuk kembali dengan akun yang ditunjuk. Pilih **Admin situs** di menu utama atau **Pengaturan → Data → Admin situs**. Pastikan akun pemilik lain hanya memiliki akses operasional ke ruang sendiri.
 
 Panel **Admin situs** menampilkan statistik gabungan akun, ruang kerja, sesi, pemakaian AI dan cadangan. Untuk mengatur pendaftaran publik bagi ruang baru, pilih tindakan lalu ketik `JEDA` untuk menjeda atau `BUKA` untuk membuka kembali. Selama jeda, pengguna lama tetap dapat masuk dan undangan anggota tetap berlaku. Pengaturan instalasi seperti `TEAMOUR_SIGNUPS_PER_HOUR=0` atau kode penyiapan privat tetap membatasi pendaftaran.
 
-Hak admin situs tidak memberi akses ke isi proyek, kredensial atau isi cadangan. Kelola tiket dan akses anggota melalui **Operasional server** di ruang masing-masing. Alih kepemilikan ruang tidak memindahkan penunjukan admin situs. Jika alamat email admin berubah, salin ulang referensi akun. Untuk mencabut atau mengganti penunjukan, hapus atau ganti nilai `TEAMOUR_SITE_ADMIN_ID` lalu terbitkan ulang.
+Di **Akun**, cari sebagian nama, email lengkap atau referensi dari laporan. Alamat email dalam hasil disamarkan. Periksa identitas sebelum mengakhiri sesi, menangguhkan atau memulihkan akses. Tulis alasan dan kata konfirmasi sesuai tindakan. **Riwayat tindakan** memuat 20 perubahan terakhir. Admin tidak dapat menangguhkan dirinya sendiri. Hanya pihak yang menjatuhkan penangguhan (situs atau ruang) yang dapat memulihkannya melalui panel masing-masing.
+
+Di **Bantuan**, admin menjawab laporan yang dikirim khusus ke situs. Pengguna terverifikasi membukanya melalui **Pengaturan → Data → Bantuan admin situs** dan melihat jawaban di tempat yang sama. Setiap akun boleh memiliki tiga laporan terbuka. Jangan kirim alamat email, kunci akses, tautan undangan atau isi proyek. Tiket internal ruang di **Bantuan dan pemakaian** tetap terpisah.
+
+Hak admin situs tidak memberi akses ke isi proyek, kredensial atau isi cadangan. Alih kepemilikan ruang tidak memindahkan penunjukan admin situs. Jika alamat email admin berubah, salin ulang referensi akun. Untuk mencabut atau mengganti penunjukan, hapus atau ganti nilai `TEAMOUR_SITE_ADMIN_ID` lalu terbitkan ulang.
 
 ### Server mandiri
 

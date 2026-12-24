@@ -132,6 +132,7 @@ export function createTeamHandler({
             // A cloud transfer can change the owner after the request's operator was selected.
             operator: (!cloud || user.role === 'Owner') && operations.isOperator(account),
             ...(cloud?.hasSiteAccess?.(account, user) && { siteAdmin: true }),
+            ...(cloud?.siteHelp && account?.verifiedAt && { siteHelp: true }),
           },
           invitationLog: user.role === 'Owner' ? (state.invitationLog ?? {}) : {},
           data: {
@@ -347,7 +348,13 @@ export function createTeamHandler({
             'Email atau kata sandi tidak cocok.',
             401,
           )
-          requireThat(!account.suspendedAt, 'Akses ditangguhkan. Hubungi operator server tim.', 403)
+          requireThat(
+            !account.suspendedAt,
+            account.siteSuspendedAt
+              ? 'Akses ditangguhkan. Hubungi admin situs.'
+              : 'Akses ditangguhkan. Hubungi operator server tim.',
+            403,
+          )
           return login(account.id)
         }
         requireThat(typeof token === 'string' && token.length === 43, 'Tautan tidak valid.', 400)
@@ -439,7 +446,7 @@ export function createTeamHandler({
             for (const [k, s] of sessions) if (s.id === id) sessions.delete(k)
           },
         })
-        if (route === 'GET /api/admin' && cloud?.siteReference) {
+        if (req.method === 'GET' && cloud?.siteReference) {
           result.siteReference = cloud.siteReference(state.accounts.find((a) => a.id === me.id))
         }
         return send(result)

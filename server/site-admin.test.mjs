@@ -72,7 +72,7 @@ async function fixture(t) {
   return { device, owner, verify, env, checkPrivacy, privateValues }
 }
 
-test('Hanya operator terverifikasi yang ditunjuk dapat mengelola pendaftaran lintas ruang', async (t) => {
+test('Hanya akun terverifikasi yang ditunjuk dapat mengelola pendaftaran lintas ruang', async (t) => {
   const { device, owner, env, checkPrivacy, privateValues } = await fixture(t)
   const admin = await owner('Dina')
   const other = await owner('Rudi')
@@ -101,6 +101,7 @@ test('Hanya operator terverifikasi yang ditunjuk dapat mengelola pendaftaran lin
     sessions: 2,
     backedUpToday: 2,
     openTickets: 0,
+    siteTickets: 0,
     aiUsed: 0,
   })
   const { revision, paused, changedAt } = initial.registration
@@ -158,7 +159,7 @@ test('Hanya operator terverifikasi yang ditunjuk dapat mengelola pendaftaran lin
   assert.equal((await other.api('site-admin')).stats.workspaces, 3)
 })
 
-test('Peralihan pemilik mencabut akses situs tanpa mewariskannya ke pemilik baru', async (t) => {
+test('Peralihan pemilik ruang tidak memindahkan peran admin situs', async (t) => {
   const { device, owner, verify, env, privateValues, checkPrivacy } = await fixture(t)
   const { api, siteReference, userId } = await owner('Tania')
   env.TEAMOUR_SITE_ADMIN_ID = siteReference
@@ -202,17 +203,72 @@ test('Peralihan pemilik mencabut akses situs tanpa mewariskannya ke pemilik baru
   update.users.find((u) => u.id === userId).role = 'Project Manager'
   update.users.find((u) => u.id === member.id).role = 'Owner'
   const saved = await api('workspace', { userId, revision: latest.revision, space: update })
-  assert.ok(!saved.accountInfo.siteAdmin)
+  assert.ok(saved.accountInfo.siteAdmin)
   await api('admin', undefined, 403)
-  await api('site-admin', undefined, 403)
+  await api('site-admin')
   await api(
     'site-admin',
     { userId, paused: false, revision: summary.registration.revision, confirm: 'BUKA' },
-    403,
+    200,
   )
   const replacement = (await next('admin')).siteReference
   assert.match(replacement, /^[a-f0-9]{64}$/)
   assert.notEqual(replacement, siteReference)
   assert.ok(!(await next('session')).accountInfo.siteAdmin)
   await next('site-admin', undefined, 403)
+})
+
+test('Admin situs mengelola akses dan menjawab laporan khusus tanpa membaca ruang atau tiket tim', async (t) => {
+  const { owner, env, device } = await fixture(t)
+  const { api, userId, siteReference } = await owner('Yani')
+  const member = await owner('Andi')
+  env.TEAMOUR_SITE_ADMIN_ID = siteReference
+  const request = { userId: member.userId }
+  assert.ok((await member.api('session')).accountInfo.siteHelp)
+  await member.api('site-accounts/list', request, 403)
+  await member.api('site-audit', undefined, 403)
+  await member.api('site-inbox/list', request, 403)
+  await member.api('site-support', {
+    ...request,
+    category: 'Akun',
+    message: 'Saya ingin mengakhiri semua sesi.',
+  })
+  assert.equal((await api('site-support/list', { userId })).total, 0)
+  assert.equal((await api('site-admin')).stats.siteTickets, 1)
+  const {
+    rows: [ticket],
+  } = await api('site-inbox/list', { userId, closed: false })
+  assert.equal(ticket.category, 'Akun')
+  const reply = 'Kami akan mengakhiri semua sesi Anda.'
+  await member.api('site-inbox', { ...request, id: ticket.id, reply }, 403)
+  await api('site-inbox', { userId, id: ticket.id, reply })
+  assert.equal((await member.api('site-support/list', request)).rows[0].reply, reply)
+  const users = await api('site-accounts/list', { userId, offset: 0, query: '' })
+  assert.equal(users.total, 2)
+  const other = users.rows.find((r) => !r.self)
+  assert.equal(other.id, ticket.reference)
+  assert.equal(other.sessions, 1)
+  assert.ok(!JSON.stringify(users).includes(member.user.email))
+  assert.equal((await api('site-accounts/list', { userId, query: ticket.reference })).total, 1)
+  const action = {
+    userId,
+    target: other.id,
+    action: 'logout',
+    reason: 'Berdasarkan permintaan pemilik akun',
+    confirm: 'KELUARKAN',
+  }
+  await api('site-accounts', { ...action, confirm: 'YA' }, 400)
+  await api('site-accounts', { ...action, target: users.rows.find((r) => r.self).id }, 403)
+  await api('site-accounts', action)
+  assert.equal(await member.api('session'), null)
+  await api('site-accounts', { ...action, action: 'suspend', confirm: 'TANGGUHKAN' })
+  const retry = device()
+  await retry('login', member.user, 403)
+  await api('site-accounts', { ...action, action: 'restore', confirm: 'PULIHKAN' })
+  await retry('login', member.user)
+  assert.deepEqual(
+    (await api('site-audit')).rows.map((r) => r.action),
+    ['restore', 'suspend', 'logout'],
+  )
+  assert.equal((await api('site-admin')).stats.siteTickets, 0)
 })

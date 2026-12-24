@@ -1,5 +1,6 @@
 import { AdminPanel, SupportPanel } from '../admin/AdminPanel'
-import { SiteAdmin } from '../admin/SiteAdmin'
+import { useServiceAccount } from '../access/SharedAccess'
+import { ShieldCheck, LifeBuoy } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { localAccount } from '../access/localAccounts'
 import { AccountSecurity } from '../access/LocalSecurity'
@@ -305,7 +306,8 @@ function useSettingsSection(param: string) {
 }
 
 export function Settings() {
-  const { db, me, mode, theme, param } = useApp()
+  const { db, me, mode, theme, param, open } = useApp()
+  const service = useServiceAccount()
   const owner = me.role === 'Owner'
   const { panel, jumpTo } = useSettingsSection(param)
   const options = [
@@ -368,7 +370,18 @@ export function Settings() {
       <section className="cm-data-panels stack" id="cm-settings-data" tabIndex={-1} aria-label="Data">
         {shared && (
           <>
-            <SiteAdmin />
+            {service?.siteAdmin && (
+              <button className="btn" aria-haspopup="dialog" onClick={() => open('site-admin')}>
+                <ShieldCheck />
+                Admin situs
+              </button>
+            )}
+            {service?.siteHelp && !service.siteAdmin && (
+              <button className="btn" aria-haspopup="dialog" onClick={() => open('site-help')}>
+                <LifeBuoy />
+                Bantuan admin situs
+              </button>
+            )}
             <AdminPanel />
             <SupportPanel />
           </>

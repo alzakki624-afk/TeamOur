@@ -37,6 +37,7 @@ test('Ringkasan situs hanya berisi jumlah, dengan sesi aktif, cadangan dan kuota
     sessions: 0,
     backedUpToday: 0,
     openTickets: 0,
+    siteTickets: 0,
     aiUsed: 0,
   }
   assert.deepEqual(await store.siteStats(), zero)
@@ -64,6 +65,7 @@ test('Ringkasan situs hanya berisi jumlah, dengan sesi aktif, cadangan dan kuota
     sessions: 3,
     backedUpToday: 1,
     openTickets: 2,
+    siteTickets: 0,
     aiUsed: 2,
   })
   await pool.query(

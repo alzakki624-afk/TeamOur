@@ -264,6 +264,8 @@ export type Page =
   | 'settings'
   | 'profile'
 export type Panel =
+  | 'site-admin'
+  | 'site-help'
   | 'operations'
   | 'outcomes'
   | 'advice'

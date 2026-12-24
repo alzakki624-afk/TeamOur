@@ -128,6 +128,7 @@ export function operationalService({ operatorId, accountLimit, serverLimit, now 
         target && profile && target.id !== account.id && profile.role !== 'Owner',
         'Akun tersebut tidak dapat diubah oleh operator.',
       )
+      requireThat(!target.siteSuspendedAt, 'Penangguhan ini hanya dapat dipulihkan oleh admin situs.')
       requireThat(
         typeof payload.suspend === 'boolean' && payload.suspend !== !!target.suspendedAt,
         'Status akun berubah. Muat ulang daftar.',

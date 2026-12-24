@@ -34,6 +34,7 @@ import {
   Minus,
   Search,
   Settings2,
+  ShieldCheck,
   ShieldAlert,
   Users,
   Building2,
@@ -46,6 +47,7 @@ import { useApp } from './app'
 import { useAdaptive, updateAdaptive } from './display/adaptive'
 import { Avatar, Brand, Empty, Sheet, ProjectPicker } from './ui'
 import { ThemeButton } from './access/Welcome'
+import { useServiceAccount } from './access/SharedAccess'
 
 import { Settings, ProfilePage, Workspace, Team, Activity, Notifications } from './community'
 import { Projects, ProjectDetail, MyTasks, EvidenceCenter, WorkSheet } from './work'
@@ -127,6 +129,7 @@ const rest: Item[] = [
   ['activity', 'Aktivitas', Pulse],
   ['reports', 'Laporan', FileChartColumn],
 ]
+const SitePanel = lazy(() => import('./admin/SiteAdmin'))
 const settingsItem: Item = ['settings', 'Pengaturan', Settings2]
 const profileItem: Item = ['profile', 'Profil saya', UserRound]
 const all = [...first, ...analysis, ...rest, profileItem, settingsItem]
@@ -137,7 +140,8 @@ type ShellProps = {
 }
 
 function Navigation({ mobile = false }: { mobile?: boolean }) {
-  const { page, param, go, db, me, project, tasks } = useApp()
+  const { page, param, go, db, me, project, tasks, open } = useApp()
+  const service = useServiceAccount()
   const latest = pendingProofs(db.evidence)
   const reviews =
     mobile && project && !db.archived && ['Aktif', 'Perencanaan'].includes(project.status)
@@ -275,6 +279,18 @@ function Navigation({ mobile = false }: { mobile?: boolean }) {
         )}
         {rest.filter(([key]) => !mobile || key !== favorite || terms[key]).map(item)}
         <div className="nav-personal">
+          {service?.siteAdmin && (
+            <button
+              className="nav-item"
+              title="Admin situs"
+              aria-label="Admin situs"
+              aria-haspopup="dialog"
+              onClick={() => open('site-admin')}
+            >
+              <ShieldCheck />
+              <span>Admin situs</span>
+            </button>
+          )}
           {item(profileItem)}
           {item(settingsItem)}
         </div>
@@ -630,6 +646,7 @@ function ShortcutGuide({ close }: { close: () => void }) {
   )
 }
 export function Shell(props: ShellProps) {
+  const service = useServiceAccount()
   const { sheet, page, param, db, me, project, open, close, go } = useApp()
   const { disableHelp } = useAdaptive()
   const [shortcuts, showShortcuts] = useState(false)
@@ -758,6 +775,17 @@ export function Shell(props: ShellProps) {
       {sheet?.type === 'menu' && (
         <Sheet title="Menu" menu onClose={close}>
           <Navigation mobile />
+        </Sheet>
+      )}
+      {((sheet?.type === 'site-admin' && service?.siteAdmin) ||
+        (sheet?.type === 'site-help' && service?.siteHelp)) && (
+        <Sheet
+          title={sheet.type === 'site-admin' ? 'Admin situs' : 'Bantuan admin situs'}
+          onClose={close}
+        >
+          <Suspense fallback={<p role="status">Memuat panel situs...</p>}>
+            <SitePanel admin={sheet.type === 'site-admin'} key={me.id + sheet.type} />
+          </Suspense>
         </Sheet>
       )}
       {(sheet?.type === 'operations' || sheet?.type === 'outcomes') && (

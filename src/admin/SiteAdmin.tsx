@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { RefreshCw, ShieldCheck } from 'lucide-react'
-import { useServiceAccount } from '../access/SharedAccess'
+import { RefreshCw } from 'lucide-react'
+import { AccountTools } from './AccountTools'
+import { SiteHelp } from './SiteHelp'
 import { useApp } from '../app'
 import { api } from '../shared'
-import { Sheet } from '../ui'
 
 type Report = {
   stats: {
@@ -13,6 +13,7 @@ type Report = {
     suspended: number
     sessions: number
     openTickets: number
+    siteTickets: number
     aiUsed: number
     backedUpToday: number
   }
@@ -37,7 +38,7 @@ const dateTime = (stamp: number) =>
 const explain = (error: unknown) =>
   error instanceof Error && error.name === 'Error' ? error.message : 'Periksa koneksi dan perbarui data.'
 
-function SiteReport({ close }: { close: () => void }) {
+function SiteReport() {
   const { me } = useApp()
   const [report, setReport] = useState<Report>()
   const [version, reload] = useState(0)
@@ -85,76 +86,74 @@ function SiteReport({ close }: { close: () => void }) {
   const word = paused ? 'BUKA' : 'JEDA'
   const loading = !report && !error
   return (
-    <Sheet title="Admin situs" onClose={close}>
-      <div className="stack">
-        <p className="muted small">
-          Ringkasan semua ruang kerja. Data pribadi, isi proyek, dan isi laporan bantuan tetap di ruang
-          masing-masing.
+    <div className="stack">
+      <p className="muted small">
+        Statistik seluruh situs. Isi proyek, percakapan pribadi dan tiket internal tetap di ruang
+        masing-masing.
+      </p>
+      <button
+        className="btn ghost"
+        disabled={saving || loading}
+        onClick={() => {
+          setNotice('')
+          reload((n) => n + 1)
+        }}
+      >
+        <RefreshCw />
+        {loading ? 'Memuat ringkasan...' : 'Perbarui data'}
+      </button>
+      {error && (
+        <p className="error" role="alert">
+          {error}
         </p>
-        <button
-          className="btn ghost"
-          disabled={saving || loading}
-          onClick={() => {
-            setNotice('')
-            reload((n) => n + 1)
-          }}
-        >
-          <RefreshCw />
-          {loading ? 'Memuat ringkasan...' : 'Perbarui data'}
-        </button>
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-        {notice && <p role="status">{notice}</p>}
-        {report && (
-          <>
-            <Metrics {...report} />
-            <section className="cm-inset stack">
-              <h3>Pembuatan ruang baru</h3>
-              <p className="small">
-                {report.registration.canChange
-                  ? paused
-                    ? 'Dijeda'
-                    : 'Terbuka'
-                  : 'Dibatasi oleh konfigurasi server'}
-                {report.registration.changedAt &&
-                  ' · Terakhir diubah ' + dateTime(report.registration.changedAt)}
-              </p>
-              <p className="muted small">
-                Selama jeda, pengguna tetap bisa masuk dan menerima undangan ke ruang yang sudah ada.
-              </p>
-              {report.registration.canChange && (
-                <details className="cm-rights">
-                  <summary>{paused ? 'Buka kembali pendaftaran' : 'Jeda pendaftaran'}</summary>
-                  <form className="stack" onSubmit={changeRegistration}>
-                    <label className="field">
-                      Ketik {word} untuk mengonfirmasi perubahan di seluruh situs
-                      <input
-                        autoComplete="off"
-                        value={confirm}
-                        maxLength={4}
-                        disabled={saving}
-                        onChange={(e) => setConfirm(e.target.value)}
-                        required
-                      />
-                    </label>
-                    <button className="btn" type="submit" disabled={confirm !== word || saving}>
-                      {saving
-                        ? 'Menyimpan...'
-                        : paused
-                          ? 'Buka pembuatan ruang baru'
-                          : 'Jeda pembuatan ruang baru'}
-                    </button>
-                  </form>
-                </details>
-              )}
-            </section>
-          </>
-        )}
-      </div>
-    </Sheet>
+      )}
+      {notice && <p role="status">{notice}</p>}
+      {report && (
+        <>
+          <Metrics {...report} />
+          <section className="cm-inset stack">
+            <h3>Pembuatan ruang baru</h3>
+            <p className="small">
+              {report.registration.canChange
+                ? paused
+                  ? 'Dijeda'
+                  : 'Terbuka'
+                : 'Dibatasi oleh konfigurasi server'}
+              {report.registration.changedAt &&
+                ' · Terakhir diubah ' + dateTime(report.registration.changedAt)}
+            </p>
+            <p className="muted small">
+              Selama jeda, pengguna tetap bisa masuk dan menerima undangan ke ruang yang sudah ada.
+            </p>
+            {report.registration.canChange && (
+              <details className="cm-rights">
+                <summary>{paused ? 'Buka kembali pendaftaran' : 'Jeda pendaftaran'}</summary>
+                <form className="stack" onSubmit={changeRegistration}>
+                  <label className="field">
+                    Ketik {word} untuk mengonfirmasi perubahan di seluruh situs
+                    <input
+                      autoComplete="off"
+                      value={confirm}
+                      maxLength={4}
+                      disabled={saving}
+                      onChange={(e) => setConfirm(e.target.value)}
+                      required
+                    />
+                  </label>
+                  <button className="btn" type="submit" disabled={confirm !== word || saving}>
+                    {saving
+                      ? 'Menyimpan...'
+                      : paused
+                        ? 'Buka pembuatan ruang baru'
+                        : 'Jeda pembuatan ruang baru'}
+                  </button>
+                </form>
+              </details>
+            )}
+          </section>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -177,7 +176,9 @@ function Metrics({ stats, services, checkedAt }: Report) {
             ['Terverifikasi', stats.verified],
             ['Ditangguhkan', stats.suspended],
             ['Sesi aktif', stats.sessions],
-            ['Laporan terbuka', stats.openTickets],
+            ['Laporan ruang', stats.openTickets],
+            ['Laporan situs', stats.siteTickets],
+            ['Belum verifikasi', stats.accounts - stats.verified],
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="small">{label}</dt>
@@ -221,17 +222,29 @@ function Metrics({ stats, services, checkedAt }: Report) {
   )
 }
 
-export function SiteAdmin() {
-  const account = useServiceAccount()
-  const [open, show] = useState(false)
-  if (!account?.siteAdmin) return null
+export default function SitePanel({ admin }: { admin: boolean }) {
+  const [tab, select] = useState('Ringkasan')
+  if (!admin) return <SiteHelp admin={false} />
   return (
-    <>
-      <button className="btn" aria-haspopup="dialog" onClick={() => show(true)}>
-        <ShieldCheck />
-        Admin situs
-      </button>
-      {open && <SiteReport close={() => show(false)} />}
-    </>
+    <div className="stack">
+      <div
+        role="group"
+        aria-label="Bagian admin situs"
+        style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}
+      >
+        {['Ringkasan', 'Akun', 'Bantuan'].map((name) => (
+          <button
+            key={name}
+            className={tab === name ? 'btn primary' : 'btn ghost'}
+            style={{ flex: '1 1 auto' }}
+            aria-pressed={tab === name}
+            onClick={() => select(name)}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      {tab === 'Ringkasan' ? <SiteReport /> : tab === 'Akun' ? <AccountTools /> : <SiteHelp admin />}
+    </div>
   )
 }

@@ -1,15 +1,19 @@
 import { createHash } from 'node:crypto'
+import { supportSchema, siteSupport } from './site-support.mjs'
+import { accountAudit, changeAccount, listAccounts } from './site-accounts.mjs'
 
 const ready = `
   SELECT 1 FROM pg_catalog.pg_attribute
   WHERE attrelid = to_regclass('teamour_private.workspaces')
     AND attname = 'poll_xid' AND NOT attisdropped
     AND to_regclass('teamour_private.registration') IS NOT NULL
+    AND to_regclass('teamour_private.site_account_audit') IS NOT NULL
+    AND to_regclass('teamour_private.site_support') IS NOT NULL
 `
 
 // Serialize DDL across simultaneous cold starts. The lock ends with the
 // transaction, so pooled connections do not retain any session-level locks.
-const schema = `
+const schema = () => `
   SELECT pg_advisory_xact_lock(19831120, 1);
   CREATE SCHEMA IF NOT EXISTS teamour_private;
   REVOKE ALL ON SCHEMA teamour_private FROM PUBLIC;
@@ -46,6 +50,14 @@ const schema = `
     singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
     public_key text NOT NULL,
     private_key text NOT NULL
+  );
+  ${supportSchema};
+  CREATE TABLE IF NOT EXISTS teamour_private.site_account_audit (
+    actor text NOT NULL,
+    target text NOT NULL,
+    action text NOT NULL,
+    reason text NOT NULL,
+    changed_at timestamptz NOT NULL DEFAULT statement_timestamp()
   );
   CREATE TABLE IF NOT EXISTS teamour_private.registration (
     singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
@@ -138,7 +150,7 @@ async function updateLookup(client, id, before, after) {
     )
 }
 
-async function load(client, id, lock = false) {
+export async function load(client, id, lock = false) {
   const { rows } = await client.query(
     `SELECT state::text, runtime::text, saved_at AS saved, w.poll_xid = w.xmin AS indexed,
             day = (CURRENT_TIMESTAMP AT TIME ZONE 'UTC')::date AS backed_up
@@ -153,7 +165,7 @@ async function load(client, id, lock = false) {
   return rows[0]
 }
 
-function decode(row) {
+export function decode(row) {
   if (!row) return null
   return {
     state: JSON.parse(row.state),
@@ -199,36 +211,72 @@ const throttleDigest = (key) => createHash('sha256').update(key).digest('hex')
 const registrationFields = `
   paused, revision::text, floor(extract(epoch FROM changed_at) * 1000)::float8 AS "changedAt"`
 
-export function createCloudStore(pool) {
-  async function transaction(work) {
-    const client = await pool.connect()
-    let discard = false
+export async function transaction(pool, work) {
+  const client = await pool.connect()
+  let discard = false
+  try {
+    await client.query("BEGIN; SET LOCAL lock_timeout = '4s'; SET LOCAL statement_timeout = '15s'")
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
     try {
-      await client.query("BEGIN; SET LOCAL lock_timeout = '4s'; SET LOCAL statement_timeout = '15s'")
-      const result = await work(client)
-      await client.query('COMMIT')
-      return result
-    } catch (error) {
-      try {
-        await client.query('ROLLBACK')
-      } catch {
-        discard = true
-      }
-      if (error.code === '23505')
-        throw new CloudStoreError(409, 'Ruang kerja, email, atau tautan sudah digunakan.')
-      if (['22P05', '22P02', '22021'].includes(error.code))
-        throw new CloudStoreError(400, 'Periksa teks yang berisi karakter tidak didukung.')
-      if (['55P03', '57014', '40P01', '40001'].includes(error.code))
-        throw new CloudStoreError(
-          503,
-          'Ruang kerja sedang sibuk. Tunggu sebentar dan periksa perubahan terbaru.',
-        )
-      throw error
-    } finally {
-      client.release(discard)
+      await client.query('ROLLBACK')
+    } catch {
+      discard = true
     }
+    if (error.code === '23505')
+      throw new CloudStoreError(409, 'Ruang kerja, email, atau tautan sudah digunakan.')
+    if (['22P05', '22P02', '22021'].includes(error.code))
+      throw new CloudStoreError(400, 'Periksa teks yang berisi karakter tidak didukung.')
+    if (['55P03', '57014', '40P01', '40001'].includes(error.code))
+      throw new CloudStoreError(
+        503,
+        'Ruang kerja sedang sibuk. Tunggu sebentar dan periksa perubahan terbaru.',
+      )
+    throw error
+  } finally {
+    client.release(discard)
   }
+}
 
+export async function saveRecord(
+  client,
+  id,
+  row,
+  record,
+  oldIndex = row?.indexed ? lookupRows(decode(row)) : null,
+) {
+  const create = !row
+  const { sessions, links, personalRevision, attempts, adviceTimes } = record.runtime
+  const state = JSON.stringify(record.state)
+  const runtime = JSON.stringify({ sessions, links, personalRevision, attempts, adviceTimes })
+  // Logging in or expiring a session should not rewrite megabytes of attachments.
+  if (create || state !== row.state) {
+    await client.query(
+      create
+        ? `INSERT INTO teamour_private.workspaces (id, state, runtime, revision, poll_xid)
+               VALUES ($1, $2, $3, $4, pg_current_xact_id()::xid)`
+        : `UPDATE teamour_private.workspaces
+               SET state = $2, runtime = $3, revision = $4, poll_xid = pg_current_xact_id()::xid
+               WHERE id = $1`,
+      [id, state, runtime, record.state.revision],
+    )
+  } else if (runtime !== row.runtime || !row.indexed) {
+    await client.query(
+      `UPDATE teamour_private.workspaces
+           SET runtime = $2, revision = $3, poll_xid = pg_current_xact_id()::xid WHERE id = $1`,
+      [id, runtime, record.state.revision],
+    )
+  } else return
+  if (!create && !oldIndex)
+    await client.query('DELETE FROM teamour_private.lookup WHERE workspace_id = $1', [id])
+  await updateLookup(client, id, oldIndex, lookupRows(record))
+  if (!row?.backed_up) await snapshot(client, id)
+}
+
+export function createCloudStore(pool) {
+  const run = (work) => transaction(pool, work)
   let initializing
   function init() {
     return (initializing ??= (async () => {
@@ -238,7 +286,7 @@ export function createCloudStore(pool) {
       } finally {
         client.release()
       }
-      await transaction((conn) => conn.query(schema))
+      await run((conn) => conn.query(schema()))
     })().catch((error) => {
       initializing = undefined
       throw error
@@ -290,7 +338,7 @@ export function createCloudStore(pool) {
 
   async function mutate(id, change, { create = false, onlyIfEmpty = false } = {}) {
     await init()
-    return transaction(async (client) => {
+    return run(async (client) => {
       if (onlyIfEmpty) {
         // The initial setup token is single-use even across parallel registrations.
         await client.query('LOCK TABLE teamour_private.workspaces IN SHARE ROW EXCLUSIVE MODE')
@@ -314,31 +362,7 @@ export function createCloudStore(pool) {
       const { record, result } = await change(previous)
       if (!record) return result
 
-      const { sessions, links, personalRevision, attempts, adviceTimes } = record.runtime
-      const state = JSON.stringify(record.state)
-      const runtime = JSON.stringify({ sessions, links, personalRevision, attempts, adviceTimes })
-      // Logging in or expiring a session should not rewrite megabytes of attachments.
-      if (create || state !== row.state) {
-        await client.query(
-          create
-            ? `INSERT INTO teamour_private.workspaces (id, state, runtime, revision, poll_xid)
-               VALUES ($1, $2, $3, $4, pg_current_xact_id()::xid)`
-            : `UPDATE teamour_private.workspaces
-               SET state = $2, runtime = $3, revision = $4, poll_xid = pg_current_xact_id()::xid
-               WHERE id = $1`,
-          [id, state, runtime, record.state.revision],
-        )
-      } else if (runtime !== row.runtime || !row.indexed) {
-        await client.query(
-          `UPDATE teamour_private.workspaces
-           SET runtime = $2, revision = $3, poll_xid = pg_current_xact_id()::xid WHERE id = $1`,
-          [id, runtime, record.state.revision],
-        )
-      } else return result
-      if (!create && !oldIndex)
-        await client.query('DELETE FROM teamour_private.lookup WHERE workspace_id = $1', [id])
-      await updateLookup(client, id, oldIndex, lookupRows(record))
-      if (!row?.backed_up) await snapshot(client, id)
+      await saveRecord(client, id, row, record, oldIndex)
       return result
     })
   }
@@ -380,6 +404,7 @@ export function createCloudStore(pool) {
               (SELECT count(*)::int FROM teamour_private.backups
                WHERE day = (statement_timestamp() AT TIME ZONE 'UTC')::date) AS "backedUpToday",
               coalesce(sum(t.pending), 0)::int AS "openTickets",
+              (SELECT count(*)::int FROM teamour_private.site_support WHERE closed_at IS NULL) AS "siteTickets",
               coalesce((SELECT attempts FROM teamour_private.throttle
                         WHERE digest = $1 AND expires_at > statement_timestamp()), 0) AS "aiUsed"
        FROM teamour_private.workspaces w
@@ -407,7 +432,7 @@ export function createCloudStore(pool) {
 
   async function setRegistration({ paused, revision, actor, workspaceId, authorize }) {
     await init()
-    return transaction(async (client) => {
+    return run(async (client) => {
       if (authorize) await authorize(decode(await load(client, workspaceId, true)))
       if (
         typeof paused !== 'boolean' ||
@@ -433,7 +458,7 @@ export function createCloudStore(pool) {
 
   async function backup() {
     await init()
-    return transaction(async (client) => {
+    return run(async (client) => {
       const count = await snapshot(client)
       await client.query(pruneThrottle)
       return count
@@ -470,6 +495,10 @@ export function createCloudStore(pool) {
     },
     mutate,
     throttle,
+    listAccounts: (options) => listAccounts(pool, options),
+    changeAccount: (options) => changeAccount(pool, options),
+    accountAudit: () => accountAudit(pool),
+    siteSupport: (options) => siteSupport(pool, options),
     siteStats,
     registrationState,
     setRegistration,
